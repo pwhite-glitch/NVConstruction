@@ -33,6 +33,7 @@ const billingEntry = require('../app/api/billing-entry/route')
 const {
   CHECK_TO_VENDOR, REIMBURSEMENT, subBillingPaymentRoute, subBillingNetAmount, totalsByPaymentRoute,
 } = require('../lib/payment-route')
+const { billingPayerLockError, PAYER_DRAW_UNCONFIRMED_ERROR } = require('../lib/billing-fields')
 
 const OWNER_PAYS = { payment_type: 'owner_pays_direct' }
 const NV_PAYS = { payment_type: 'nv_pays' }
@@ -113,6 +114,7 @@ const row = () => mockState.db.billing_submissions[0]
 const patch = body => billingEntry.PATCH(json({ id: 'b1', ...body }))
 const flush = async () => { for (let i = 0; i < 10; i++) await new Promise(r => setTimeout(r, 0)) }
 const payerLogs = () => mockState.db.change_log.filter(l => l.field_name === 'nv_cuts_check')
+const billingUpdates = () => mockState.calls.filter(c => c.table === 'billing_submissions' && c.op === 'update')
 
 beforeEach(() => { seed(); mockState.auth = null; roles.denyJob.mockClear() })
 
@@ -173,16 +175,165 @@ describe('billing-entry PATCH nv_cuts_check', () => {
     expect(row().nv_cuts_check).toBe(false)
   })
 
-  test('allowed while the billing is on a closed draw; the log names the draw', async () => {
+  // prompt113 lock: was "allowed on a closed draw"; who pays is now locked once the draw closes.
+  test('closed draw: payer change → 409, nothing written, no log', async () => {
     seed({ ...BILL, draw_request_id: 'd1' }, [{ id: 'd1', job_id: J1, status: 'closed', draw_number: 4 }])
     asPM()
     const res = await patch({ nv_cuts_check: true })
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe('Draw #4 is closed — who pays is locked. Reopen the draw to change it.')
+    await flush()
+    expect(row().nv_cuts_check).toBe(false)
+    expect(billingUpdates()).toHaveLength(0)
+    expect(payerLogs()).toHaveLength(0)
+  })
+
+  test('closed draw: a payer change refuses the whole PATCH, even with other fields', async () => {
+    seed({ ...BILL, draw_request_id: 'd1' }, [{ id: 'd1', job_id: J1, status: 'closed', draw_number: 4 }])
+    asPM()
+    const res = await patch({ nv_cuts_check: true, notes: 'hello' })
+    expect(res.status).toBe(409)
+    expect(billingUpdates()).toHaveLength(0)
+  })
+
+  test('open draw: payer change → 200 and the log names the draw', async () => {
+    seed({ ...BILL, draw_request_id: 'd1' }, [{ id: 'd1', job_id: J1, status: 'open', draw_number: 4 }])
+    asPM()
+    expect((await patch({ nv_cuts_check: true })).status).toBe(200)
     await flush()
     expect(row().nv_cuts_check).toBe(true)
     expect(row().draw_request_id).toBe('d1')
     expect(payerLogs()).toHaveLength(1)
     expect(payerLogs()[0].note).toBe('Who pays changed — Acme Electric (on Draw #4)')
+  })
+
+  test('no draw: payer change → 200 (unchanged behaviour)', async () => {
+    asPM()
+    expect((await patch({ nv_cuts_check: true })).status).toBe(200)
+    expect(row().nv_cuts_check).toBe(true)
+  })
+
+  test('draw row missing → 409 (fail closed), nothing written', async () => {
+    seed({ ...BILL, draw_request_id: 'gone' }, [])
+    asPM()
+    const res = await patch({ nv_cuts_check: true })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe(PAYER_DRAW_UNCONFIRMED_ERROR)
+    expect(billingUpdates()).toHaveLength(0)
+  })
+
+  test('draw read error → 500, nothing written', async () => {
+    seed({ ...BILL, draw_request_id: 'd1' }, [{ id: 'd1', job_id: J1, status: 'open', draw_number: 4 }])
+    mockState.failSelect = { draw_requests: 'boom' }
+    asPM()
+    expect((await patch({ nv_cuts_check: true })).status).toBe(500)
+    expect(billingUpdates()).toHaveLength(0)
+    expect(row().nv_cuts_check).toBe(false)
+  })
+
+  test('pre-write re-check errors → 500, nothing written', async () => {
+    seed({ ...BILL, draw_request_id: 'd1' }, [{ id: 'd1', job_id: J1, status: 'open', draw_number: 4 }])
+    mockState.beforeSelect = (table, cols) => { if (table === 'draw_requests' && cols === 'id, status') mockState.failSelect = { draw_requests: 'boom' } }
+    asPM()
+    const res = await patch({ nv_cuts_check: true })
+    expect(res.status).toBe(500)
+    expect((await res.json()).error).toMatch(/Nothing was changed/)
+    expect(billingUpdates()).toHaveLength(0)
+  })
+
+  test('draw closes between the pre-check and the write → 409, nothing written, no log', async () => {
+    seed({ ...BILL, draw_request_id: 'd1' }, [{ id: 'd1', job_id: J1, status: 'open', draw_number: 4 }])
+    // Closed right before the pre-write re-read (drawIsOpen selects 'id, status').
+    mockState.beforeSelect = (table, cols) => { if (table === 'draw_requests' && cols === 'id, status') mockState.db.draw_requests[0].status = 'closed' }
+    asPM()
+    const res = await patch({ nv_cuts_check: true })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe('Draw #4 is closed — who pays is locked. Reopen the draw to change it.')
+    await flush()
+    expect(billingUpdates()).toHaveLength(0)
+    expect(row().nv_cuts_check).toBe(false)
+    expect(payerLogs()).toHaveLength(0)
+  })
+
+  test('draw closes right after the write → who pays undone, 409, no log', async () => {
+    seed({ ...BILL, draw_request_id: 'd1' }, [{ id: 'd1', job_id: J1, status: 'open', draw_number: 4 }])
+    mockState.beforeWrite = table => { if (table === 'billing_submissions') mockState.db.draw_requests[0].status = 'closed' }
+    asPM()
+    const res = await patch({ nv_cuts_check: true })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toMatch(/Draw #4 is closed — who pays is locked\..*undone/)
+    await flush()
+    const ups = billingUpdates()
+    expect(ups).toHaveLength(2)
+    expect(ups[1].payload).toEqual({ nv_cuts_check: false })
+    expect(row().nv_cuts_check).toBe(false)
+    expect(payerLogs()).toHaveLength(0)
+  })
+
+  test('after-write check errors → undone, 500', async () => {
+    seed({ ...BILL, draw_request_id: 'd1' }, [{ id: 'd1', job_id: J1, status: 'open', draw_number: 4 }])
+    let checks = 0
+    mockState.beforeSelect = (table, cols) => { if (table === 'draw_requests' && cols === 'id, status' && ++checks === 2) mockState.failSelect = { draw_requests: 'boom' } }
+    asPM()
+    const res = await patch({ nv_cuts_check: true })
+    expect(res.status).toBe(500)
+    expect((await res.json()).error).toMatch(/undone/)
+    await flush()
+    expect(row().nv_cuts_check).toBe(false)
+    expect(payerLogs()).toHaveLength(0)
+  })
+
+  test('closes after the write and the undo matches nothing → 409 "could not be undone automatically"', async () => {
+    seed({ ...BILL, draw_request_id: 'd1' }, [{ id: 'd1', job_id: J1, status: 'open', draw_number: 4 }])
+    let writes = 0
+    mockState.beforeWrite = table => {
+      if (table !== 'billing_submissions') return
+      if (++writes === 1) mockState.db.draw_requests[0].status = 'closed'
+      else row().nv_cuts_check = 'changed-elsewhere' // someone else changed it before our undo
+    }
+    asPM()
+    const res = await patch({ nv_cuts_check: true })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toMatch(/could not be undone automatically/)
+    expect(payerLogs()).toHaveLength(0)
+  })
+
+  test('ready_to_pay alone on a closed draw → still 200 (other settlement fields unaffected)', async () => {
+    seed({ ...BILL, draw_request_id: 'd1' }, [{ id: 'd1', job_id: J1, status: 'closed', draw_number: 4 }])
+    asPM()
+    expect((await patch({ ready_to_pay: true })).status).toBe(200)
+    await flush()
+    expect(row().ready_to_pay).toBe(true)
+  })
+
+  test('same-value nv_cuts_check on a closed draw → not blocked, no log', async () => {
+    seed({ ...BILL, draw_request_id: 'd1', nv_cuts_check: true }, [{ id: 'd1', job_id: J1, status: 'closed', draw_number: 4 }])
+    asPM()
+    expect((await patch({ nv_cuts_check: 'true' })).status).toBe(200)
+    await flush()
+    expect(row().nv_cuts_check).toBe(true)
+    expect(payerLogs()).toHaveLength(0)
+  })
+})
+
+describe('billingPayerLockError', () => {
+  const cur = { draw_request_id: 'd1', nv_cuts_check: false }
+  test('no draw on the billing → null', () => {
+    expect(billingPayerLockError({ draw_request_id: null, nv_cuts_check: false }, null, { nv_cuts_check: true })).toBeNull()
+  })
+  test('open draw → null', () => {
+    expect(billingPayerLockError(cur, { id: 'd1', status: 'open', draw_number: 2 }, { nv_cuts_check: true })).toBeNull()
+  })
+  test('closed draw → 409 with the draw number', () => {
+    expect(billingPayerLockError(cur, { id: 'd1', status: 'closed', draw_number: 2 }, { nv_cuts_check: true }))
+      .toEqual({ status: 409, error: 'Draw #2 is closed — who pays is locked. Reopen the draw to change it.' })
+  })
+  test('missing draw row → 409 (fail closed)', () => {
+    expect(billingPayerLockError(cur, null, { nv_cuts_check: true })).toEqual({ status: 409, error: PAYER_DRAW_UNCONFIRMED_ERROR })
+  })
+  test('same value / not sent → null', () => {
+    expect(billingPayerLockError(cur, { id: 'd1', status: 'closed', draw_number: 2 }, { nv_cuts_check: false })).toBeNull()
+    expect(billingPayerLockError(cur, { id: 'd1', status: 'closed', draw_number: 2 }, { ready_to_pay: true })).toBeNull()
   })
 })
 
@@ -212,6 +363,15 @@ describe('source checks', () => {
     for (const f of walk(path.join(__dirname, '..', 'app')).filter(f => /\.(js|jsx)$/.test(f))) {
       expect(fs.readFileSync(f, 'utf8')).not.toMatch(/\.update\(\{\s*nv_cuts_check/)
     }
+  })
+
+  test('job page who-pays dropdown is disabled once the draw is closed (fail closed when not loaded)', () => {
+    expect(job).toContain('disabled={togglingNvCheck === b.id || payerLocked}')
+    expect(job).toContain("'Draw is closed — payer locked'")
+    expect(job).toContain(`"Can't confirm the draw is open — payer locked"`)
+    expect(job).toMatch(/cursor: payerLocked \? 'not-allowed'/)
+    expect(job).toMatch(/opacity: payerLocked \? 0\.6/)
+    expect(fnBody(job, 'toggleNvCutsCheck')).toMatch(/if \(payerLockReason\([^\n]*\)\) return/)
   })
 
   test('admin toggleNvCutsCheck checks the response', () => {

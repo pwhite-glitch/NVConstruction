@@ -4,7 +4,7 @@ import { requireAuth, requirePM, isPM, isSub } from '../../../lib/server-auth'
 import { logChange } from '../../../lib/change-log'
 import { denyJob, denyJobOf } from '../../../lib/roles'
 import { notify } from '../../../lib/notify'
-import { PM_INSERT_FIELDS, SUB_INSERT_FIELDS, PM_PATCH_FIELDS, SUB_PATCH_FIELDS, pickFields, withoutNew032, billingDeleteBlock, billingDrawLockError, isFirstReviewOnOpenDraw } from '../../../lib/billing-fields'
+import { PM_INSERT_FIELDS, SUB_INSERT_FIELDS, PM_PATCH_FIELDS, SUB_PATCH_FIELDS, pickFields, withoutNew032, billingDeleteBlock, billingDrawLockError, isFirstReviewOnOpenDraw, billingPayerLockError, isPayerChange, payerClosedError, PAYER_DRAW_UNCONFIRMED_ERROR } from '../../../lib/billing-fields'
 import { drawTargetError, DRAWABLE } from '../../../lib/draw-guards'
 import { sendLienWaiver, VOIDED_WAIVER_PATCH } from '../../../lib/lien-waiver'
 import { planBillingPayment, netBelowPaidError } from '../../../lib/billing-payment'
@@ -417,6 +417,11 @@ export async function PATCH(request) {
         const { data: curDraw, error: curDrawErr } = await adminSupabase.from('draw_requests').select('id, job_id, status, draw_number').eq('id', current.draw_request_id).maybeSingle()
         if (curDrawErr) return Response.json({ error: 'Could not check the draw request: ' + curDrawErr.message }, { status: 500 })
         curDrawNumber = curDraw?.draw_number ?? null
+        // Who pays is locked once the draw is closed (or can't be found — fail closed). A payer
+        // change on a not-open draw refuses the WHOLE PATCH (nothing written), even when other
+        // fields ride along; re-sending the same value is not a change.
+        const payerLocked = billingPayerLockError(current, curDraw, fields)
+        if (payerLocked) return Response.json({ error: payerLocked.error }, { status: payerLocked.status })
         const locked = billingDrawLockError(current, curDraw, fields)
         if (locked) return Response.json({ error: locked.error }, { status: locked.status })
         // A rejected invoice leaves the package in the same guarded update (the link guard
@@ -548,7 +553,22 @@ export async function PATCH(request) {
       const { data: reloaded } = await adminSupabase.from('billing_submissions').select(SAVED_COLS).eq('id', id).maybeSingle()
       saved = reloaded
     } else {
-      const write = patch => statusGuard(adminSupabase.from('billing_submissions').update(patch).eq('id', id)).select(SAVED_COLS)
+      // Who pays on a billing that is on a draw (prompt113 lock): the lock above checked the
+      // draw we read; the write itself must also see it open. Same JS pattern as
+      // firstReviewFallback: re-read the draw right before writing (not open → 409, nothing
+      // written), write only while the billing is still on that draw, re-read after; if the
+      // draw closed meanwhile (or the check failed), put ONLY nv_cuts_check back and 409/500.
+      // Residual race (Close landing after the after-check saw open) is accepted, as for
+      // firstReviewFallback — there is no SQL lock on the draw here.
+      const payerOnDraw = isPM(auth.role) && !!current.draw_request_id && isPayerChange(current, fields)
+      const payerClosedMsg = payerClosedError({ draw_number: curDrawNumber })
+      if (payerOnDraw) {
+        const before = await drawIsOpen(current.draw_request_id)
+        if (before.error) return Response.json({ error: before.error + ' Nothing was changed.' }, { status: 500 })
+        if (!before.open) return Response.json({ error: payerClosedMsg }, { status: 409 })
+      }
+      const payerGuard = q => (payerOnDraw ? q.eq('draw_request_id', current.draw_request_id) : q)
+      const write = patch => payerGuard(statusGuard(adminSupabase.from('billing_submissions').update(patch).eq('id', id))).select(SAVED_COLS)
       let written = update
       let { data: updatedRows, error } = await write(written)
       // 062 not applied yet: void without the history / signed-terms columns.
@@ -561,6 +581,21 @@ export async function PATCH(request) {
       }
       if (error) return Response.json({ error: error.message }, { status: 500 })
       if (!updatedRows?.length) return Response.json({ error: 'This billing was changed by someone else. Refresh and try again.' }, { status: 409 })
+      if (payerOnDraw) {
+        const after = await drawIsOpen(current.draw_request_id)
+        if (after.error || !after.open) {
+          // Undo only who pays, and only while it is still the value we wrote. Any other
+          // fields sent in the same PATCH stay saved (the job page sends nv_cuts_check alone).
+          const payerUndo = { nv_cuts_check: !!current.nv_cuts_check }
+          const { data: undone, error: undoErr } = await adminSupabase.from('billing_submissions')
+            .update(payerUndo).eq('id', id).eq('nv_cuts_check', fields.nv_cuts_check).select('id')
+          if (undoErr || !undone?.length) {
+            return Response.json({ error: `The draw request this billing is on was closed while who pays was being changed, and the change could not be undone automatically${undoErr ? ' (' + undoErr.message + ')' : ''}. Refresh and check this billing.` }, { status: 409 })
+          }
+          if (after.error) return Response.json({ error: after.error + ' The who-pays change was undone.' }, { status: 500 })
+          return Response.json({ error: payerClosedMsg + ' The who-pays change was undone.' }, { status: 409 })
+        }
+      }
       saved = updatedRows[0]
     }
     // The row as it was saved (falls back to read + patch if the reload came back empty).

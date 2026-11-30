@@ -7,6 +7,8 @@
 //   mockState.authUsers = [{ id, email }]        → auth.admin.listUsers()
 //   mockState.rpc = { fnName: (args, db) => ({ data, error }) }
 //   mockState.beforeWrite = (table, op) => {}    → simulate a concurrent change between read and write
+//   mockState.beforeSelect = (table, cols) => {} → runs before each read (prompt113: change state
+//       between two reads of the same table, e.g. a draw closing between a check and a re-check)
 //   mockState.triggers = { table: ({ op, payload, rows }) => error | null } → DB trigger stand-in,
 //       run after beforeWrite (rows = matched rows for update, new rows for insert)
 //   mockState.calls = [{ table, op, payload }]   → what was written
@@ -78,6 +80,7 @@ function query(table) {
     return col ? { message: `Could not find the '${col}' column of '${table}' in the schema cache`, code: 'PGRST204' } : null
   }
   const run = () => {
+    if (op === 'select') mockState.beforeSelect?.(table, cols)
     if (op === 'select' && mockState.failSelect[table]) return { data: null, error: { message: mockState.failSelect[table] } }
     if (op === 'select' && typeof cols === 'string') {
       const col = (mockState.missingSelectCols?.[table] || []).find(c => new RegExp(`\\b${c}\\b`).test(cols))
@@ -291,6 +294,7 @@ module.exports = {
     mockState.authUsers = []
     mockState.rpc = {}
     mockState.beforeWrite = null
+    mockState.beforeSelect = null
     mockState.triggers = {}
     mockState.calls = []
     mockState.pauseWrite = null

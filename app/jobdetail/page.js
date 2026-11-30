@@ -6747,8 +6747,18 @@ ${attachmentHtml}
     await loadBillingForJob()
   }
 
+  // Who pays is locked once the billing's draw is closed (the server refuses it too). A draw
+  // that isn't in the loaded list counts as locked (fail closed). Null when editable.
+  function payerLockReason(b) {
+    if (!b?.draw_request_id) return null
+    const d = drawRequests.find(x => x.id === b.draw_request_id)
+    if (!d) return "Can't confirm the draw is open — payer locked"
+    return d.status !== 'open' ? 'Draw is closed — payer locked' : null
+  }
+
   // Owner pays / NV cuts check: saved through billing-entry PATCH (job access + change log).
   async function toggleNvCutsCheck(billingId, current) {
+    if (payerLockReason(billingSubmissions.find(x => x.id === billingId))) return
     setTogglingNvCheck(billingId)
     try {
       const r = await fetchJson(authFetch, '/api/billing-entry', jsonInit('PATCH', { id: billingId, nv_cuts_check: !current }))
@@ -11907,18 +11917,22 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                               {b.ready_to_pay ? '✓ Ready to pay' : 'Mark ready to pay'}
                             </button>
                           )}
-                          {isOwnerPay && (
-                            <select
-                              title="Flag if NV Construction needs to cut this check"
-                              value={b.nv_cuts_check ? 'nv' : 'owner'}
-                              disabled={togglingNvCheck === b.id}
-                              onChange={e => toggleNvCutsCheck(b.id, b.nv_cuts_check)}
-                              style={{ fontSize: '11px', padding: '4px 8px', background: b.nv_cuts_check ? '#fff7ed' : '#f0f0f0', border: `1px solid ${b.nv_cuts_check ? '#fed7aa' : '#d1d5db'}`, color: b.nv_cuts_check ? '#e8590c' : '#555', borderRadius: '6px', cursor: 'pointer', outline: 'none' }}
-                            >
-                              <option value="owner">Owner pays</option>
-                              <option value="nv">NV cuts check</option>
-                            </select>
-                          )}
+                          {isOwnerPay && (() => {
+                            const payerLockTitle = payerLockReason(b)
+                            const payerLocked = !!payerLockTitle
+                            return (
+                              <select
+                                title={payerLockTitle || 'Flag if NV Construction needs to cut this check'}
+                                value={b.nv_cuts_check ? 'nv' : 'owner'}
+                                disabled={togglingNvCheck === b.id || payerLocked}
+                                onChange={e => toggleNvCutsCheck(b.id, b.nv_cuts_check)}
+                                style={{ fontSize: '11px', padding: '4px 8px', background: b.nv_cuts_check ? '#fff7ed' : '#f0f0f0', border: `1px solid ${b.nv_cuts_check ? '#fed7aa' : '#d1d5db'}`, color: b.nv_cuts_check ? '#e8590c' : '#555', borderRadius: '6px', cursor: payerLocked ? 'not-allowed' : 'pointer', opacity: payerLocked ? 0.6 : 1, outline: 'none' }}
+                              >
+                                <option value="owner">Owner pays</option>
+                                <option value="nv">NV cuts check</option>
+                              </select>
+                            )
+                          })()}
                           {b.lien_waiver_signed_at && (
                             <button style={s.btnSmall} onClick={() => {
                               // Print what was signed (signedWaiverTerms); every text field escaped.

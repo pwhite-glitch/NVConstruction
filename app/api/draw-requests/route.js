@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { requireAuth, requirePM, isPM, isSub } from '../../../lib/server-auth'
 import { subCanSeeJob } from '../../../lib/sub-access'
 import { denyJob, denyJobOf } from '../../../lib/roles'
-import { drawPatchError, drawDeleteError, drawItemProblems, DRAWABLE } from '../../../lib/draw-guards'
+import { drawPatchError, drawDeleteError, drawItemProblems, DRAWABLE, DRAW_ITEM_NAME } from '../../../lib/draw-guards'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -42,11 +42,18 @@ export async function GET(request) {
 
 // Item types a draw can carry: table, PATCH keys, columns read for the checks,
 // and what tagging / untagging writes.
+// Prompt 111: dc / po / gc need a budget line (budget_item_id) before they're ADDED to a draw
+// (needsLine); the extra columns name the item in the error. Don't read direct_costs.vendor:
+// it's a migration-022 column that may be missing live, and a missing column would 500 every add.
+// TODO(prompt111, open question for Peyton): billings carry no budget line (billing_submissions has
+// no budget_item_id; the line is only derivable via billing_sov_lines -> subcontract_sov_lines or
+// subcontracts.budget_item_id). No line rule for billings for now — decide whether to WARN when a
+// billing's subcontract has no budget_item_id / no SOV lines with a line.
 const ITEM_TYPES = [
-  { key: 'dc', table: 'direct_costs', label: 'Direct cost', cols: 'id, job_id, draw_request_id, status, drawn_application_id', add: 'add_dc_ids', remove: 'remove_dc_ids', stamp: false },
-  { key: 'po', table: 'purchase_orders', label: 'PO', cols: 'id, job_id, draw_request_id, status', add: 'add_po_ids', remove: 'remove_po_ids', stamp: true },
-  { key: 'gc', table: 'general_conditions', label: 'General conditions entry', cols: 'id, job_id, draw_request_id', add: 'add_gc_ids', remove: 'remove_gc_ids', stamp: true },
-  { key: 'billing', table: 'billing_submissions', label: 'Billing', cols: 'id, job_id, draw_request_id, status', add: 'add_billing_ids', remove: 'remove_billing_ids', stamp: false },
+  { key: 'dc', table: 'direct_costs', label: 'Direct cost', cols: 'id, job_id, draw_request_id, status, drawn_application_id, budget_item_id, description, cost_date, amount', add: 'add_dc_ids', remove: 'remove_dc_ids', stamp: false, needsLine: true },
+  { key: 'po', table: 'purchase_orders', label: 'PO', cols: 'id, job_id, draw_request_id, status, budget_item_id, vendor_name, po_number, description', add: 'add_po_ids', remove: 'remove_po_ids', stamp: true, needsLine: true },
+  { key: 'gc', table: 'general_conditions', label: 'General conditions entry', cols: 'id, job_id, draw_request_id, budget_item_id, description', add: 'add_gc_ids', remove: 'remove_gc_ids', stamp: true, needsLine: true },
+  { key: 'billing', table: 'billing_submissions', label: 'Billing', cols: 'id, job_id, draw_request_id, status', add: 'add_billing_ids', remove: 'remove_billing_ids', stamp: false, needsLine: false },
 ]
 
 const list = v => (Array.isArray(v) ? v.filter(Boolean) : [])
@@ -60,7 +67,12 @@ async function checkDrawItems(draw, body) {
       if (!ids.length) continue
       const { data: rows, error } = await adminSupabase.from(t.table).select(t.cols).in('id', ids)
       if (error) { problems.push(`${t.label}s: ${error.message}`); continue }
-      problems.push(...drawItemProblems({ ids, rows, draw, mode, label: t.label, okStatus: mode === 'add' ? DRAWABLE[t.key] : null }))
+      problems.push(...drawItemProblems({
+        ids, rows, draw, mode, label: t.label,
+        okStatus: mode === 'add' ? DRAWABLE[t.key] : null,
+        needsLine: mode === 'add' && t.needsLine,
+        name: DRAW_ITEM_NAME[t.key],
+      }))
     }
   }
   return problems
@@ -68,16 +80,29 @@ async function checkDrawItems(draw, body) {
 
 // Tag / untag. Each write is limited to rows that are still free (add) or
 // still on this draw (remove), so a stale tab can't pull an item off another draw.
+// Adds of line-required types also need the line to still be set at write time (prompt 111),
+// and any id that didn't get tagged (and isn't already on this draw) is reported.
 async function applyDrawItems(draw, body) {
   const errors = []
   const now = new Date().toISOString()
   for (const t of ITEM_TYPES) {
-    const add = list(body[t.add])
+    const add = [...new Set(list(body[t.add]))]
     if (add.length) {
-      const { error } = await adminSupabase.from(t.table)
+      let q = adminSupabase.from(t.table)
         .update({ draw_request_id: draw.id, ...(t.stamp ? { drawn_at: now } : {}) })
         .in('id', add).eq('job_id', draw.job_id).is('draw_request_id', null)
+      if (t.needsLine) q = q.not('budget_item_id', 'is', null)
+      const { data: tagged, error } = await q.select('id')
       if (error) errors.push(`${t.label}s: ${error.message}`)
+      else if (t.needsLine && (tagged || []).length < add.length) {
+        const got = new Set((tagged || []).map(r => r.id))
+        const missed = add.filter(id => !got.has(id))
+        // Re-sent ids that were already on this draw aren't a failure.
+        const { data: onThis, error: reErr } = await adminSupabase.from(t.table).select('id').in('id', missed).eq('draw_request_id', draw.id)
+        const fine = new Set((reErr ? [] : onThis || []).map(r => r.id))
+        const notTagged = missed.filter(id => !fine.has(id))
+        if (notTagged.length) errors.push(`${t.label}s not added (budget line cleared or item changed — refresh and try again): ${notTagged.join(', ')}`)
+      }
     }
     const remove = list(body[t.remove])
     if (remove.length) {

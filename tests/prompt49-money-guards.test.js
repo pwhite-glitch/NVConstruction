@@ -279,7 +279,8 @@ describe('general conditions respect draw tagging', () => {
     expect((await postGc({ ...base, draw_request_id: 'D_other' })).status).toBe(422)
     expect((await postGc({ ...base, draw_request_id: 'D_closed' })).status).toBe(409)
     expect((await postGc({ ...base, draw_request_id: 'nope' })).status).toBe(404)
-    const ok = await postGc({ ...base, draw_request_id: 'D_open', created_by: 'forged' })
+    // prompt111: a GC entry created onto a draw needs a budget line (was: no budget_item_id)
+    const ok = await postGc({ ...base, draw_request_id: 'D_open', budget_item_id: 'L1', created_by: 'forged' })
     expect(ok.status).toBe(200)
     const created = (await ok.json()).entry
     expect(created).toMatchObject({ draw_request_id: 'D_open', created_by: 'pm1' })

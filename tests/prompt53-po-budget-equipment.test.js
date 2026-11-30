@@ -173,7 +173,9 @@ describe('1. purchase orders job guards', () => {
     expect((await po.PUT(req('PUT', '/api/purchase-orders', { id: 'po1', budget_item_id: 'b2' }))).status).toBe(400)
     expect((await po.PUT(req('PUT', '/api/purchase-orders', { id: 'po1', draw_request_id: 'd2' }))).status).toBe(400)
     expect((await po.POST(req('POST', '/api/purchase-orders', { job_id: J1, vendor_name: 'X', budget_item_id: 'b2' }))).status).toBe(400)
-    expect((await po.PUT(req('PUT', '/api/purchase-orders', { id: 'po1', budget_item_id: 'b1', draw_request_id: 'd1' }))).status).toBe(200)
+    // prompt111: PUT can no longer put a PO on a draw (Draws tab / draw-requests only); was 200.
+    expect((await po.PUT(req('PUT', '/api/purchase-orders', { id: 'po1', budget_item_id: 'b1', draw_request_id: 'd1' }))).status).toBe(400)
+    expect((await po.PUT(req('PUT', '/api/purchase-orders', { id: 'po1', budget_item_id: 'b1' }))).status).toBe(200)
   })
 
   test('PUT: database update error is reported, not success', async () => {

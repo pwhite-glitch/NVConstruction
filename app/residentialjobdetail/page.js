@@ -1208,10 +1208,13 @@ function ResidentialJobDetailInner() {
     }
   }
 
+  // Prompt 111: only costs with a budget line can go on a draw (the server refuses the rest).
+  const linedDrawCostIds = () => drawAddCostIds.filter(i => directCosts.some(c => c.id === i && c.budget_item_id))
+
   async function saveDrawCosts(drawId) {
     setSavingDrawCosts(true)
     try {
-      const err = await patchDrawItems(drawId, { add_dc_ids: drawAddCostIds })
+      const err = await patchDrawItems(drawId, { add_dc_ids: linedDrawCostIds() })
       if (err) alert('Costs were not added to the draw: ' + err)
       else setDrawAddCostIds([])
       await Promise.all([loadDrawRequests(), loadDirectCosts()])
@@ -3271,15 +3274,20 @@ function ResidentialJobDetailInner() {
                             {dr.status === 'open' && undrawnCosts.length > 0 && (
                               <>
                                 <p style={{ ...s.cardTitle, marginTop: '14px' }}>Add direct costs</p>
-                                {undrawnCosts.map(c => (
-                                  <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '5px 0', cursor: 'pointer' }}>
-                                    <input type="checkbox" checked={drawAddCostIds.includes(c.id)} onChange={e => setDrawAddCostIds(ids => e.target.checked ? [...ids, c.id] : ids.filter(x => x !== c.id))} />
-                                    <span style={{ fontSize: '13px', color: '#6b7280' }}>{c.description}</span>
-                                    <span style={{ fontSize: '13px', fontFamily: 'monospace', marginLeft: 'auto' }}>${fmt(c.amount)}</span>
-                                  </label>
-                                ))}
-                                <button style={{ ...s.btnGreen, marginTop: '10px' }} onClick={() => saveDrawCosts(dr.id)} disabled={savingDrawCosts || drawAddCostIds.length === 0}>
-                                  {savingDrawCosts ? 'Saving...' : `Add ${drawAddCostIds.length} cost${drawAddCostIds.length !== 1 ? 's' : ''}`}
+                                {undrawnCosts.map(c => {
+                                  // No budget line → listed but not pickable; fix it with "Assign budget line" on the cost row.
+                                  const lined = !!c.budget_item_id
+                                  return (
+                                    <label key={c.id} title={lined ? undefined : 'Assign a budget line first'} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '5px 0', cursor: lined ? 'pointer' : 'not-allowed', opacity: lined ? 1 : 0.5 }}>
+                                      <input type="checkbox" disabled={!lined} title={lined ? undefined : 'Assign a budget line first'} style={{ cursor: lined ? 'pointer' : 'not-allowed' }} checked={lined && drawAddCostIds.includes(c.id)} onChange={e => { if (!lined) return; setDrawAddCostIds(ids => e.target.checked ? [...ids, c.id] : ids.filter(x => x !== c.id)) }} />
+                                      <span style={{ fontSize: '13px', color: '#6b7280' }}>{c.description}</span>
+                                      {!lined && <span title="Assign a budget line first" style={{ fontSize: '10px', padding: '1px 7px', borderRadius: '99px', fontWeight: '700', background: '#f3f4f6', color: '#6b7280', border: '1px solid #d1d5db', whiteSpace: 'nowrap' }}>No budget line</span>}
+                                      <span style={{ fontSize: '13px', fontFamily: 'monospace', marginLeft: 'auto' }}>${fmt(c.amount)}</span>
+                                    </label>
+                                  )
+                                })}
+                                <button style={{ ...s.btnGreen, marginTop: '10px' }} onClick={() => saveDrawCosts(dr.id)} disabled={savingDrawCosts || linedDrawCostIds().length === 0}>
+                                  {savingDrawCosts ? 'Saving...' : `Add ${linedDrawCostIds().length} cost${linedDrawCostIds().length !== 1 ? 's' : ''}`}
                                 </button>
                               </>
                             )}

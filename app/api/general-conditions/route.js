@@ -105,6 +105,8 @@ export async function POST(request) {
       if (drawErr) return Response.json({ error: drawErr.message }, { status: 500 })
       const bad = drawTargetError(draw, job_id)
       if (bad) return Response.json({ error: bad.error }, { status: bad.status })
+      // Prompt 111: nothing goes onto a draw without a budget line.
+      if (!budget_item_id) return Response.json({ error: `Assign a budget line before drawing: ${String(description).trim()}` }, { status: 409 })
     }
     const badLine = await badBudgetLine(budget_item_id, job_id)
     if (badLine) return badLine

@@ -1130,6 +1130,17 @@ function JobDetailInner() {
     return true
   }
 
+  // Prompt 111: dc / po / gc need a budget line before they go on a draw. Unlined rows stay
+  // listed (so people know they exist) but can't be picked.
+  const NO_LINE_TIP = 'Assign a budget line first'
+  const hasLine = x => !!x?.budget_item_id
+  const noLineTag = () => (
+    <span title={NO_LINE_TIP} style={{ fontSize: '10px', padding: '1px 7px', borderRadius: '99px', fontWeight: '700', background: '#f3f4f6', color: '#6b7280', border: '1px solid #d1d5db', whiteSpace: 'nowrap', flexShrink: 0 }}>No budget line</span>
+  )
+  const drawPickRow = (x, base) => (hasLine(x) ? base : { ...base, opacity: 0.5, cursor: 'not-allowed' })
+  // Only ids still listed AND lined count as picked (a row that lost its line can't stay selected).
+  const pickedLined = (ids, rows) => ids.filter(i => rows.some(r => r.id === i && hasLine(r)))
+
   // PATCH a draw (tag/untag items, close/reopen); shows the API error instead of failing silently.
   async function drawPatch(body) {
     try {
@@ -11013,6 +11024,9 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                 const undrawnApproved = directCosts.filter(c => c.status === 'approved' && !c.draw_request_id && !c.drawn_application_id)
                 const undrawnPOs = purchaseOrders.filter(po => (po.status === 'issued' || po.status === 'received') && !po.draw_request_id)
                 const undrawnGCs = generalConditions.filter(e => !e.draw_request_id)
+                const selDc = pickedLined(drawForm.dc_ids, undrawnApproved)
+                const selPo = pickedLined(drawForm.po_ids, undrawnPOs)
+                const selGc = pickedLined(drawForm.gc_ids, undrawnGCs)
                 return (
                   <div style={{ ...s.inlineForm, border: '1px solid #fed7aa', marginBottom: '1rem' }}>
                     <p style={{ ...s.cardTitle, marginBottom: '1rem' }}>Create new draw request</p>
@@ -11025,20 +11039,23 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                         <label style={s.label}>Tag approved direct costs to this draw</label>
                         <div style={{ background: '#ffffff', border: '1px solid #d1d5db', borderRadius: '8px', padding: '10px', maxHeight: '200px', overflowY: 'auto' }}>
                           {undrawnApproved.map(dc => (
-                            <label key={dc.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0', cursor: 'pointer', borderBottom: '1px solid #f3f4f6' }}>
+                            <label key={dc.id} title={hasLine(dc) ? undefined : NO_LINE_TIP} style={drawPickRow(dc, { display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0', cursor: 'pointer', borderBottom: '1px solid #f3f4f6' })}>
                               <input
                                 type="checkbox"
-                                checked={drawForm.dc_ids.includes(dc.id)}
-                                onChange={e => setDrawForm(f => ({ ...f, dc_ids: e.target.checked ? [...f.dc_ids, dc.id] : f.dc_ids.filter(x => x !== dc.id) }))}
-                                style={{ accentColor: '#e8590c', width: '16px', height: '16px', flexShrink: 0 }}
+                                disabled={!hasLine(dc)}
+                                title={hasLine(dc) ? undefined : NO_LINE_TIP}
+                                checked={hasLine(dc) && drawForm.dc_ids.includes(dc.id)}
+                                onChange={e => { if (!hasLine(dc)) return; setDrawForm(f => ({ ...f, dc_ids: e.target.checked ? [...f.dc_ids, dc.id] : f.dc_ids.filter(x => x !== dc.id) })) }}
+                                style={{ accentColor: '#e8590c', width: '16px', height: '16px', flexShrink: 0, cursor: hasLine(dc) ? 'pointer' : 'not-allowed' }}
                               />
                               <span style={{ fontSize: '13px', color: '#374151', flex: 1 }}>{dc.description}</span>
+                              {!hasLine(dc) && noLineTag()}
                               <span style={{ fontSize: '12px', color: '#6b7280', flexShrink: 0 }}>{dc.cost_date} · ${Number(dc.amount).toLocaleString()}</span>
                             </label>
                           ))}
                         </div>
-                        {drawForm.dc_ids.length > 0 && (
-                          <p style={{ fontSize: '12px', color: '#e8590c', margin: '6px 0 0' }}>{drawForm.dc_ids.length} cost{drawForm.dc_ids.length > 1 ? 's' : ''} will be tagged to this draw</p>
+                        {selDc.length > 0 && (
+                          <p style={{ fontSize: '12px', color: '#e8590c', margin: '6px 0 0' }}>{selDc.length} cost{selDc.length > 1 ? 's' : ''} will be tagged to this draw</p>
                         )}
                       </div>
                     )}
@@ -11050,20 +11067,23 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                         <label style={s.label}>Tag POs to this draw</label>
                         <div style={{ background: '#ffffff', border: '1px solid #d1d5db', borderRadius: '8px', padding: '10px', maxHeight: '200px', overflowY: 'auto' }}>
                           {undrawnPOs.map(po => (
-                            <label key={po.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0', cursor: 'pointer', borderBottom: '1px solid #f3f4f6' }}>
+                            <label key={po.id} title={hasLine(po) ? undefined : NO_LINE_TIP} style={drawPickRow(po, { display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0', cursor: 'pointer', borderBottom: '1px solid #f3f4f6' })}>
                               <input
                                 type="checkbox"
-                                checked={drawForm.po_ids.includes(po.id)}
-                                onChange={e => setDrawForm(f => ({ ...f, po_ids: e.target.checked ? [...f.po_ids, po.id] : f.po_ids.filter(x => x !== po.id) }))}
-                                style={{ accentColor: '#e8590c', width: '16px', height: '16px', flexShrink: 0 }}
+                                disabled={!hasLine(po)}
+                                title={hasLine(po) ? undefined : NO_LINE_TIP}
+                                checked={hasLine(po) && drawForm.po_ids.includes(po.id)}
+                                onChange={e => { if (!hasLine(po)) return; setDrawForm(f => ({ ...f, po_ids: e.target.checked ? [...f.po_ids, po.id] : f.po_ids.filter(x => x !== po.id) })) }}
+                                style={{ accentColor: '#e8590c', width: '16px', height: '16px', flexShrink: 0, cursor: hasLine(po) ? 'pointer' : 'not-allowed' }}
                               />
                               <span style={{ fontSize: '13px', color: '#374151', flex: 1 }}>{po.vendor_name}{po.description ? ` · ${po.description}` : ''}</span>
+                              {!hasLine(po) && noLineTag()}
                               <span style={{ fontSize: '11px', color: '#6b7280', flexShrink: 0 }}>{po.po_number} · ${Number(po.amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                             </label>
                           ))}
                         </div>
-                        {drawForm.po_ids.length > 0 && (
-                          <p style={{ fontSize: '12px', color: '#e8590c', margin: '6px 0 0' }}>{drawForm.po_ids.length} PO{drawForm.po_ids.length > 1 ? 's' : ''} will be tagged to this draw</p>
+                        {selPo.length > 0 && (
+                          <p style={{ fontSize: '12px', color: '#e8590c', margin: '6px 0 0' }}>{selPo.length} PO{selPo.length > 1 ? 's' : ''} will be tagged to this draw</p>
                         )}
                       </div>
                     )}
@@ -11072,15 +11092,16 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                         <label style={s.label}>Tag general conditions to this draw</label>
                         <div style={{ background: '#ffffff', border: '1px solid #d1d5db', borderRadius: '8px', padding: '10px', maxHeight: '200px', overflowY: 'auto' }}>
                           {undrawnGCs.map(e => (
-                            <label key={e.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0', cursor: 'pointer', borderBottom: '1px solid #f3f4f6' }}>
-                              <input type="checkbox" checked={drawForm.gc_ids.includes(e.id)} onChange={ev => setDrawForm(f => ({ ...f, gc_ids: ev.target.checked ? [...f.gc_ids, e.id] : f.gc_ids.filter(x => x !== e.id) }))} style={{ accentColor: '#e8590c', width: '16px', height: '16px', flexShrink: 0 }} />
+                            <label key={e.id} title={hasLine(e) ? undefined : NO_LINE_TIP} style={drawPickRow(e, { display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0', cursor: 'pointer', borderBottom: '1px solid #f3f4f6' })}>
+                              <input type="checkbox" disabled={!hasLine(e)} title={hasLine(e) ? undefined : NO_LINE_TIP} checked={hasLine(e) && drawForm.gc_ids.includes(e.id)} onChange={ev => { if (!hasLine(e)) return; setDrawForm(f => ({ ...f, gc_ids: ev.target.checked ? [...f.gc_ids, e.id] : f.gc_ids.filter(x => x !== e.id) })) }} style={{ accentColor: '#e8590c', width: '16px', height: '16px', flexShrink: 0, cursor: hasLine(e) ? 'pointer' : 'not-allowed' }} />
                               <span style={{ fontSize: '13px', color: '#374151', flex: 1 }}>{e.description}</span>
+                              {!hasLine(e) && noLineTag()}
                               <span style={{ fontSize: '12px', color: '#6b7280', flexShrink: 0 }}>{e.entry_date} · ${Number(e.amount).toLocaleString()}</span>
                             </label>
                           ))}
                         </div>
-                        {drawForm.gc_ids.length > 0 && (
-                          <p style={{ fontSize: '12px', color: '#e8590c', margin: '6px 0 0' }}>{drawForm.gc_ids.length} GC entr{drawForm.gc_ids.length !== 1 ? 'ies' : 'y'} will be tagged to this draw</p>
+                        {selGc.length > 0 && (
+                          <p style={{ fontSize: '12px', color: '#e8590c', margin: '6px 0 0' }}>{selGc.length} GC entr{selGc.length !== 1 ? 'ies' : 'y'} will be tagged to this draw</p>
                         )}
                       </div>
                     )}
@@ -11090,7 +11111,7 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                         const res = await fetch('/api/draw-requests', {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ job_id: id, title: drawForm.title || null, dc_ids: drawForm.dc_ids, po_ids: drawForm.po_ids, gc_ids: drawForm.gc_ids }),
+                          body: JSON.stringify({ job_id: id, title: drawForm.title || null, dc_ids: selDc, po_ids: selPo, gc_ids: selGc }),
                         })
                         if (!res.ok) { const j = await res.json().catch(() => ({})); alert('Draw not created: ' + (j.error || `HTTP ${res.status}`)); setCreatingDraw(false); if (j.draw) await loadDrawRequests(); return }
                         setDrawForm({ title: '', dc_ids: [], po_ids: [], gc_ids: [] })
@@ -11124,6 +11145,9 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                 const taggedGCs = generalConditions.filter(e => e.draw_request_id === dr.id)
                 const undrawnGCsForDraw = generalConditions.filter(e => !e.draw_request_id)
                 const taggedGCTotal = taggedGCs.reduce((a, e) => a + Number(e.amount || 0), 0)
+                const selAddDc = pickedLined(drawAddCostIds, undrawnCosts)
+                const selAddPo = pickedLined(drawAddPOIds, undrawnPOs)
+                const selAddGc = pickedLined(drawAddGCIds, undrawnGCsForDraw)
                 const billingRoute = subBillingPaymentRoute(job)
                 const routeTotals = totalsByPaymentRoute([
                   ...taggedCosts.map(c => ({ route: directCostPaymentRoute(c), amount: (c.is_credit ? -1 : 1) * Number(c.amount || 0) })),
@@ -11208,14 +11232,14 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                   <span style={{ color: '#e8590c', fontWeight: '700' }}>${Number(dc.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                                  <button
+                                  {dr.status === 'open' && <button
                                     style={{ fontSize: '11px', padding: '3px 8px', background: '#fef2f2', border: '1px solid #3a1a1a', color: '#dc2626', borderRadius: '4px', cursor: 'pointer' }}
                                     onClick={async () => {
                                       await drawPatch({ id: dr.id, remove_dc_ids: [dc.id] })
                                       await loadDirectCosts()
                                       await loadDrawRequests()
                                     }}
-                                  >Remove</button>
+                                  >Remove</button>}
                                 </div>
                               </div>
                             ))}
@@ -11231,31 +11255,34 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                             <p style={{ ...s.cardTitle, marginBottom: '0.75rem', marginTop: '0.5rem' }}>Add direct costs to this draw</p>
                             <div style={{ background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '8px', padding: '8px', marginBottom: '10px', maxHeight: '220px', overflowY: 'auto' }}>
                               {undrawnCosts.map(dc => (
-                                <label key={dc.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '7px 6px', cursor: 'pointer', borderBottom: '1px solid #f3f4f6' }}>
+                                <label key={dc.id} title={hasLine(dc) ? undefined : NO_LINE_TIP} style={drawPickRow(dc, { display: 'flex', alignItems: 'center', gap: '10px', padding: '7px 6px', cursor: 'pointer', borderBottom: '1px solid #f3f4f6' })}>
                                   <input
                                     type="checkbox"
-                                    checked={drawAddCostIds.includes(dc.id)}
-                                    onChange={e => setDrawAddCostIds(ids => e.target.checked ? [...ids, dc.id] : ids.filter(x => x !== dc.id))}
-                                    style={{ accentColor: '#e8590c', width: '15px', height: '15px', flexShrink: 0 }}
+                                    disabled={!hasLine(dc)}
+                                    title={hasLine(dc) ? undefined : NO_LINE_TIP}
+                                    checked={hasLine(dc) && drawAddCostIds.includes(dc.id)}
+                                    onChange={e => { if (!hasLine(dc)) return; setDrawAddCostIds(ids => e.target.checked ? [...ids, dc.id] : ids.filter(x => x !== dc.id)) }}
+                                    style={{ accentColor: '#e8590c', width: '15px', height: '15px', flexShrink: 0, cursor: hasLine(dc) ? 'pointer' : 'not-allowed' }}
                                   />
                                   <span style={{ fontSize: '13px', color: '#374151', flex: 1 }}>{dc.description}</span>
+                                  {!hasLine(dc) && noLineTag()}
                                   <span style={{ fontSize: '11px', color: '#6b7280', flexShrink: 0 }}>{dc.cost_date}</span>
                                   <span style={{ fontSize: '12px', color: '#e8590c', fontWeight: '700', flexShrink: 0 }}>${Number(dc.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                 </label>
                               ))}
                             </div>
                             <button
-                              style={{ ...s.btn, opacity: (savingDrawCosts || drawAddCostIds.length === 0) ? 0.4 : 1, marginBottom: '1rem' }}
-                              disabled={savingDrawCosts || drawAddCostIds.length === 0}
+                              style={{ ...s.btn, opacity: (savingDrawCosts || selAddDc.length === 0) ? 0.4 : 1, marginBottom: '1rem' }}
+                              disabled={savingDrawCosts || selAddDc.length === 0}
                               onClick={async () => {
                                 setSavingDrawCosts(true)
-                                await drawPatch({ id: dr.id, add_dc_ids: drawAddCostIds })
-                                setDrawAddCostIds([])
+                                const ok = await drawPatch({ id: dr.id, add_dc_ids: selAddDc })
+                                if (ok) setDrawAddCostIds([])
                                 await loadDirectCosts()
                                 await loadDrawRequests()
                                 setSavingDrawCosts(false)
                               }}
-                            >{savingDrawCosts ? 'Saving...' : `Draw ${drawAddCostIds.length > 0 ? drawAddCostIds.length + ' ' : ''}selected cost${drawAddCostIds.length !== 1 ? 's' : ''}`}</button>
+                            >{savingDrawCosts ? 'Saving...' : `Draw ${selAddDc.length > 0 ? selAddDc.length + ' ' : ''}selected cost${selAddDc.length !== 1 ? 's' : ''}`}</button>
                           </>
                         )}
                         {undrawnCosts.length === 0 && (
@@ -11277,13 +11304,15 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                   <span style={{ color: '#e8590c', fontWeight: '700' }}>${Number(po.amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                                  <button
+                                  {dr.status === 'open' && <button
                                     style={{ fontSize: '11px', padding: '3px 8px', background: '#fef2f2', border: '1px solid #3a1a1a', color: '#dc2626', borderRadius: '4px', cursor: 'pointer' }}
                                     onClick={async () => {
-                                      await authFetch('/api/purchase-orders', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: po.id, draw_request_id: null, drawn_at: null }) })
+                                      // Through the draw route (open draw, PO on it, drawn_at cleared); errors are alerted.
+                                      await drawPatch({ id: dr.id, remove_po_ids: [po.id] })
                                       await loadPurchaseOrders()
+                                      await loadDrawRequests()
                                     }}
-                                  >Remove</button>
+                                  >Remove</button>}
                                 </div>
                               </div>
                             ))}
@@ -11299,30 +11328,33 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                             <p style={{ ...s.cardTitle, marginBottom: '0.75rem', marginTop: '0.5rem' }}>Add POs to this draw</p>
                             <div style={{ background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '8px', padding: '8px', marginBottom: '10px', maxHeight: '220px', overflowY: 'auto' }}>
                               {undrawnPOs.map(po => (
-                                <label key={po.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '7px 6px', cursor: 'pointer', borderBottom: '1px solid #f3f4f6' }}>
+                                <label key={po.id} title={hasLine(po) ? undefined : NO_LINE_TIP} style={drawPickRow(po, { display: 'flex', alignItems: 'center', gap: '10px', padding: '7px 6px', cursor: 'pointer', borderBottom: '1px solid #f3f4f6' })}>
                                   <input
                                     type="checkbox"
-                                    checked={drawAddPOIds.includes(po.id)}
-                                    onChange={e => setDrawAddPOIds(ids => e.target.checked ? [...ids, po.id] : ids.filter(x => x !== po.id))}
-                                    style={{ accentColor: '#e8590c', width: '15px', height: '15px', flexShrink: 0 }}
+                                    disabled={!hasLine(po)}
+                                    title={hasLine(po) ? undefined : NO_LINE_TIP}
+                                    checked={hasLine(po) && drawAddPOIds.includes(po.id)}
+                                    onChange={e => { if (!hasLine(po)) return; setDrawAddPOIds(ids => e.target.checked ? [...ids, po.id] : ids.filter(x => x !== po.id)) }}
+                                    style={{ accentColor: '#e8590c', width: '15px', height: '15px', flexShrink: 0, cursor: hasLine(po) ? 'pointer' : 'not-allowed' }}
                                   />
                                   <span style={{ fontSize: '13px', color: '#374151', flex: 1 }}>{po.vendor_name}{po.description ? ` · ${po.description}` : ''}</span>
+                                  {!hasLine(po) && noLineTag()}
                                   <span style={{ fontSize: '11px', color: '#6b7280', flexShrink: 0 }}>{po.po_number}</span>
                                   <span style={{ fontSize: '12px', color: '#e8590c', fontWeight: '700', flexShrink: 0 }}>${Number(po.amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                 </label>
                               ))}
                             </div>
                             <button
-                              style={{ ...s.btn, opacity: (savingDrawPOs || drawAddPOIds.length === 0) ? 0.4 : 1, marginBottom: '1rem' }}
-                              disabled={savingDrawPOs || drawAddPOIds.length === 0}
+                              style={{ ...s.btn, opacity: (savingDrawPOs || selAddPo.length === 0) ? 0.4 : 1, marginBottom: '1rem' }}
+                              disabled={savingDrawPOs || selAddPo.length === 0}
                               onClick={async () => {
                                 setSavingDrawPOs(true)
-                                await drawPatch({ id: dr.id, add_po_ids: drawAddPOIds })
-                                setDrawAddPOIds([])
+                                const ok = await drawPatch({ id: dr.id, add_po_ids: selAddPo })
+                                if (ok) setDrawAddPOIds([])
                                 await loadPurchaseOrders()
                                 setSavingDrawPOs(false)
                               }}
-                            >{savingDrawPOs ? 'Saving...' : `Draw ${drawAddPOIds.length > 0 ? drawAddPOIds.length + ' ' : ''}selected PO${drawAddPOIds.length !== 1 ? 's' : ''}`}</button>
+                            >{savingDrawPOs ? 'Saving...' : `Draw ${selAddPo.length > 0 ? selAddPo.length + ' ' : ''}selected PO${selAddPo.length !== 1 ? 's' : ''}`}</button>
                           </>
                         )}
                         {undrawnPOs.length === 0 && (
@@ -11344,11 +11376,11 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                   <span style={{ color: '#e8590c', fontWeight: '700' }}>${Number(e.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                                  <button style={{ fontSize: '11px', padding: '3px 8px', background: '#fef2f2', border: '1px solid #3a1a1a', color: '#dc2626', borderRadius: '4px', cursor: 'pointer' }}
+                                  {dr.status === 'open' && <button style={{ fontSize: '11px', padding: '3px 8px', background: '#fef2f2', border: '1px solid #3a1a1a', color: '#dc2626', borderRadius: '4px', cursor: 'pointer' }}
                                     onClick={async () => {
                                       await drawPatch({ id: dr.id, remove_gc_ids: [e.id] })
                                       await loadGeneralConditions()
-                                    }}>Remove</button>
+                                    }}>Remove</button>}
                                 </div>
                               </div>
                             ))}
@@ -11362,25 +11394,26 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                             <p style={{ ...s.cardTitle, marginBottom: '0.75rem', marginTop: '0.5rem' }}>Add general conditions to this draw</p>
                             <div style={{ background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '8px', padding: '8px', marginBottom: '10px', maxHeight: '220px', overflowY: 'auto' }}>
                               {undrawnGCsForDraw.map(e => (
-                                <label key={e.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '7px 6px', cursor: 'pointer', borderBottom: '1px solid #f3f4f6' }}>
-                                  <input type="checkbox" checked={drawAddGCIds.includes(e.id)} onChange={ev => setDrawAddGCIds(ids => ev.target.checked ? [...ids, e.id] : ids.filter(x => x !== e.id))} style={{ accentColor: '#e8590c', width: '15px', height: '15px', flexShrink: 0 }} />
+                                <label key={e.id} title={hasLine(e) ? undefined : NO_LINE_TIP} style={drawPickRow(e, { display: 'flex', alignItems: 'center', gap: '10px', padding: '7px 6px', cursor: 'pointer', borderBottom: '1px solid #f3f4f6' })}>
+                                  <input type="checkbox" disabled={!hasLine(e)} title={hasLine(e) ? undefined : NO_LINE_TIP} checked={hasLine(e) && drawAddGCIds.includes(e.id)} onChange={ev => { if (!hasLine(e)) return; setDrawAddGCIds(ids => ev.target.checked ? [...ids, e.id] : ids.filter(x => x !== e.id)) }} style={{ accentColor: '#e8590c', width: '15px', height: '15px', flexShrink: 0, cursor: hasLine(e) ? 'pointer' : 'not-allowed' }} />
                                   <span style={{ fontSize: '13px', color: '#374151', flex: 1 }}>{e.description}</span>
+                                  {!hasLine(e) && noLineTag()}
                                   <span style={{ fontSize: '11px', color: '#6b7280', flexShrink: 0 }}>{e.entry_date}</span>
                                   <span style={{ fontSize: '12px', color: '#e8590c', fontWeight: '700', flexShrink: 0 }}>${Number(e.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                 </label>
                               ))}
                             </div>
                             <button
-                              style={{ ...s.btn, opacity: (savingDrawGCs || drawAddGCIds.length === 0) ? 0.4 : 1, marginBottom: '1rem' }}
-                              disabled={savingDrawGCs || drawAddGCIds.length === 0}
+                              style={{ ...s.btn, opacity: (savingDrawGCs || selAddGc.length === 0) ? 0.4 : 1, marginBottom: '1rem' }}
+                              disabled={savingDrawGCs || selAddGc.length === 0}
                               onClick={async () => {
                                 setSavingDrawGCs(true)
-                                await drawPatch({ id: dr.id, add_gc_ids: drawAddGCIds })
-                                setDrawAddGCIds([])
+                                const ok = await drawPatch({ id: dr.id, add_gc_ids: selAddGc })
+                                if (ok) setDrawAddGCIds([])
                                 await loadGeneralConditions()
                                 setSavingDrawGCs(false)
                               }}
-                            >{savingDrawGCs ? 'Saving...' : `Draw ${drawAddGCIds.length > 0 ? drawAddGCIds.length + ' ' : ''}selected GC entr${drawAddGCIds.length !== 1 ? 'ies' : 'y'}`}</button>
+                            >{savingDrawGCs ? 'Saving...' : `Draw ${selAddGc.length > 0 ? selAddGc.length + ' ' : ''}selected GC entr${selAddGc.length !== 1 ? 'ies' : 'y'}`}</button>
                           </>
                         )}
 
@@ -11398,6 +11431,15 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                   <span style={{ color: '#111827', fontWeight: '700' }}>${Number(b.amount_billed).toLocaleString()}</span>
                                   <span style={s.coBadge(b.status)}>{b.status}</span>
+                                  {dr.status === 'open' && <button
+                                    style={{ fontSize: '11px', padding: '3px 8px', background: '#fef2f2', border: '1px solid #3a1a1a', color: '#dc2626', borderRadius: '4px', cursor: 'pointer' }}
+                                    onClick={async () => {
+                                      if (!window.confirm(`Take this billing off Draw #${dr.draw_number}?`)) return
+                                      // billing-entry PATCH has the billing draw rules (locks, closed-draw 409) and alerts errors.
+                                      await assignBillingToDraw(b.id, null)
+                                      await loadDrawRequests()
+                                    }}
+                                  >Remove</button>}
                                 </div>
                               </div>
                             ))}

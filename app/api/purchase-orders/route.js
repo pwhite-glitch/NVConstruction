@@ -259,6 +259,18 @@ export async function PUT(request) {
       return Response.json({ error: 'This purchase order is closed and cannot be edited.' }, { status: 409 })
     }
 
+    // Prompt 111: POs go onto a draw only through /api/draw-requests (open draw, issued /
+    // received, budget line set). Clearing (null) still works here for back-compat.
+    if (updates.draw_request_id || updates.drawn_at) {
+      return Response.json({ error: 'Add POs to a draw from the Draws tab (/api/draw-requests).' }, { status: 400 })
+    }
+    // A PO on a draw must keep a budget line (another same-job line is fine).
+    const clearsLine = 'budget_item_id' in updates && !updates.budget_item_id && !!po.budget_item_id
+    const staysOnDraw = !!po.draw_request_id && !('draw_request_id' in updates)
+    if (clearsLine && staysOnDraw) {
+      return Response.json({ error: 'This PO is on a draw request. Pick another line or take it off the draw first.' }, { status: 409 })
+    }
+
     const refDenied = await denyForeignRefs(po.job_id, {
       budget_item_id: fields.budget_item_id || null,
       draw_request_id: fields.draw_request_id || null,
@@ -306,9 +318,13 @@ export async function PUT(request) {
     if (Object.keys(updates).length > 0) {
       // With a new attachment the write also requires the PO to still not be closed (a close that
       // lands while this request runs refuses the attachment instead of slipping it in).
+      // Clearing the budget line also requires the PO to still be off every draw (a draw add
+      // that lands while this request runs keeps its line instead).
+      const guardLine = clearsLine && !('draw_request_id' in updates)
       const write = u => {
-        const q = adminSupabase.from('purchase_orders').update(u).eq('id', id).eq('job_id', po.job_id)
-        return wantsUpload ? q.neq('status', 'closed').select('id') : q
+        let q = adminSupabase.from('purchase_orders').update(u).eq('id', id).eq('job_id', po.job_id)
+        if (guardLine) q = q.is('draw_request_id', null)
+        return wantsUpload ? q.neq('status', 'closed').select('id') : guardLine ? q.select('id') : q
       }
       let { data: upRows, error: upErr } = await write(updates)
       if ('payment_type' in updates && isMissingPaymentTypeColumn(upErr)) {
@@ -320,7 +336,8 @@ export async function PUT(request) {
         if (!upErr) warning = PAYMENT_TYPE_NOT_SAVED_WARNING
       }
       if (upErr) return Response.json({ error: upErr.message }, { status: 500 })
-      if (wantsUpload && !upRows?.length) return Response.json({ error: 'This purchase order is closed and cannot be edited.' }, { status: 409 })
+      if (wantsUpload && !upRows?.length) return Response.json({ error: guardLine ? 'This purchase order changed (closed, or added to a draw request). Refresh and try again.' : 'This purchase order is closed and cannot be edited.' }, { status: 409 })
+      if (guardLine && !upRows?.length) return Response.json({ error: 'This PO is on a draw request. Pick another line or take it off the draw first.' }, { status: 409 })
     }
 
     // change_log (server-only). Only real changes; logChange never throws.

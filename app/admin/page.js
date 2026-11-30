@@ -579,14 +579,23 @@ export default function AdminPortal() {
 
   async function toggleNvCutsCheck(subId, current) {
     setTogglingNvCheck(subId)
-    const { data: { session } } = await supabase.auth.getSession()
-    await fetch('/api/billing-entry', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session?.access_token}` },
-      body: JSON.stringify({ id: subId, nv_cuts_check: !current }),
-    })
-    setTogglingNvCheck(null)
-    await loadBilling()
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/billing-entry', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session?.access_token}` },
+        body: JSON.stringify({ id: subId, nv_cuts_check: !current }),
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        alert('Could not change who pays: ' + (body?.error || `HTTP ${res.status}`))
+      }
+    } catch (e) {
+      alert('Could not change who pays: ' + (e?.message || e))
+    } finally {
+      setTogglingNvCheck(null)
+      await loadBilling()
+    }
   }
 
   async function saveCheckNumber(subId) {

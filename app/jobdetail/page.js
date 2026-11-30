@@ -50,7 +50,7 @@ import EditPOForm from './EditPOForm'
 import POInvoicesPanel, { usePOInvoices, POPaymentBadge, POPayerTag } from './POInvoicesPanel'
 import { jobPOPayer, paidInvoiceAmountByPO, poPaymentStatus, effectivePOPayer, STATUS_LABELS as PO_PAY_STATUS_LABELS, PO_PAYER_LABELS } from '../../lib/po-invoices'
 import { confirmPOEdit, editFormFromPO, RECEIVED_EDIT_WARNING, CLOSED_LOCKED_MESSAGE } from '../../lib/po-edit-guards'
-import { REIMBURSEMENT, PAYMENT_ROUTE_LABELS, poPaymentRoute, directCostPaymentRoute, generalConditionPaymentRoute, subBillingPaymentRoute, totalsByPaymentRoute } from '../../lib/payment-route'
+import { REIMBURSEMENT, PAYMENT_ROUTE_LABELS, poPaymentRoute, directCostPaymentRoute, generalConditionPaymentRoute, subBillingPaymentRoute, subBillingNetAmount, totalsByPaymentRoute } from '../../lib/payment-route'
 import { todayCentral, addDaysCentral, isBeforeTodayCentral } from '../../lib/central-date'
 import { getSiteUrl } from '../../lib/site-url'
 import RfiCommentThread from '../components/RfiCommentThread'
@@ -6747,11 +6747,16 @@ ${attachmentHtml}
     await loadBillingForJob()
   }
 
+  // Owner pays / NV cuts check: saved through billing-entry PATCH (job access + change log).
   async function toggleNvCutsCheck(billingId, current) {
     setTogglingNvCheck(billingId)
-    await supabase.from('billing_submissions').update({ nv_cuts_check: !current }).eq('id', billingId)
-    setTogglingNvCheck(null)
-    await loadBillingForJob()
+    try {
+      const r = await fetchJson(authFetch, '/api/billing-entry', jsonInit('PATCH', { id: billingId, nv_cuts_check: !current }))
+      if (!r.ok) alert('Could not change who pays: ' + r.error)
+    } finally {
+      setTogglingNvCheck(null)
+      await loadBillingForJob()
+    }
   }
 
   async function toggleReadyToPay(billingId, current) {
@@ -11306,12 +11311,12 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                 const selAddDc = pickedLined(drawAddCostIds, undrawnCosts)
                 const selAddPo = pickedLined(drawAddPOIds, undrawnPOs)
                 const selAddGc = pickedLined(drawAddGCIds, undrawnGCsForDraw)
-                const billingRoute = subBillingPaymentRoute(job)
+                // Each sub billing follows its own Owner pays / NV cuts check choice, net of retainage.
                 const routeTotals = totalsByPaymentRoute([
                   ...taggedCosts.map(c => ({ route: directCostPaymentRoute(c), amount: (c.is_credit ? -1 : 1) * Number(c.amount || 0) })),
                   ...taggedPOs.map(po => ({ route: poPaymentRoute(po, job), amount: po.amount })),
                   ...taggedGCs.map(e => ({ route: generalConditionPaymentRoute(e), amount: e.amount })),
-                  ...drawBillings.filter(b => b.status === 'approved').map(b => ({ route: billingRoute, amount: b.amount_billed })),
+                  ...drawBillings.filter(b => b.status === 'approved').map(b => ({ route: subBillingPaymentRoute(job, b), amount: subBillingNetAmount(b) })),
                 ])
                 const payTag = route => (
                   <span style={{ fontSize: '10px', padding: '1px 7px', borderRadius: '99px', fontWeight: '700', marginLeft: '8px', whiteSpace: 'nowrap', ...(route === REIMBURSEMENT ? { background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe' } : { background: '#f3f4f6', color: '#4b5563', border: '1px solid #d1d5db' }) }}>
@@ -11372,7 +11377,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                               <span style={{ fontWeight: '800', color: '#111827' }}>{fmtRoute(routeTotals[route])}</span>
                             </span>
                           ))}
-                          <span style={{ fontSize: '11px', color: '#6b7280' }}>Sub billings count once approved.</span>
+                          <span style={{ fontSize: '11px', color: '#6b7280' }}>Sub billings count once approved, net of retainage.</span>
                         </div>
 
                         {/* Tagged direct costs */}
@@ -11584,10 +11589,19 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                 <div>
                                   <span style={{ color: '#374151', fontWeight: '600' }}>{b.company_name}</span>
                                   <span style={{ color: '#6b7280', fontSize: '11px', marginLeft: '8px' }}>{new Date(b.submitted_at).toLocaleDateString()}</span>
-                                  {payTag(billingRoute)}
+                                  {payTag(subBillingPaymentRoute(job, b))}
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                  <span style={{ color: '#111827', fontWeight: '700' }}>${Number(b.amount_billed).toLocaleString()}</span>
+                                  {(() => {
+                                    const net = subBillingNetAmount(b)
+                                    const ret = Math.round((Number(b.amount_billed || 0) - net) * 100) / 100
+                                    return (
+                                      <span style={{ textAlign: 'right' }} title={ret > 0 ? `Billed $${Number(b.amount_billed || 0).toLocaleString()} less $${ret.toLocaleString()} retainage` : undefined}>
+                                        <span style={{ color: '#111827', fontWeight: '700' }}>${net.toLocaleString()}</span>
+                                        {ret > 0 && <span style={{ display: 'block', color: '#9ca3af', fontSize: '10px' }}>less ${ret.toLocaleString()} retainage</span>}
+                                      </span>
+                                    )
+                                  })()}
                                   <span style={s.coBadge(b.status)}>{b.status}</span>
                                   <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc })} />
                                   {dr.status === 'open' && <button

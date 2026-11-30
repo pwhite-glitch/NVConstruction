@@ -45,10 +45,10 @@ export async function GET(request) {
 // Prompt 111: dc / po / gc need a budget line (budget_item_id) before they're ADDED to a draw
 // (needsLine); the extra columns name the item in the error. Don't read direct_costs.vendor:
 // it's a migration-022 column that may be missing live, and a missing column would 500 every add.
-// TODO(prompt111, open question for Peyton): billings carry no budget line (billing_submissions has
-// no budget_item_id; the line is only derivable via billing_sov_lines -> subcontract_sov_lines or
-// subcontracts.budget_item_id). No line rule for billings for now — decide whether to WARN when a
-// billing's subcontract has no budget_item_id / no SOV lines with a line.
+// Billings carry no budget line (billing_submissions has no budget_item_id; the line is only
+// derivable via billing_sov_lines -> subcontract_sov_lines or subcontracts.budget_item_id), so there
+// is no line rule for billings here and they are NEVER blocked. Prompt 112 (Peyton's answer to the
+// prompt111 question): the UI WARNS instead — see billingLineWarning in lib/contract-billing.js.
 const ITEM_TYPES = [
   { key: 'dc', table: 'direct_costs', label: 'Direct cost', cols: 'id, job_id, draw_request_id, status, drawn_application_id, budget_item_id, description, cost_date, amount', add: 'add_dc_ids', remove: 'remove_dc_ids', stamp: false, needsLine: true },
   { key: 'po', table: 'purchase_orders', label: 'PO', cols: 'id, job_id, draw_request_id, status, budget_item_id, vendor_name, po_number, description', add: 'add_po_ids', remove: 'remove_po_ids', stamp: true, needsLine: true },

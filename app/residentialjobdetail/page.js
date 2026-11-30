@@ -20,7 +20,8 @@ import { buildDrawPackageHtml, buildOwnerDrawHtml, buildChangeOrderHtml, buildBi
 import { safePageTab, wrongPageHref } from '../../lib/job-links'
 import { safeFileName } from '../../lib/storage-path'
 import { JOB_DOC_CATEGORIES, docCategoryLabel } from '../../lib/job-docs'
-import { allocateJobBillings } from '../../lib/contract-billing'
+import { allocateJobBillings, billingLineWarning } from '../../lib/contract-billing'
+import NoBudgetLinePill from '../components/NoBudgetLinePill'
 import { billingDeleteBlock } from '../../lib/billing-fields'
 import { CompanyPeoplePanel } from '../components/SubCompanyPeople'
 import { isSubcontractSigned } from '../../lib/signing'
@@ -1240,6 +1241,14 @@ function ResidentialJobDetailInner() {
       ))
       const failed = results.filter(r => !r.ok)
       if (failed.length) alert(`${failed.length} billing(s) were not added to the draw: ` + failed.map(r => r.error).join('; '))
+      // Prompt 112: warn (never block) for added billings whose subcontract has no budget line.
+      const headsUp = drawAddBillingIds
+        .filter((_, i) => results[i]?.ok)
+        .map(bid => billingSubmissions.find(x => x.id === bid))
+        .filter(Boolean)
+        .map(b => ({ b, warning: billingLineWarning(b, { contracts, alloc: billingAlloc, mode: 'residential' }) }))
+        .filter(x => x.warning)
+      if (headsUp.length) alert('Added. Heads up: ' + headsUp.map(x => `${x.b.company_name}: ${x.warning}`).join('\n'))
       setDrawAddBillingIds([])
       await Promise.all([loadDrawRequests(), loadBillingSubmissions()])
     } catch {
@@ -3302,6 +3311,7 @@ function ResidentialJobDetailInner() {
                                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                                   <span style={{ fontSize: '13px', fontFamily: 'monospace' }}>${fmt(b.amount_billed)}</span>
                                   <span style={s.badge(statusColor[b.status] || 'gray')}>{b.status === 'pending' ? 'awaiting approval' : b.status}</span>
+                                  <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc, mode: 'residential' })} />
                                   {dr.status === 'open' && <button style={{ ...s.btnSmGray, fontSize: '11px' }} onClick={() => removeBillingFromDraw(b.id)}>Remove</button>}
                                 </div>
                               </div>
@@ -3315,6 +3325,7 @@ function ResidentialJobDetailInner() {
                                     <input type="checkbox" checked={drawAddBillingIds.includes(b.id)} onChange={e => setDrawAddBillingIds(ids => e.target.checked ? [...ids, b.id] : ids.filter(x => x !== b.id))} />
                                     <span style={{ fontSize: '13px', color: '#6b7280' }}>{b.company_name}</span>
                                     {b.work_description ? <span style={{ fontSize: '11px', color: '#6b7280' }}>{b.work_description}</span> : null}
+                                    <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc, mode: 'residential' })} />
                                     <span style={{ fontSize: '13px', fontFamily: 'monospace', marginLeft: 'auto' }}>${fmt(b.amount_billed)}</span>
                                   </label>
                                 ))}

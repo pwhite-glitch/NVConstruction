@@ -29,7 +29,7 @@ import { shiftScreenLine } from '../../lib/aia-draw'
 import { isDrawBilling, primeAppLabel, primeAppsHeading, canCreatePrimeDraw, primeBillsSource, NO_SUB_DRAWS_HINT } from '../../lib/billing-type'
 import { rollupGeneralConditions } from '../../lib/gc-rollup'
 import { parseBudgetCsv, toInsertRows } from '../../lib/budget-csv'
-import { allocateJobBillings, cumulativeOnContract, contractsForSubmissionSub } from '../../lib/contract-billing'
+import { allocateJobBillings, cumulativeOnContract, contractsForSubmissionSub, billingLineWarning } from '../../lib/contract-billing'
 import { contractSumToDate as calcContractSumToDate, totalCompletedToDate, contractCap, contractCapMessage } from '../../lib/contract-cap'
 import { CompanyPeoplePanel } from '../components/SubCompanyPeople'
 import ExpectedPayDateEditor from '../components/ExpectedPayDateEditor'
@@ -60,6 +60,7 @@ import { canUploadSignedContract, signedUploadPath, signedMethodLabel, SIGNED_UP
 import { isSignwellOpen, signwellStatusLabel } from '../../lib/signwell-status'
 import { contractDisplayStatus, contractCardActions, contractActionLabel, ACTION_GROUP_LABELS, DANGER_ACTIONS } from '../../lib/contract-card-actions'
 import ActionsMenu from '../components/ActionsMenu'
+import NoBudgetLinePill from '../components/NoBudgetLinePill'
 import { readJsonResponse, fetchJson, jsonInit, rawResponseError } from '../../lib/fetch-json'
 import { prepareEditedContract, hasEmptySignatureSlot, editedAt, chooseContractForSend, stripEditorChrome, sanitizeContractHtml, formatCentralDateTime, formatCentralTime, MAX_EDITED_CONTRACT_LENGTH } from '../../lib/edited-contract'
 import { uploadThenSend, putToSignedUrl } from '../../lib/file-upload-client'
@@ -6717,6 +6718,11 @@ ${attachmentHtml}
     if (drawRequestId && b && b.status !== 'approved') { alert('Only an approved billing can be put on a draw request. Approve it first.'); return }
     const r = await fetchJson(authFetch, '/api/billing-entry', jsonInit('PATCH', { id: billingId, draw_request_id: drawRequestId || null }))
     if (!r.ok) alert('Could not change the draw: ' + r.error)
+    // Prompt 112: warn (never block) when the billing's subcontract has no budget line.
+    else if (drawRequestId && b) {
+      const warning = billingLineWarning(b, { contracts, alloc: billingAlloc })
+      if (warning) alert('Added to the draw. Heads up: ' + warning)
+    }
     await loadBillingForJob()
   }
 
@@ -11431,6 +11437,7 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                   <span style={{ color: '#111827', fontWeight: '700' }}>${Number(b.amount_billed).toLocaleString()}</span>
                                   <span style={s.coBadge(b.status)}>{b.status}</span>
+                                  <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc })} />
                                   {dr.status === 'open' && <button
                                     style={{ fontSize: '11px', padding: '3px 8px', background: '#fef2f2', border: '1px solid #3a1a1a', color: '#dc2626', borderRadius: '4px', cursor: 'pointer' }}
                                     onClick={async () => {
@@ -11693,6 +11700,9 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                                 <option key={d.id} value={d.id}>{d.title}{d.status !== 'open' ? ' (closed)' : ''}</option>
                               ))}
                             </select>
+                            {(b.draw_request_id || b.status === 'approved') && (
+                              <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc })} />
+                            )}
                           </div>
                         )}
                       </div>

@@ -19,7 +19,7 @@ jest.mock('../lib/server-auth', () => {
 
 const {
   subBilledByLine, committedForBudgetLine, contractsBilledOver, contractLineCommitted, jobEacSummary,
-  overBilledForLine, contractShare,
+  overageForLine, unassignedOverage, contractShare,
 } = require('../lib/eac-forecast')
 const { contractCommittedForItem } = require('../lib/residential-money')
 const jobProfit = require('../app/api/job-profit/route')
@@ -116,15 +116,23 @@ describe('committedForBudgetLine with billed', () => {
     expect(committedForBudgetLine({ itemId: 'b2', contracts: [c1], billed })).toBe(1000)
   })
 
-  test('over-billed adds the overage (both with and without a passed contractCommitted)', () => {
-    const billed = billedNoLines(6000) // b1 4500 vs 3000, b2 1500 vs 1000
-    expect(committedForBudgetLine({ itemId: 'b1', contracts: [c1], directCosts: dc, billed })).toBe(4600)
-    expect(committedForBudgetLine({ itemId: 'b2', contracts: [c1], billed })).toBe(1500)
-    const given = contractCommittedForItem([c1], [], 'b1')
-    expect(committedForBudgetLine({ itemId: 'b1', contracts: [c1], directCosts: dc, billed, contractCommitted: given })).toBe(4600)
+  // Prompt 114c: the whole 2,000 overage goes to ONE line (no proportional spread). Split with
+  // no pick → on no line (unassigned); picked b1 → all on b1.
+  test('over-billed adds the overage to the picked line only (both with and without a passed contractCommitted)', () => {
+    const billed = billedNoLines(6000) // contract 4,000 → overage 2,000
+    expect(committedForBudgetLine({ itemId: 'b1', contracts: [c1], directCosts: dc, billed })).toBe(3100)
+    expect(committedForBudgetLine({ itemId: 'b2', contracts: [c1], billed })).toBe(1000)
+    expect(unassignedOverage({ contracts: [c1], billed }).total).toBe(2000)
+    const picked = { ...c1, budget_allocations: [{ budget_item_id: 'b1', amount: 3000, overage_line: true }, { budget_item_id: 'b2', amount: 1000 }] }
+    expect(committedForBudgetLine({ itemId: 'b1', contracts: [picked], directCosts: dc, billed })).toBe(5100)
+    expect(committedForBudgetLine({ itemId: 'b2', contracts: [picked], billed })).toBe(1000)
+    const given = contractCommittedForItem([picked], [], 'b1')
+    expect(committedForBudgetLine({ itemId: 'b1', contracts: [picked], directCosts: dc, billed, contractCommitted: given })).toBe(5100)
   })
 
-  test('per line: SOV billing over on one line, under on the other (contract total under)', () => {
+  // Prompt 114c: overage is per contract now — a line billed past its share while the contract
+  // as a whole is under adds nothing (was 3,500 on b1 under the 114a per-line rule).
+  test('per line: SOV billing over on one line, under on the other (contract total under) → no overage', () => {
     const billed = subBilledByLine({
       contracts: [c1],
       submissions: [{ id: 'x', sub_id: 's1', status: 'approved', amount_billed: 3700 }],
@@ -133,16 +141,18 @@ describe('committedForBudgetLine with billed', () => {
         { billing_submission_id: 'x', sov_line_id: 'sv2', amount: 200, subcontract_sov_lines: sovJoin('c1', 'b2') },
       ],
     })
-    expect(committedForBudgetLine({ itemId: 'b1', contracts: [c1], billed })).toBe(3500)
+    expect(committedForBudgetLine({ itemId: 'b1', contracts: [c1], billed })).toBe(3000)
     expect(committedForBudgetLine({ itemId: 'b2', contracts: [c1], billed })).toBe(1000)
     expect(contractsBilledOver({ contracts: [c1], billed })).toEqual([])
+    expect(unassignedOverage({ contracts: [c1], billed }).total).toBe(0)
   })
 
   test('approved COs raise the contract before any overage counts', () => {
     const cos = [{ subcontract_id: 'c1', status: 'approved', amount: 2000 }]
     const billed = billedNoLines(6000)
     expect(contractLineCommitted(c1, cos, 'b1')).toBe(4500)
-    expect(overBilledForLine({ itemId: 'b1', contracts: [c1], subCOs: cos, billed })).toBe(0)
+    expect(overageForLine({ itemId: 'b1', contracts: [c1], subCOs: cos, billed })).toBe(0)
+    expect(unassignedOverage({ contracts: [c1], subCOs: cos, billed }).total).toBe(0)
     expect(committedForBudgetLine({ itemId: 'b1', contracts: [c1], subCOs: cos, billed })).toBe(4500)
   })
 })
@@ -180,11 +190,12 @@ describe('JC Concreteworks fixture', () => {
     expect(cents(committedForBudgetLine({ itemId: 'b2600', contracts: [jc], directCosts, purchaseOrders }))).toBe(393356.78)
   })
 
-  test('committed 161,862.71 / 515,517.53; uncommitted −37,202.25 / −282.04', () => {
-    expect(cents(committed('b2500'))).toBe(161862.71)
-    expect(cents(committed('b2600'))).toBe(515517.53)
-    expect(cents(124660.46 - committed('b2500'))).toBe(-37202.25)
-    expect(cents(515235.49 - committed('b2600'))).toBe(-282.04)
+  // Prompt 114c: split with no overage line picked → lines keep the contract's own split;
+  // the 159,363 is job level (see tests/prompt114c-overage-budget-line.test.js for the pick).
+  test('no pick: committed 124,660.46 / 393,356.78; overage 159,363 not on a line', () => {
+    expect(cents(committed('b2500'))).toBe(124660.46)
+    expect(cents(committed('b2600'))).toBe(393356.78)
+    expect(unassignedOverage({ contracts: [jc], billed }).total).toBe(159363)
   })
 
   test('contractsBilledOver → one entry, over 159,363', () => {
@@ -194,14 +205,15 @@ describe('JC Concreteworks fixture', () => {
     expect(over[0].contract.id).toBe('jc')
   })
 
-  test('jobEacSummary rows carry subBilled / overBilled; auto EAC rises with the overage', () => {
+  test('jobEacSummary rows carry subBilled / overBilled (0 with no pick)', () => {
     const before = jobEacSummary({ items, contracts: [jc], directCosts, purchaseOrders })
     const { rows } = jobEacSummary({ items, contracts: [jc], directCosts, purchaseOrders, billed })
     expect(rows[0].subBilled).toBe(102202.25)
-    expect(cents(rows[0].overBilled)).toBe(37202.25)
-    expect(cents(rows[1].overBilled)).toBe(122160.75)
-    expect(cents(rows[0].committed)).toBe(161862.71)
-    expect(cents(rows[0].autoEac)).toBe(161862.71)
+    // Prompt 114c: no line picked → no overage on either row (was 37,202.25 / 122,160.75 spread).
+    expect(rows[0].overBilled).toBe(0)
+    expect(rows[1].overBilled).toBe(0)
+    expect(cents(rows[0].committed)).toBe(124660.46)
+    expect(cents(rows[0].autoEac)).toBe(124660.46)
     expect(before.rows[0].autoEac).toBe(124660.46)
     expect(before.rows[0].subBilled).toBe(0)
     expect(before.rows[0].overBilled).toBe(0)

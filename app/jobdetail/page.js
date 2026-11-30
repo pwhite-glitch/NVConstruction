@@ -7,7 +7,8 @@ import { authFetch } from '../../lib/client-fetch'
 import { isSubcontractSigned } from '../../lib/signing'
 import { safePageTab, wrongPageHref } from '../../lib/job-links'
 import { contractCommittedForItem } from '../../lib/residential-money'
-import { committedForBudgetLine, laborCostForLine, jobEacSummary, eacBlurAction, subBilledByLine, contractsBilledOver, contractLineCommitted } from '../../lib/eac-forecast'
+import { committedForBudgetLine, laborCostForLine, jobEacSummary, eacBlurAction, subBilledByLine, contractsBilledOver, contractOverage, overageLineFor, unassignedOverage, unplacedSubOverage } from '../../lib/eac-forecast'
+import OverageLinePicker from '../components/OverageLinePicker'
 import { openFile, openStorageFile, openHtml } from '../../lib/open-file'
 import { safeFileName } from '../../lib/storage-path'
 import { photoDateCentral } from '../../lib/photo-taken-at'
@@ -379,6 +380,8 @@ function JobDetailInner() {
   const [togglingNvCheck, setTogglingNvCheck] = useState(null)
   const [togglingReadyToPay, setTogglingReadyToPay] = useState(null)
   const [approvingBillingId, setApprovingBillingId] = useState(null)
+  // Prompt 114c: split contracts a just-saved billing took over, with no overage line picked yet.
+  const [overageNeedsLine, setOverageNeedsLine] = useState(null)
   const [dcSearch, setDcSearch] = useState('')
   const [dcBudgetFilter, setDcBudgetFilter] = useState('')
   const [dcAmountMin, setDcAmountMin] = useState('')
@@ -967,6 +970,9 @@ function JobDetailInner() {
         ...c,
         budget_item_id: rawRow?.budget_item_id ?? null,
         budget_allocations: explicitAllocs.length > 0 ? explicitAllocs : sovAllocs,
+        // Prompt 114c: split derived from SOV lines only (no saved budget split): the overage
+        // line can't be picked until the split is saved.
+        allocations_from_sov: explicitAllocs.length === 0 && sovAllocs.length > 0,
         vendor_name: rawRow?.vendor_name ?? null,
         retainage_pct: rawRow?.retainage_pct ?? 10,
         signed_contract_url: rawRow?.signed_contract_url ?? null,
@@ -6347,10 +6353,10 @@ ${attachmentHtml}
         acc.push({ type: 'contract', name: c.vendor_name || c.description || 'Contract', base, amount: baseAmount, id: c.id })
       }
       if (hasCoLines) acc.push(...coLines)
-      // Prompt 114: billed past the contract on this line → the overage, so the list sums to Committed.
-      const billedHere = Number(subBilled.byContractLine[c.id]?.[budgetItemId] || 0)
-      const overHere = billedHere - contractLineCommitted(c, allCOs, budgetItemId)
-      if (billedHere > 0 && overHere > 0.005) {
+      // Prompt 114c: the contract's whole overage (billed past its revised value) sits on one
+      // line (its only line, or the PM's pick), so the list sums to Committed.
+      const overHere = overageLineFor(c) === budgetItemId ? contractOverage(c, allCOs, subBilled) : 0
+      if (overHere > 0.005) {
         acc.push({ type: 'overbilled', name: `Billed over contract: ${c.vendor_name || c.description || 'Contract'}`, amount: overHere, id: `${c.id}-over` })
       }
       return acc
@@ -6577,6 +6583,8 @@ ${attachmentHtml}
       await loadBillingForJob()
       // Prompt 114b: heads-up only — the billing is already saved.
       if (result.overContractWarning) alert(result.overContractWarning)
+      // Prompt 114c: ask which budget line the overage goes to (never blocks; already saved).
+      if (result.overContractNeedsLine?.length) setOverageNeedsLine(result.overContractNeedsLine)
     }
     } catch (e) {
       setCreateBillingError('Not saved: ' + (e?.message || 'unexpected error'))
@@ -6673,6 +6681,8 @@ ${attachmentHtml}
     if (result.waiverError && !result.waiverVoided) alert('Approved, but the lien waiver was not sent: ' + result.waiverError)
     // Prompt 114b: heads-up only — the edit is already saved.
     if (result.overContractWarning) alert(result.overContractWarning)
+    // Prompt 114c: ask which budget line the overage goes to (never blocks; already saved).
+    if (result.overContractNeedsLine?.length) setOverageNeedsLine(result.overContractNeedsLine)
     setEditingBilling(null)
     setEditBillingFile(null)
     await loadBillingForJob()
@@ -6765,6 +6775,8 @@ ${attachmentHtml}
     await loadBillingForJob()
     // Prompt 114b: heads-up only — the approval is already saved.
     if (r.ok && r.data?.overContractWarning) alert(r.data.overContractWarning)
+    // Prompt 114c: ask which budget line the overage goes to (never blocks; already approved).
+    if (r.ok && r.data?.overContractNeedsLine?.length) setOverageNeedsLine(r.data.overContractNeedsLine)
   }
 
   // ── Completion Report ────────────────────────────────────────
@@ -7235,9 +7247,10 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
   <div class="stat"><div class="stat-label">Committed</div><div class="stat-value">$${totalCommitted.toLocaleString()}</div></div>
   <div class="stat"><div class="stat-label">Uncommitted</div><div class="stat-value ${totalUncommitted < 0 ? 'over' : ''}">${totalUncommitted < 0 ? '-' : ''}$${Math.abs(totalUncommitted).toLocaleString()}</div></div>
 </div>
-${billedOverContracts.map(o => `<p class="note-over">${escapeHtml(billedOverNoteText(o))}</p>`).join('')}${unplacedBilledNoteText ? `<p class="note-grey">${escapeHtml(unplacedBilledNoteText)}</p>` : ''}
+${billedOverContracts.map(o => `<p class="note-over">${escapeHtml(billedOverNoteText(o))}</p>`).join('')}${overageUnassigned.items.map(x => `<p class="note-over">${escapeHtml(unassignedOverageNoteText(x))}</p>`).join('')}${overageUnplacedSubs.map(u => `<p class="note-over">${escapeHtml(unplacedSubNoteText(u))}</p>`).join('')}${unplacedBilledNoteText ? `<p class="note-grey">${escapeHtml(unplacedBilledNoteText)}</p>` : ''}
 <table><thead><tr><th>Code</th><th>Description</th><th class="right">Budget</th><th class="right">Committed</th><th class="right">Billed to date</th><th class="right">Uncommitted</th><th class="right">% Used</th></tr></thead>
 <tbody>${budgetItems.map(item => { const committed = committedForItem(item.id); const billedToDate = Number(subBilled.byLine[item.id] || 0); const uncommitted = Number(item.budget_amount) - committed; const pct = Number(item.budget_amount) > 0 ? (committed / Number(item.budget_amount) * 100).toFixed(0) : 0; const over = uncommitted < 0; return `<tr><td class="mono">${item.cost_code || '—'}</td><td>${item.description}</td><td class="right">$${Number(item.budget_amount).toLocaleString()}</td><td class="right">$${committed.toLocaleString()}</td><td class="right">$${billedToDate.toLocaleString()}</td><td class="right ${over ? 'over' : ''}">${over ? '-' : ''}$${Math.abs(uncommitted).toLocaleString()}</td><td class="right ${over ? 'over' : ''}">${pct}%</td></tr>` }).join('')}
+${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td class="over">${escapeHtml(unassignedRowLabel)}</td><td class="right">$0</td><td class="right over">$${totalUnassignedOverage.toLocaleString()}</td><td class="right">—</td><td class="right over">-$${totalUnassignedOverage.toLocaleString()}</td><td class="right">—</td></tr>` : ''}
 <tr class="total"><td></td><td>Total</td><td class="right">$${totalBudget.toLocaleString()}</td><td class="right">$${totalCommitted.toLocaleString()}</td><td class="right">$${totalSubBilled.toLocaleString()}</td><td class="right ${totalUncommitted < 0 ? 'over' : ''}">${totalUncommitted < 0 ? '-' : ''}$${Math.abs(totalUncommitted).toLocaleString()}</td><td class="right">${totalBudget > 0 ? ((totalCommitted / totalBudget) * 100).toFixed(0) : 0}%</td></tr>
 </tbody></table><p class="generated">Generated ${date} · NV Construction</p></body></html>`)
     w.document.close()
@@ -7278,7 +7291,21 @@ ${billedOverContracts.map(o => `<p class="note-over">${escapeHtml(billedOverNote
   const fmtCents = n => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
   const billedOverNoteText = o => `${o.contract.vendor_name || o.contract.company_name || o.contract.description || 'Subcontract'} billed $${fmtCents(o.billed)} vs $${fmtCents(o.revised)} contract (+$${fmtCents(o.over)})`
   const unplacedBilledNoteText = subBilled.unplaced > 0 ? `$${fmtCents(subBilled.unplaced)} of approved sub billings couldn't be matched to a budget line` : ''
-  const totalCommitted = budgetItems.reduce((a, b) => a + committedForItem(b.id), 0)
+  // Prompt 114c: a contract's whole overage goes to one line (its only line, or the line the PM
+  // picked). Overage with no line — split with no pick, contract on no line, or untied sub
+  // billings past the sub's contracts — counts at job level, in red (lib/eac-forecast.js).
+  const overageUnassigned = unassignedOverage({ contracts, subCOs: allCOs, billed: subBilled })
+  const overageUnplacedSubs = unplacedSubOverage({ contracts, subCOs: allCOs, submissions: billingSubmissions, billingLines: jobBillingLines, alloc: billingAlloc })
+  const totalUnassignedOverage = Math.round((overageUnassigned.total + overageUnplacedSubs.reduce((a, u) => a + u.over, 0)) * 100) / 100
+  const unassignedRowLabel = `Not on a budget line${overageUnassigned.items.some(i => i.reason === 'no_line') ? ' (incl. contracts with no budget line)' : ''}`
+  const budgetLineLabel = itemId => {
+    const it = budgetItems.find(b => b.id === itemId)
+    return it ? `${it.cost_code ? it.cost_code + ' ' : ''}${it.description || ''}`.trim() : 'Budget line'
+  }
+  const overageContractName = c => c.vendor_name || c.company_name || c.description || 'Subcontract'
+  const unassignedOverageNoteText = x => `${overageContractName(x.contract)}: $${fmtCents(x.over)} overage not on a budget line${x.reason === 'no_line' ? ' (the contract has no budget line)' : ''}`
+  const unplacedSubNoteText = u => `${u.name} billed $${fmtCents(u.billed)} vs $${fmtCents(u.contractsTotal)} across its contracts (+$${fmtCents(u.over)}) — billings aren't tied to a contract — split them by contract / SOV to place them`
+  const totalCommitted = budgetItems.reduce((a, b) => a + committedForItem(b.id), 0) + totalUnassignedOverage
   const totalUncommitted = totalBudget - totalCommitted
   const registeredSubs = subs.filter(s => s.sub_id)
   const pendingCOs = allCOs.filter(co => co.status === 'pending').length
@@ -8907,10 +8934,33 @@ ${billedOverContracts.map(o => `<p class="note-over">${escapeHtml(billedOverNote
               )}
 
               {/* Prompt 114: contracts billed past their value (approved sub billings, gross). */}
-              {budgetItems.length > 0 && (billedOverContracts.length > 0 || unplacedBilledNoteText) && (
+              {budgetItems.length > 0 && (billedOverContracts.length > 0 || unplacedBilledNoteText || totalUnassignedOverage > 0) && (
                 <div style={{ marginBottom: '1rem' }}>
                   {billedOverContracts.map(o => (
                     <div key={o.contract.id} style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px' }}>⚠ {billedOverNoteText(o)}</div>
+                  ))}
+                  {/* Prompt 114c: overage with no budget line — counted at job level; the PM picks the line. */}
+                  {totalUnassignedOverage > 0 && (
+                    <div style={{ fontSize: '13px', color: '#dc2626', fontWeight: '700', marginBottom: '4px' }}>⚠ ${fmtCents(totalUnassignedOverage)} overage not on a budget line (counted in the totals)</div>
+                  )}
+                  {overageUnassigned.items.map(x => (
+                    <div key={`un-${x.contract.id}`} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>
+                      <span>⚠ {unassignedOverageNoteText(x)}</span>
+                      {x.reason === 'split' && (
+                        <OverageLinePicker
+                          contractId={x.contract.id}
+                          over={x.over}
+                          lines={x.lines.map(lid => ({ budget_item_id: lid, label: budgetLineLabel(lid) }))}
+                          value={null}
+                          sovOnly={!!x.contract.allocations_from_sov}
+                          canEdit={atLeastPM(userRole)}
+                          onSaved={loadContracts}
+                        />
+                      )}
+                    </div>
+                  ))}
+                  {overageUnplacedSubs.map(u => (
+                    <div key={`unsub-${u.name}`} style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>⚠ {unplacedSubNoteText(u)}</div>
                   ))}
                   {unplacedBilledNoteText && (
                     <div style={{ fontSize: '12px', color: '#6b7280' }}>{unplacedBilledNoteText}</div>
@@ -9032,6 +9082,19 @@ ${billedOverContracts.map(o => `<p class="note-over">${escapeHtml(billedOverNote
                     </React.Fragment>
                     )
                   })})()}
+                  {/* Prompt 114c: overage on no budget line, so the job can't look green. */}
+                  {totalUnassignedOverage > 0 && (
+                    <div style={{ ...s.budgetTableRow, borderLeft: '3px solid #dc2626', paddingLeft: '10px', background: '#fef2f2' }}>
+                      <div style={{ fontSize: '14px', color: '#dc2626', fontWeight: '600' }}>{unassignedRowLabel}</div>
+                      <div style={{ textAlign: 'right', fontSize: '14px', color: '#6b7280' }}>—</div>
+                      <div style={{ textAlign: 'right', fontSize: '14px', color: '#6b7280' }}>—</div>
+                      <div style={{ textAlign: 'right', fontSize: '14px', color: '#dc2626', fontWeight: '600' }}>${totalUnassignedOverage.toLocaleString()}</div>
+                      <div style={{ textAlign: 'right', fontSize: '14px', color: '#6b7280' }}>—</div>
+                      <div style={{ textAlign: 'right', fontSize: '14px', color: '#dc2626', fontWeight: '600' }}>-${totalUnassignedOverage.toLocaleString()}</div>
+                      <div />
+                      <div />
+                    </div>
+                  )}
                 </div>
               )}
             </div>}
@@ -9043,9 +9106,11 @@ ${billedOverContracts.map(o => `<p class="note-over">${escapeHtml(billedOverNote
               const isProfitItem = item =>
                 item.cost_code === '1111' || item.description?.trim().toLowerCase() === 'profit'
               // Shared with /api/job-profit (lib/eac-forecast.js): auto EAC = max(budget, committed, spent).
+              // Prompt 114c: billed / submissions / alloc → totals carry overage on no budget line.
               const { rows: forecastRows, totals: T } = jobEacSummary({
                 items: budgetItems, directCosts, isProfitItem,
                 committedFor: item => committedForItem(item.id),
+                contracts, subCOs: allCOs, billed: subBilled, submissions: billingSubmissions, billingLines: jobBillingLines, alloc: billingAlloc,
               })
               const hdr = { fontSize: '11px', color: '#6b7280', textAlign: 'right' }
               const col = { display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr 1.2fr 1fr 1fr', gap: '8px', padding: '8px 12px' }
@@ -9057,7 +9122,7 @@ ${billedOverContracts.map(o => `<p class="note-over">${escapeHtml(billedOverNote
                     <div style={s.statCard}><div style={s.statLabel}>Proj. profit</div><div style={s.statValue(T.projProfit >= 0 ? '#16a34a' : '#dc2626')}>{T.projProfit >= 0 ? '+' : '-'}${Math.abs(T.projProfit).toLocaleString()}</div></div>
                     <div style={s.statCard}><div style={s.statLabel}>Cost variance</div><div style={s.statValue(T.variance >= 0 ? '#16a34a' : '#dc2626')}>{T.variance >= 0 ? '+' : '-'}${Math.abs(T.variance).toLocaleString()}</div></div>
                     <div style={s.statCard}><div style={s.statLabel}>Direct costs spent</div><div style={s.statValue()}>${T.spent.toLocaleString()}</div></div>
-                    <div style={s.statCard}><div style={s.statLabel}>Cost EAC</div><div style={s.statValue()}>${(T.eac - forecastRows.filter(r => r.profit).reduce((a, r) => a + r.eac, 0)).toLocaleString()}</div></div>
+                    <div style={s.statCard}><div style={s.statLabel}>Cost EAC</div><div style={s.statValue()}>${T.costEac.toLocaleString()}</div></div>
                   </div>
                   <div style={{ ...col, borderBottom: '1px solid #f0f0f0', marginBottom: '4px' }}>
                     <span style={{ fontSize: '11px', color: '#6b7280' }}>Description</span>
@@ -9124,6 +9189,11 @@ ${billedOverContracts.map(o => `<p class="note-over">${escapeHtml(billedOverNote
                     <span style={{ textAlign: 'right', fontSize: '13px', fontWeight: '700', color: T.variance >= 0 ? '#16a34a' : '#dc2626' }}>{T.variance >= 0 ? '+' : '-'}${Math.abs(T.variance).toLocaleString()}</span>
                     <span style={{ textAlign: 'right', fontSize: '13px', fontWeight: '700', color: T.projProfit >= 0 ? '#16a34a' : '#dc2626' }}>{T.projProfit >= 0 ? '+' : '-'}${Math.abs(T.projProfit).toLocaleString()}</span>
                   </div>
+                  {T.unassignedOverage > 0 && (
+                    <p style={{ fontSize: '12px', color: '#dc2626', fontWeight: '600', margin: '0.5rem 0 0', textAlign: 'right' }}>
+                      Includes ${fmtCents(T.unassignedOverage)} overage not on a budget line
+                    </p>
+                  )}
                   {forecastRows.some(r => r.profit) && (
                     <p style={{ fontSize: '11px', color: '#6b7280', margin: '0.5rem 0 0', textAlign: 'right' }}>
                       Cost variance and EAC exclude profit line items. Proj. profit = revenue − cost EAC.
@@ -9906,6 +9976,33 @@ ${billedOverContracts.map(o => `<p class="note-over">${escapeHtml(billedOverNote
                     {contractRemaining < -0.01 && (
                       <div style={{ padding: '8px 14px', borderTop: '1px solid #fecaca', background: '#fef2f2', fontSize: '13px', fontWeight: '600', color: '#dc2626', overflowWrap: 'anywhere' }}>
                         ⚠ Billed ${fmtCents(contractApproved)} — ${fmtCents(-contractRemaining)} over the ${fmtCents(c.adjusted_contract_value)} contract
+                        {/* Prompt 114c: the whole overage goes to one budget line. */}
+                        {(() => {
+                          const overLine = overageLineFor(c)
+                          const ownLines = [...new Set((Array.isArray(c.budget_allocations) ? c.budget_allocations : []).map(a => a?.budget_item_id).filter(Boolean))]
+                          if (ownLines.length >= 2) {
+                            return (
+                              <div style={{ marginTop: '6px' }}>
+                                {!overLine && <div style={{ fontSize: '12px', fontWeight: '500', marginBottom: '4px' }}>The overage isn&apos;t on a budget line yet — it counts at job level.</div>}
+                                {atLeastPM(userRole) ? (
+                                  <OverageLinePicker
+                                    contractId={c.id}
+                                    over={contractOverage(c, allCOs, subBilled) || -contractRemaining}
+                                    lines={ownLines.map(lid => ({ budget_item_id: lid, label: budgetLineLabel(lid) }))}
+                                    value={overLine}
+                                    sovOnly={!!c.allocations_from_sov}
+                                    canEdit
+                                    onSaved={loadContracts}
+                                  />
+                                ) : overLine ? (
+                                  <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: '400' }}>Counted on {budgetLineLabel(overLine)}</div>
+                                ) : null}
+                              </div>
+                            )
+                          }
+                          if (overLine) return <div style={{ marginTop: '4px', fontSize: '12px', color: '#6b7280', fontWeight: '400' }}>Counted on {budgetLineLabel(overLine)}</div>
+                          return null
+                        })()}
                       </div>
                     )}
 
@@ -9994,7 +10091,12 @@ ${billedOverContracts.map(o => `<p class="note-over">${escapeHtml(billedOverNote
                               {allocs.map((alloc, idx) => (
                                 <div key={idx} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(90px, 130px) 28px', gap: '6px', marginBottom: '6px', alignItems: 'center', minWidth: 0 }}>
                                   <select style={{ ...s.input, ...budgetSelectStyle, padding: '8px 10px' }} title={budgetLineLabel(budgetItems.find(b => b.id === alloc.budget_item_id)) || undefined} value={alloc.budget_item_id} onChange={e => {
-                                    const next = allocs.map((a, i) => i === idx ? { ...a, budget_item_id: e.target.value } : a)
+                                    // Prompt 114c: a new line on this row drops its overage-line pick (the picked line is gone).
+                                    const next = allocs.map((a, i) => {
+                                      if (i !== idx) return a
+                                      const { overage_line: _pick, ...rest } = a
+                                      return { ...(a.budget_item_id === e.target.value ? a : rest), budget_item_id: e.target.value }
+                                    })
                                     setEditContractForm(f => ({ ...f, budget_allocations: next }))
                                   }}>
                                     <option value="">Select budget item...</option>
@@ -17136,6 +17238,38 @@ tfoot td.r { text-align: right; font-variant-numeric: tabular-nums; }
         </div>{/* end sidebar + content flex */}
 
       </main>
+
+      {/* Prompt 114c: after a billing passes a split contract — which budget line gets the overage? */}
+      {overageNeedsLine?.length > 0 && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+          <div role="dialog" aria-label="Pick a budget line for the overage" style={{ background: '#fff', borderRadius: '12px', padding: '20px', width: '100%', maxWidth: '520px', boxShadow: '0 10px 30px rgba(0,0,0,0.2)' }}>
+            <div style={{ fontSize: '16px', fontWeight: '700', color: '#111827', marginBottom: '6px' }}>Pick a budget line for the overage</div>
+            <div style={{ fontSize: '13px', color: '#6b7280', marginBottom: '14px' }}>The billing is saved. Until you pick, the overage counts at job level (in red), not on a line.</div>
+            {overageNeedsLine.map(n => (
+              <div key={n.subcontract_id} style={{ marginBottom: '12px' }}>
+                <div style={{ fontSize: '13px', fontWeight: '600', color: '#dc2626', marginBottom: '4px' }}>{n.name}: +${fmtCents(n.over)} over the contract</div>
+                <OverageLinePicker
+                  contractId={n.subcontract_id}
+                  over={n.over}
+                  lines={n.lines}
+                  value={null}
+                  canEdit={atLeastPM(userRole)}
+                  onSaved={async () => {
+                    setOverageNeedsLine(list => {
+                      const rest = (list || []).filter(x => x.subcontract_id !== n.subcontract_id)
+                      return rest.length ? rest : null
+                    })
+                    await loadContracts()
+                  }}
+                />
+              </div>
+            ))}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
+              <button type="button" onClick={() => setOverageNeedsLine(null)} style={{ fontSize: '13px', padding: '6px 14px', borderRadius: '8px', border: '1px solid #d1d5db', background: '#fff', color: '#374151', cursor: 'pointer' }}>Decide later</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── FIELD PHOTOS LIGHTBOX ── */}
       {fieldLightbox && (

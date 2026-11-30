@@ -43,8 +43,10 @@ async function fetchInChunks(ids, build, size = 200) {
 // auto EAC = max(budget, committed, spent); committed = contracts (explicit or SOV-line
 // allocations, revised amounts) + approved sub COs + labor + approved direct costs (credits
 // negative) + issued/received POs; an override (forecast_eac) wins.
-// Prompt 114: a contract billed past its value counts at the billed amount on each line
-// (approved sub billings, via subBilledByLine), and so does an unlinked contract.
+// Prompt 114: a contract billed past its value counts at the billed amount (approved sub
+// billings, via subBilledByLine), and so does an unlinked contract. Prompt 114c: the whole
+// overage goes on one line (the contract's only line, or the PM's pick); with no line it is
+// still added to the job's EAC.
 export async function POST(request) {
   const auth = await requirePM(request)
   if (auth.error) return auth.error
@@ -181,10 +183,11 @@ export async function POST(request) {
       const jobCosts = costs.filter(c => c.job_id === job_id).map(c => ({ ...c, status: c.status || 'approved' }))
       const jobBills = bills.filter(b => b.job_id === job_id)
       const jobBillIds = new Set(jobBills.map(b => b.id))
+      const jobBillLines = billLines.filter(l => jobBillIds.has(l.billing_submission_id))
       const billed = subBilledByLine({
         contracts: jobContracts,
         submissions: jobBills,
-        billingLines: billLines.filter(l => jobBillIds.has(l.billing_submission_id)),
+        billingLines: jobBillLines,
       })
       const { totals } = jobEacSummary({
         items: jobItems,
@@ -195,8 +198,14 @@ export async function POST(request) {
         allocations: allocations.filter(a => a.job_id === job_id),
         now,
         billed,
+        submissions: jobBills,
+        billingLines: jobBillLines,
       })
-      let totalEac = totals.costEac  // profit line is revenue, not a cost to complete
+      // Profit line is revenue, not a cost to complete. Prompt 114c: costEac includes overage
+      // on no budget line (split contract with no pick + untied sub billings past the sub's
+      // contracts). The 'no_line' part is an unlinked contract, already counted below at
+      // max(revised, billed), so it is taken back out here (no double count).
+      let totalEac = totals.costEac - totals.unassignedOverageNoLine
       const totalRevenue = totals.revenue
 
       // Add unassigned costs and commitments — they count against profit even without a budget line

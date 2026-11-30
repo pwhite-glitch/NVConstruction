@@ -201,10 +201,37 @@ async function overContractWarningFor(jobId, submissionId) {
       : []
     const adjusted = new Map(summary.map(s => [s.id, s.adjusted_contract_value]))
     const contracts = base.map(c => ({ ...c, adjusted_contract_value: adjusted.get(c.id) ?? null }))
-    return overContractWarning({ contracts, subCOs, submissions, billingLines, submissionId })
+    const warning = overContractWarning({ contracts, subCOs, submissions, billingLines, submissionId })
+    if (!warning) return null
+    // Prompt 114c: split contracts with no overage line picked → the page asks the PM.
+    const needs = warning.contracts.filter(c => c.needsLine)
+    if (!needs.length) return { message: warning.message, needsLine: [] }
+    const lineIds = [...new Set(needs.flatMap(c => c.lines))]
+    const items = must(await adminSupabase.from('budget_items')
+      .select('id, cost_code, description').in('id', lineIds), 'budget_items')
+    const itemById = new Map(items.map(i => [i.id, i]))
+    const needsLine = needs.map(c => ({
+      subcontract_id: c.id,
+      name: c.name,
+      over: c.over,
+      lines: c.lines.map(budget_item_id => {
+        const it = itemById.get(budget_item_id)
+        return { budget_item_id, label: it ? `${it.cost_code || ''} ${it.description || ''}`.trim() : 'Budget line' }
+      }),
+    }))
+    return { message: warning.message, needsLine }
   } catch (e) {
     console.error('[billing-entry] over-contract warning', e?.message || e)
     return null
+  }
+}
+
+// Response fields for an over-contract warning (none when null).
+function overContractFields(warning) {
+  if (!warning) return {}
+  return {
+    overContractWarning: warning.message,
+    ...(warning.needsLine?.length ? { overContractNeedsLine: warning.needsLine } : {}),
   }
 }
 
@@ -284,7 +311,7 @@ export async function POST(request) {
     }
     // Prompt 114b: office entry only — a heads-up when this billing passes its contract.
     const warning = isPM(auth.role) ? await overContractWarningFor(raw.job_id, inserted?.[0]?.id) : null
-    return Response.json({ ok: true, ...(warning ? { overContractWarning: warning.message } : {}) })
+    return Response.json({ ok: true, ...overContractFields(warning) })
   } catch (e) {
     return Response.json({ error: e.message }, { status: 500 })
   }
@@ -657,7 +684,7 @@ export async function PATCH(request) {
 
     return Response.json({
       ok: true, emailError,
-      ...(warning ? { overContractWarning: warning.message } : {}),
+      ...overContractFields(warning),
       ...(readyToPayEmailAttempted ? { readyToPayEmailError } : {}),
       ...((decided && fields.status === 'approved') || resendVoided ? { waiverSent, waiverError } : {}),
       ...('draw_request_id' in update && update.draw_request_id === null && current.draw_request_id ? { untagged: true } : {}),

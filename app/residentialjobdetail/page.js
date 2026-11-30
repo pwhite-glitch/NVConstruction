@@ -21,7 +21,8 @@ import { safePageTab, wrongPageHref } from '../../lib/job-links'
 import { safeFileName } from '../../lib/storage-path'
 import { JOB_DOC_CATEGORIES, docCategoryLabel } from '../../lib/job-docs'
 import { allocateJobBillings, billingLineWarning } from '../../lib/contract-billing'
-import { subBilledByLine, overBilledForLine, contractsBilledOver } from '../../lib/eac-forecast'
+import { subBilledByLine, overageForLine, contractsBilledOver, unassignedOverage, unplacedSubOverage } from '../../lib/eac-forecast'
+import OverageLinePicker from '../components/OverageLinePicker'
 import NoBudgetLinePill from '../components/NoBudgetLinePill'
 import { billingDeleteBlock } from '../../lib/billing-fields'
 import { CompanyPeoplePanel } from '../components/SubCompanyPeople'
@@ -1924,18 +1925,27 @@ function ResidentialJobDetailInner() {
     setImportingItems(false)
   }
 
-  // Prompt 114b: committed on one budget line = contracts + approved sub COs, plus how far
-  // the approved sub billings pass the contract there (overBilledForLine). Shared by the
-  // budget rows, the Sub Committed card and the completion report so all three match.
+  // Prompt 114b: committed on one budget line = contracts + approved sub COs, plus approved
+  // sub billings past the contract. Prompt 114c: a contract's whole overage goes to ONE line
+  // (overageForLine: its only line, or the line the PM picked); overage with no line (split
+  // with no pick, contract on no line, untied sub billings past the sub's contracts) is added
+  // to the total (resUnassignedOverage). Shared by the budget rows, the Sub Committed card
+  // and the completion report so all three match.
   // billed: a subBilledByLine result (default: computed from the loaded billings).
   function resSubBilled(alloc = null) {
     return subBilledByLine({ contracts, submissions: billingSubmissions, billingLines, alloc })
   }
   function committedOnLine(itemId, billed) {
-    return contractCommittedForItem(contracts, subCOs, itemId) + overBilledForLine({ itemId, contracts, subCOs, billed })
+    return contractCommittedForItem(contracts, subCOs, itemId) + overageForLine({ itemId, contracts, subCOs, billed })
   }
-  function committedOnLines(billed) {
-    return budgetItems.reduce((a, b) => a + committedOnLine(b.id, billed), 0)
+  function resUnassignedOverage(billed, alloc = null) {
+    const un = unassignedOverage({ contracts, subCOs, billed })
+    const subs = unplacedSubOverage({ contracts, subCOs, submissions: billingSubmissions, billingLines, alloc })
+    const total = Math.round((un.total + subs.reduce((a, u) => a + u.over, 0)) * 100) / 100
+    return { items: un.items, subs, total }
+  }
+  function committedOnLines(billed, alloc = null) {
+    return budgetItems.reduce((a, b) => a + committedOnLine(b.id, billed), 0) + resUnassignedOverage(billed, alloc).total
   }
 
   // Figures for the completion report, from the same data as the tabs.
@@ -2004,7 +2014,13 @@ function ResidentialJobDetailInner() {
   // Committed = subcontracts split by budget_allocations + approved sub COs (same
   // code as commercial) + billings past the contract, summed over the lines so the
   // card matches the rows.
-  const committedTotal = committedOnLines(subBilled)
+  const overageUnassigned = resUnassignedOverage(subBilled, billingAlloc)
+  const committedTotal = committedOnLines(subBilled, billingAlloc)
+  const budgetLineText = itemId => {
+    const it = budgetItems.find(b => b.id === itemId)
+    return it ? `${it.cost_code ? it.cost_code + ' ' : ''}${it.description || ''}`.trim() : 'Budget line'
+  }
+  const overageContractName = c => c.vendor_name || c.company_name || c.description || 'Subcontract'
   const unlinked = unlinkedContracts(contracts)
   // Approved direct costs only, credits negative (pending / rejected excluded)
   const dcTotal = approvedDcTotal(directCosts)
@@ -2474,10 +2490,32 @@ function ResidentialJobDetailInner() {
               ) : (
                 <>
                   {/* Prompt 114b: contracts billed past their value (approved sub billings, gross). */}
-                  {billedOverContracts.length > 0 && (
+                  {(billedOverContracts.length > 0 || overageUnassigned.total > 0) && (
                     <div style={{ marginBottom: '12px' }}>
                       {billedOverContracts.map(o => (
                         <div key={o.contract.id} style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>⚠ {billedOverNoteText(o)}</div>
+                      ))}
+                      {/* Prompt 114c: overage on no budget line — counted in Committed; the PM picks the line. */}
+                      {overageUnassigned.total > 0 && (
+                        <div style={{ fontSize: '13px', color: '#dc2626', fontWeight: '700', marginBottom: '4px' }}>⚠ ${fmtWhole(overageUnassigned.total)} overage not on a budget line (counted in Committed)</div>
+                      )}
+                      {overageUnassigned.items.map(x => (
+                        <div key={`un-${x.contract.id}`} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>
+                          <span>⚠ {overageContractName(x.contract)}: ${fmtWhole(x.over)} overage not on a budget line{x.reason === 'no_line' ? ' (the contract has no budget line)' : ''}</span>
+                          {x.reason === 'split' && (
+                            <OverageLinePicker
+                              contractId={x.contract.id}
+                              over={x.over}
+                              lines={x.lines.map(lid => ({ budget_item_id: lid, label: budgetLineText(lid) }))}
+                              value={null}
+                              canEdit={canPM}
+                              onSaved={loadContracts}
+                            />
+                          )}
+                        </div>
+                      ))}
+                      {overageUnassigned.subs.map(u => (
+                        <div key={`unsub-${u.name}`} style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>⚠ {u.name} billed ${fmtWhole(u.billed)} vs ${fmtWhole(u.contractsTotal)} across its contracts (+${fmtWhole(u.over)}) — billings aren&apos;t tied to a contract — split them by contract / SOV to place them</div>
                       ))}
                     </div>
                   )}

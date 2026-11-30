@@ -41,7 +41,8 @@ describe('overContractWarning', () => {
   test('pending target counts as approved', () => {
     const w = overContractWarning({ contracts: [c1], submissions: [bill('a', 's1', 800, 'approved'), bill('t', 's1', 300, 'pending')], submissionId: 't' })
     expect(w.message).toBe('Heads up: Acme Electric would be billed $1,100 vs $1,000 contract (+$100). Saved anyway.')
-    expect(w.contracts).toEqual([{ id: 'c1', name: 'Acme Electric', revised: 1000, billed: 1100, over: 100 }])
+    // Prompt 114c: each contract also says where its overage goes.
+    expect(w.contracts).toEqual([{ id: 'c1', name: 'Acme Electric', revised: 1000, billed: 1100, over: 100, overageLine: 'b1', needsLine: false, lines: ['b1'] }])
   })
 
   test('other pending billings are ignored', () => {
@@ -91,7 +92,8 @@ describe('overContractWarning', () => {
     const subs = [80000, 75000, 60000, 50000, 43291].map((amount_billed, i) => ({ id: `bill${i}`, sub_id: 'sub-jc', company_name: 'JC Concreteworks', status: 'approved', amount_billed }))
     subs.push({ id: 'latest', sub_id: 'sub-jc', company_name: 'JC Concreteworks', status: 'pending', amount_billed: 129512 })
     const w = overContractWarning({ contracts: [jc], submissions: subs, submissionId: 'latest' })
-    expect(w.message).toBe('Heads up: JC Concreteworks would be billed $437,803 vs $278,440 contract (+$159,363). Saved anyway.')
+    // Prompt 114c: split over two lines with no pick → asks for a line.
+    expect(w.message).toBe('Heads up: JC Concreteworks would be billed $437,803 vs $278,440 contract (+$159,363). Saved anyway. Pick a budget line for the overage.')
   })
 })
 
@@ -226,10 +228,11 @@ describe('residential budget tab', () => {
   test('billing lines carry the SOV budget line', () => {
     expect(src).toContain('subcontract_sov_lines(subcontract_id, budget_item_id), billing_submissions!inner(job_id)')
   })
-  test('one shared helper adds overBilledForLine for rows, committedTotal and summaryFigures', () => {
-    expect(src).toMatch(/function committedOnLine\(itemId, billed\) \{\s*return contractCommittedForItem\(contracts, subCOs, itemId\) \+ overBilledForLine\(\{ itemId, contracts, subCOs, billed \}\)/)
+  // Prompt 114c: overageForLine replaces overBilledForLine; the total adds the unassigned overage.
+  test('one shared helper adds overageForLine for rows, committedTotal and summaryFigures', () => {
+    expect(src).toMatch(/function committedOnLine\(itemId, billed\) \{\s*return contractCommittedForItem\(contracts, subCOs, itemId\) \+ overageForLine\(\{ itemId, contracts, subCOs, billed \}\)/)
     expect(src).toContain('const committed = committedOnLine(item.id, subBilled)')
-    expect(src).toContain('const committedTotal = committedOnLines(subBilled)')
+    expect(src).toContain('const committedTotal = committedOnLines(subBilled, billingAlloc)')
     const sf = src.slice(src.indexOf('function summaryFigures()'), src.indexOf('function summaryFigures()') + 800)
     expect(sf).toContain('committed: committedOnLines(resSubBilled())')
     expect(src).not.toContain('committedTotalForLines(')

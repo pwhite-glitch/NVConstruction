@@ -166,6 +166,55 @@ async function hasSignedRequest(subcontractId) {
   return !!error || !!data?.length
 }
 
+// Prompt 114c: the PM's pick of the budget line a split contract's overage (approved billings
+// past the revised value) goes to. Stored as overage_line: true on one budget_allocations
+// entry (the key is removed from the others; every other key / amount is kept). Validated
+// against the allocations being saved (this PUT's budget_allocations, else the saved ones):
+// the line must be one of them, the contract must be split over 2+ lines, and the budget item
+// must be on this contract's job. null clears the pick. Not a contract term (allowed on signed
+// contracts). Sets fields.budget_allocations; returns { log } or { error, status }.
+async function applyOverageLinePick(value, fields, current) {
+  const picked = value == null || value === '' ? null : value
+  if (picked !== null && typeof picked !== 'string') return { error: 'overage_line_budget_item_id must be a budget line id or null.' }
+  const allocs = 'budget_allocations' in fields ? fields.budget_allocations : current.budget_allocations
+  if (allocs != null && !Array.isArray(allocs)) return { error: 'budget_allocations must be a list.' }
+  const list = allocs || []
+  const lines = [...new Set(list.map(a => a?.budget_item_id).filter(Boolean))]
+  const prevList = Array.isArray(current.budget_allocations) ? current.budget_allocations : []
+  const prev = prevList.find(a => a?.overage_line === true && a.budget_item_id)?.budget_item_id ?? null
+  if (picked !== null) {
+    if (lines.length === 0) return { error: "Set this contract's budget split first." }
+    if (lines.length === 1) return { error: 'This contract is on one budget line; its overage already goes there.' }
+    if (!lines.includes(picked)) return { error: "That budget line isn't in this contract's budget split." }
+  }
+  const ids = [...new Set([picked, prev].filter(Boolean))]
+  let byId = new Map()
+  if (ids.length) {
+    const { data, error } = await adminSupabase.from('budget_items').select('id, job_id, cost_code, description').in('id', ids)
+    if (error && picked !== null) return { error: error.message, status: 500 }
+    byId = new Map((data || []).map(r => [r.id, r]))
+  }
+  if (picked !== null) {
+    const row = byId.get(picked)
+    if (!row || row.job_id !== current.job_id) return { error: "That budget line isn't on this contract's job." }
+  }
+  if (Array.isArray(allocs)) {
+    let done = false
+    fields.budget_allocations = list.map(a => {
+      if (!a || typeof a !== 'object') return a
+      const { overage_line: _flag, ...rest } = a
+      if (!done && picked !== null && a.budget_item_id === picked) { done = true; return { ...rest, overage_line: true } }
+      return rest
+    })
+  }
+  const label = itemId => {
+    if (!itemId) return 'None'
+    const r = byId.get(itemId)
+    return r ? `${r.cost_code || ''} ${r.description || ''}`.trim() || 'a budget line' : 'a budget line'
+  }
+  return { log: prev === picked ? null : { old_value: label(prev), new_value: label(picked) } }
+}
+
 export async function PUT(request) {
   const auth = await requireAuth(request)
   if (auth.error) return auth.error
@@ -189,12 +238,20 @@ export async function PUT(request) {
 
     // Fetch current values for auditing changed fields
     const { data: current, error: curErr } = await adminSupabase.from('subcontracts')
-      .select('contract_value, description, special_terms, status, signed_at, vendor_name, job_id, company_id, sub_id, signed_contract_url, bid_proposal_url').eq('id', id).maybeSingle()
+      .select('contract_value, description, special_terms, status, signed_at, vendor_name, job_id, company_id, sub_id, signed_contract_url, bid_proposal_url, budget_allocations').eq('id', id).maybeSingle()
     if (curErr) return Response.json({ error: curErr.message }, { status: 500 })
     if (!current) return Response.json({ error: 'Subcontract not found.' }, { status: 404 })
     const denied = await denyJob(adminSupabase, auth, current?.job_id) ||
       (fields.job_id && fields.job_id !== current?.job_id ? await denyJob(adminSupabase, auth, fields.job_id) : null)
     if (denied) return denied
+
+    // Prompt 114c: which budget line a billed-over-contract overage goes to (split contracts).
+    let overageLog = null
+    if ('overage_line_budget_item_id' in raw) {
+      const r = await applyOverageLinePick(raw.overage_line_budget_item_id, fields, current)
+      if (r.error) return Response.json({ error: r.error }, { status: r.status || 400 })
+      overageLog = r.log
+    }
 
     if ('bid_proposal_url' in fields) {
       const bidErr = bidProposalError(fields.bid_proposal_url, current.bid_proposal_url)
@@ -279,6 +336,9 @@ export async function PUT(request) {
       }
       if ('status' in fields && fields.status !== current.status) {
         logChange({ job_id: current.job_id, entity_type: 'subcontract', entity_id: id, field_name: 'status', old_value: current.status, new_value: fields.status, changed_by: auth.userId, note: `Subcontract status changed to "${fields.status}" — ${current.vendor_name || ''}` })
+      }
+      if (overageLog) {
+        logChange({ job_id: current.job_id, entity_type: 'subcontract', entity_id: id, field_name: 'overage_line', old_value: overageLog.old_value, new_value: overageLog.new_value, changed_by: auth.userId, note: `Over-contract billing goes to ${overageLog.new_value} — ${current.vendor_name || ''}` })
       }
     }
 

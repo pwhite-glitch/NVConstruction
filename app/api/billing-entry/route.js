@@ -267,7 +267,7 @@ export async function PATCH(request) {
     if (!id) return Response.json({ error: 'id required' }, { status: 400 })
 
     // Waiver columns from migration 062 are read only when present (has062).
-    const CURRENT_COLS = 'status, sub_id, sub_email, job_id, doc_url, amount_billed, company_name, ready_to_pay, draw_request_id, retainage_pct, retainage_held, nv_reimbursement, billing_period, paid_at, payment_amount, invoice_number, lien_waiver_signed_at, lien_waiver_signer_name, lien_waiver_signature, lien_waiver_sent_at'
+    const CURRENT_COLS = 'status, sub_id, sub_email, job_id, doc_url, amount_billed, company_name, ready_to_pay, nv_cuts_check, draw_request_id, retainage_pct, retainage_held, nv_reimbursement, billing_period, paid_at, payment_amount, invoice_number, lien_waiver_signed_at, lien_waiver_signer_name, lien_waiver_signature, lien_waiver_sent_at'
     const readCurrent = cols => adminSupabase.from('billing_submissions').select(cols).eq('id', id).maybeSingle()
     let has062 = true
     let { data: current, error: curErr } = await readCurrent(CURRENT_COLS + ', lien_waiver_amount, lien_waiver_through, lien_waiver_history')
@@ -286,12 +286,15 @@ export async function PATCH(request) {
     let savedDespiteDup = null
     let termChanges = []
     let waiverVoided = false
+    let curDrawNumber = null
 
     let fields
     if (isPM(auth.role)) {
       const denied = await denyJob(adminSupabase, auth, current.job_id)
       if (denied) return denied
       fields = pickFields(rawFields, PM_PATCH_FIELDS)
+      // Owner pays / NV cuts check is a real boolean: only true / 'true' mean NV cuts the check.
+      if ('nv_cuts_check' in fields) fields.nv_cuts_check = fields.nv_cuts_check === true || fields.nv_cuts_check === 'true'
 
       // Validate status transition
       if (fields.status && fields.status !== current.status) {
@@ -349,6 +352,7 @@ export async function PATCH(request) {
       if (current.draw_request_id) {
         const { data: curDraw, error: curDrawErr } = await adminSupabase.from('draw_requests').select('id, job_id, status, draw_number').eq('id', current.draw_request_id).maybeSingle()
         if (curDrawErr) return Response.json({ error: 'Could not check the draw request: ' + curDrawErr.message }, { status: 500 })
+        curDrawNumber = curDraw?.draw_number ?? null
         const locked = billingDrawLockError(current, curDraw, fields)
         if (locked) return Response.json({ error: locked.error }, { status: locked.status })
         // A rejected invoice leaves the package in the same guarded update (the link guard
@@ -531,6 +535,13 @@ export async function PATCH(request) {
       }
       if (fields.ready_to_pay === true && (fields.status || current.status) === 'approved') {
         logChange({ job_id: current.job_id, entity_type: 'billing', entity_id: id, field_name: 'ready_to_pay', old_value: 'false', new_value: 'true', changed_by: auth.userId, note: `Marked ready to pay — ${current.company_name || ''}` })
+      }
+      // Who pays (Owner pays / NV cuts check) moves the billing between a draw's
+      // "Check to vendor" and "Reimbursement to NV" subtotals, so it is logged.
+      if ('nv_cuts_check' in fields && !!fields.nv_cuts_check !== !!current.nv_cuts_check) {
+        const payerLabel = v => (v ? 'NV cuts check' : 'Owner pays')
+        const onDraw = current.draw_request_id ? (curDrawNumber != null ? ` (on Draw #${curDrawNumber})` : ' (on a draw request)') : ''
+        logChange({ job_id: current.job_id, entity_type: 'billing', entity_id: id, field_name: 'nv_cuts_check', old_value: payerLabel(current.nv_cuts_check), new_value: payerLabel(fields.nv_cuts_check), changed_by: auth.userId, note: `Who pays changed — ${current.company_name || ''}${onDraw}` })
       }
     }
 

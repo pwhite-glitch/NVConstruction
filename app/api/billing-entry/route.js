@@ -14,6 +14,7 @@ import { findDuplicateInvoice as findDuplicateInvoiceIn, normalizeInvoiceNumber 
 import { without062, mentions062, isMissingColumnError, waiverTermChanges, voidReason } from '../../../lib/lien-waiver-terms'
 import { rejectMultipart, inlineFileContentError, verifyAttachment, attachmentErrorResponse } from '../../../lib/file-upload-server'
 import { subBillingGuard } from '../../../lib/upload-guards'
+import { overContractWarning } from '../../../lib/eac-forecast'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -173,6 +174,40 @@ function duplicateResponse(dup) {
   }, { status: 409 })
 }
 
+// Prompt 114b: heads-up when this billing (counted as approved) takes a contract past its
+// revised value. Reads this job only. Never blocks: any read error → logged, null.
+async function overContractWarningFor(jobId, submissionId) {
+  try {
+    if (!jobId || !submissionId) return null
+    const must = (r, name) => { if (r.error) throw new Error(`${name}: ${r.error.message}`); return r.data || [] }
+    const base = must(await adminSupabase.from('subcontracts')
+      .select('id, job_id, sub_id, vendor_name, description, budget_item_id, budget_allocations, contract_value')
+      .eq('job_id', jobId), 'subcontracts')
+    if (!base.length) return null
+    const ids = base.map(c => c.id)
+    const [summaryRes, cosRes, billsRes] = await Promise.all([
+      adminSupabase.from('subcontract_summary').select('id, adjusted_contract_value').in('id', ids),
+      adminSupabase.from('change_orders').select('subcontract_id, status, amount').in('subcontract_id', ids).eq('status', 'approved'),
+      adminSupabase.from('billing_submissions').select('id, job_id, sub_id, company_name, amount_billed, status').eq('job_id', jobId),
+    ])
+    const summary = must(summaryRes, 'subcontract_summary')
+    const subCOs = must(cosRes, 'change_orders')
+    const submissions = must(billsRes, 'billing_submissions')
+    const billIds = submissions.map(s => s.id)
+    const billingLines = billIds.length
+      ? must(await adminSupabase.from('billing_sov_lines')
+        .select('billing_submission_id, sov_line_id, amount, subcontract_sov_lines(subcontract_id, budget_item_id)')
+        .in('billing_submission_id', billIds), 'billing_sov_lines')
+      : []
+    const adjusted = new Map(summary.map(s => [s.id, s.adjusted_contract_value]))
+    const contracts = base.map(c => ({ ...c, adjusted_contract_value: adjusted.get(c.id) ?? null }))
+    return overContractWarning({ contracts, subCOs, submissions, billingLines, submissionId })
+  } catch (e) {
+    console.error('[billing-entry] over-contract warning', e?.message || e)
+    return null
+  }
+}
+
 export async function POST(request) {
   const auth = await requireAuth(request)
   if (auth.error) return auth.error
@@ -247,7 +282,9 @@ export async function POST(request) {
     if (savedDespite) {
       await logChange({ job_id: raw.job_id, entity_type: 'billing', entity_id: inserted?.[0]?.id || null, field_name: 'invoice_number', old_value: null, new_value: row.invoice_number, changed_by: auth.userId, note: `Saved despite possible duplicate of Invoice #${savedDespite.invoice_number} (${savedDespite.id})` })
     }
-    return Response.json({ ok: true })
+    // Prompt 114b: office entry only — a heads-up when this billing passes its contract.
+    const warning = isPM(auth.role) ? await overContractWarningFor(raw.job_id, inserted?.[0]?.id) : null
+    return Response.json({ ok: true, ...(warning ? { overContractWarning: warning.message } : {}) })
   } catch (e) {
     return Response.json({ error: e.message }, { status: 500 })
   }
@@ -610,8 +647,17 @@ export async function PATCH(request) {
       }
     }
 
+    // Prompt 114b: PM changed the billed amount or approved → heads-up if a contract is now
+    // past its value. No reads otherwise; never changes the response status.
+    const amountChanged = 'amount_billed' in fields && Number(fields.amount_billed) !== Number(current.amount_billed)
+    const approvedNow = fields.status === 'approved' && current.status !== 'approved'
+    const warning = isPM(auth.role) && savedRow.status !== 'rejected' && (amountChanged || approvedNow)
+      ? await overContractWarningFor(current.job_id, id)
+      : null
+
     return Response.json({
       ok: true, emailError,
+      ...(warning ? { overContractWarning: warning.message } : {}),
       ...(readyToPayEmailAttempted ? { readyToPayEmailError } : {}),
       ...((decided && fields.status === 'approved') || resendVoided ? { waiverSent, waiverError } : {}),
       ...('draw_request_id' in update && update.draw_request_id === null && current.draw_request_id ? { untagged: true } : {}),

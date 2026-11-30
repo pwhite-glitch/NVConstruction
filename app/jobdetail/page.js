@@ -6575,6 +6575,8 @@ ${attachmentHtml}
       setCreateBillingForm(emptyCreateBilling)
       setCreateBillingFile(null)
       await loadBillingForJob()
+      // Prompt 114b: heads-up only — the billing is already saved.
+      if (result.overContractWarning) alert(result.overContractWarning)
     }
     } catch (e) {
       setCreateBillingError('Not saved: ' + (e?.message || 'unexpected error'))
@@ -6669,6 +6671,8 @@ ${attachmentHtml}
     }
     if (result.emailError) alert('Saved, but the email to the sub was not sent: ' + result.emailError)
     if (result.waiverError && !result.waiverVoided) alert('Approved, but the lien waiver was not sent: ' + result.waiverError)
+    // Prompt 114b: heads-up only — the edit is already saved.
+    if (result.overContractWarning) alert(result.overContractWarning)
     setEditingBilling(null)
     setEditBillingFile(null)
     await loadBillingForJob()
@@ -6759,6 +6763,8 @@ ${attachmentHtml}
     if (!r.ok) alert('Could not approve: ' + r.error)
     setApprovingBillingId(null)
     await loadBillingForJob()
+    // Prompt 114b: heads-up only — the approval is already saved.
+    if (r.ok && r.data?.overContractWarning) alert(r.data.overContractWarning)
   }
 
   // ── Completion Report ────────────────────────────────────────
@@ -9895,6 +9901,13 @@ ${billedOverContracts.map(o => `<p class="note-over">${escapeHtml(billedOverNote
                         </div>
                       </div>
                     </div>
+
+                    {/* Prompt 114b: approved billings past the revised value — say it in words. */}
+                    {contractRemaining < -0.01 && (
+                      <div style={{ padding: '8px 14px', borderTop: '1px solid #fecaca', background: '#fef2f2', fontSize: '13px', fontWeight: '600', color: '#dc2626', overflowWrap: 'anywhere' }}>
+                        ⚠ Billed ${fmtCents(contractApproved)} — ${fmtCents(-contractRemaining)} over the ${fmtCents(c.adjusted_contract_value)} contract
+                      </div>
+                    )}
 
                     {isDraft && !isEditing && (
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', padding: '10px 14px', background: '#fffbeb', borderTop: '1px solid #fde68a' }}>

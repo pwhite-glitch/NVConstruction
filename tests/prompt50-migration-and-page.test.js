@@ -93,7 +93,8 @@ describe('residential page wiring', () => {
   })
   test('sub COs loaded through the contract join, not added to the homeowner contract', () => {
     expect(page).toContain(".select('*, subcontracts!inner(id, job_id, vendor_name)')")
-    expect(page).toContain('committedTotalForLines(contracts, subCOs, budgetItems)')
+    // Prompt 114b: committed goes through committedOnLine (contracts + sub COs + billed overage).
+    expect(page).toContain('contractCommittedForItem(contracts, subCOs, itemId) + overBilledForLine(')
     expect(page).toContain('const revisedContractTotal = revisedContract(job, changeOrders)')
   })
   test('details: allow-listed API, on_hold spelling, permit + PM + schedules; no end_date/sqft', () => {

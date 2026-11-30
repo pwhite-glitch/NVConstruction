@@ -13,7 +13,7 @@ import { coNumberLabel, coNumberMissingMessage } from '../../lib/co-number'
 import { isPreviewActive } from '../../lib/prime-co-review'
 import RfiCommentThread from '../components/RfiCommentThread'
 import CompanyCamLinkBar from '../components/CompanyCamLinkBar'
-import { amountsDiffer, packagedDrawTotal, drawAwaitingBillings, approvedCOTotal, revisedContract, bankAmount, coBudgetDeltas, budgetContractCheck, signedDcAmount, approvedDcTotal, contractCommittedForItem, committedTotalForLines, unlinkedContracts, contractRevisedValue } from '../../lib/residential-money'
+import { amountsDiffer, packagedDrawTotal, drawAwaitingBillings, approvedCOTotal, revisedContract, bankAmount, coBudgetDeltas, budgetContractCheck, signedDcAmount, approvedDcTotal, contractCommittedForItem, unlinkedContracts, contractRevisedValue } from '../../lib/residential-money'
 import { ownerDrawFunding, pctFunded, priorDrawnByLine, buildDrawSchedule, drawFundedAmount, isDrawEditable, round2, canUseOwnerDraws } from '../../lib/owner-draws'
 import ExpectedPayDateEditor from '../components/ExpectedPayDateEditor'
 import { buildDrawPackageHtml, buildOwnerDrawHtml, buildChangeOrderHtml, buildBillingWaiverHtml, buildCompletionReportHtml } from '../../lib/residential-print'
@@ -21,6 +21,7 @@ import { safePageTab, wrongPageHref } from '../../lib/job-links'
 import { safeFileName } from '../../lib/storage-path'
 import { JOB_DOC_CATEGORIES, docCategoryLabel } from '../../lib/job-docs'
 import { allocateJobBillings, billingLineWarning } from '../../lib/contract-billing'
+import { subBilledByLine, overBilledForLine, contractsBilledOver } from '../../lib/eac-forecast'
 import NoBudgetLinePill from '../components/NoBudgetLinePill'
 import { billingDeleteBlock } from '../../lib/billing-fields'
 import { CompanyPeoplePanel } from '../components/SubCompanyPeople'
@@ -527,7 +528,7 @@ function ResidentialJobDetailInner() {
     for (let from = 0; ; from += PAGE) {
       const { data: page, error: lErr } = await supabase
         .from('billing_sov_lines')
-        .select('billing_submission_id, sov_line_id, amount, subcontract_sov_lines(subcontract_id), billing_submissions!inner(job_id)')
+        .select('billing_submission_id, sov_line_id, amount, subcontract_sov_lines(subcontract_id, budget_item_id), billing_submissions!inner(job_id)')
         .eq('billing_submissions.job_id', id)
         .order('billing_submission_id')
         .order('sov_line_id')
@@ -1923,6 +1924,20 @@ function ResidentialJobDetailInner() {
     setImportingItems(false)
   }
 
+  // Prompt 114b: committed on one budget line = contracts + approved sub COs, plus how far
+  // the approved sub billings pass the contract there (overBilledForLine). Shared by the
+  // budget rows, the Sub Committed card and the completion report so all three match.
+  // billed: a subBilledByLine result (default: computed from the loaded billings).
+  function resSubBilled(alloc = null) {
+    return subBilledByLine({ contracts, submissions: billingSubmissions, billingLines, alloc })
+  }
+  function committedOnLine(itemId, billed) {
+    return contractCommittedForItem(contracts, subCOs, itemId) + overBilledForLine({ itemId, contracts, subCOs, billed })
+  }
+  function committedOnLines(billed) {
+    return budgetItems.reduce((a, b) => a + committedOnLine(b.id, billed), 0)
+  }
+
   // Figures for the completion report, from the same data as the tabs.
   function summaryFigures() {
     const f = ownerDrawFunding(ownerDraws)
@@ -1932,7 +1947,7 @@ function ResidentialJobDetailInner() {
       revised: revisedContract(job, changeOrders),
       bankTotal: hideBudget ? null : budgetItems.reduce((a, b) => a + Number(bankAmount(b) || 0), 0),
       costBudget: hideBudget ? null : budgetItems.reduce((a, b) => a + Number(b.budget_amount || 0), 0),
-      committed: committedTotalForLines(contracts, subCOs, budgetItems),
+      committed: committedOnLines(resSubBilled()),
       approvedDc: approvedDcTotal(directCosts),
       approvedBilling: billingSubmissions.filter(b => b.status === 'approved').reduce((a, b) => a + Number(b.amount_billed || 0), 0),
       requested: f.requested,
@@ -1975,9 +1990,21 @@ function ResidentialJobDetailInner() {
   const bankVsContract = canCompareBudget && budgetCheck.bankMismatch
   const hasApprovedCOs = changeOrders.some(c => c.status === 'approved')
   const BUDGET_COLS = '3fr 1fr 1fr 1fr 1fr 1fr 1fr 80px'
+  const billingAlloc = allocateJobBillings({
+    contracts,
+    sovLines: billingLines.filter(l => l.subcontract_sov_lines?.subcontract_id).map(l => ({ id: l.sov_line_id, subcontract_id: l.subcontract_sov_lines.subcontract_id })),
+    submissions: billingSubmissions,
+    billingLines,
+  })
+  // Prompt 114b: approved sub billings on budget lines (as commercial 114a).
+  const subBilled = subBilledByLine({ contracts, submissions: billingSubmissions, billingLines, alloc: billingAlloc })
+  const billedOverContracts = contractsBilledOver({ contracts, subCOs, billed: subBilled })
+  const fmtWhole = n => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+  const billedOverNoteText = o => `${o.contract.vendor_name || o.contract.company_name || o.contract.description || 'Subcontract'} billed $${fmtWhole(o.billed)} vs $${fmtWhole(o.revised)} contract (+$${fmtWhole(o.over)})`
   // Committed = subcontracts split by budget_allocations + approved sub COs (same
-  // code as commercial), summed over the lines so the card matches the rows.
-  const committedTotal = committedTotalForLines(contracts, subCOs, budgetItems)
+  // code as commercial) + billings past the contract, summed over the lines so the
+  // card matches the rows.
+  const committedTotal = committedOnLines(subBilled)
   const unlinked = unlinkedContracts(contracts)
   // Approved direct costs only, credits negative (pending / rejected excluded)
   const dcTotal = approvedDcTotal(directCosts)
@@ -1997,12 +2024,6 @@ function ResidentialJobDetailInner() {
   const pendingBillings = billingSubmissions.filter(b => b.status === 'pending')
   const openPunch = punchList.filter(p => p.status !== 'approved')
   const upcomingInspections = inspections.filter(i => (i.result || 'pending') === 'pending').sort((a, b) => String(a.scheduled_date || '9999').localeCompare(String(b.scheduled_date || '9999')))
-  const billingAlloc = allocateJobBillings({
-    contracts,
-    sovLines: billingLines.filter(l => l.subcontract_sov_lines?.subcontract_id).map(l => ({ id: l.sov_line_id, subcontract_id: l.subcontract_sov_lines.subcontract_id })),
-    submissions: billingSubmissions,
-    billingLines,
-  })
   const canPM = atLeastPM(userRole)
   // Office staff (Owner / admin / PM / APM). Supers use this page for field tabs only.
   const isOffice = ['principal', 'admin', 'pm', 'apm'].includes(userRole)
@@ -2452,12 +2473,20 @@ function ResidentialJobDetailInner() {
                 <div style={s.emptyMsg}>No budget lines yet.</div>
               ) : (
                 <>
+                  {/* Prompt 114b: contracts billed past their value (approved sub billings, gross). */}
+                  {billedOverContracts.length > 0 && (
+                    <div style={{ marginBottom: '12px' }}>
+                      {billedOverContracts.map(o => (
+                        <div key={o.contract.id} style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>⚠ {billedOverNoteText(o)}</div>
+                      ))}
+                    </div>
+                  )}
                   <div style={{ overflowX: 'auto' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: BUDGET_COLS, gap: '10px', padding: '0 0 8px', borderBottom: '1px solid #e5e7eb', minWidth: '800px' }}>
                     {['Description', 'Code', 'Cost', 'Bank', 'Committed', 'Spent', 'Variance', ''].map(h => <div key={h} style={{ fontSize: '10px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: '700' }}>{h}</div>)}
                   </div>
                   {budgetItems.map(item => {
-                    const committed = contractCommittedForItem(contracts, subCOs, item.id)
+                    const committed = committedOnLine(item.id, subBilled)
                     const spent = approvedDcTotal(directCosts, item.id)
                     const budgeted = Number(item.budget_amount || 0)
                     const variance = budgeted - committed - spent

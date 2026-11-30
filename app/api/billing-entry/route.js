@@ -4,7 +4,7 @@ import { requireAuth, requirePM, isPM, isSub } from '../../../lib/server-auth'
 import { logChange } from '../../../lib/change-log'
 import { denyJob, denyJobOf } from '../../../lib/roles'
 import { notify } from '../../../lib/notify'
-import { PM_INSERT_FIELDS, SUB_INSERT_FIELDS, PM_PATCH_FIELDS, SUB_PATCH_FIELDS, pickFields, withoutNew032, billingDeleteBlock, billingDrawLockError, isFirstReviewOnOpenDraw, billingPayerLockError, isPayerChange, payerClosedError, PAYER_DRAW_UNCONFIRMED_ERROR } from '../../../lib/billing-fields'
+import { PM_INSERT_FIELDS, SUB_INSERT_FIELDS, PM_PATCH_FIELDS, SUB_PATCH_FIELDS, pickFields, withoutNew032, billingDeleteBlock, billingDrawLockError, isFirstReviewOnOpenDraw, billingPayerLockError, payerChangeNotAloneError, isPayerChange, payerClosedError, PAYER_DRAW_UNCONFIRMED_ERROR } from '../../../lib/billing-fields'
 import { drawTargetError, DRAWABLE } from '../../../lib/draw-guards'
 import { sendLienWaiver, VOIDED_WAIVER_PATCH } from '../../../lib/lien-waiver'
 import { planBillingPayment, netBelowPaidError } from '../../../lib/billing-payment'
@@ -422,6 +422,11 @@ export async function PATCH(request) {
         // fields ride along; re-sending the same value is not a change.
         const payerLocked = billingPayerLockError(current, curDraw, fields)
         if (payerLocked) return Response.json({ error: payerLocked.error }, { status: payerLocked.status })
+        // On an open draw a payer change is sent alone, so the post-write undo below (which puts
+        // back only nv_cuts_check) never leaves other fields saved behind a 409. Checked on the
+        // fields as they would be written (incl. a payment plan's patch) plus a new attachment.
+        const notAlone = payerChangeNotAloneError(current, hasValue(attachment) ? { ...fields, doc_url: attachment } : fields)
+        if (notAlone) return Response.json({ error: notAlone.error }, { status: notAlone.status })
         const locked = billingDrawLockError(current, curDraw, fields)
         if (locked) return Response.json({ error: locked.error }, { status: locked.status })
         // A rejected invoice leaves the package in the same guarded update (the link guard
@@ -584,12 +589,16 @@ export async function PATCH(request) {
       if (payerOnDraw) {
         const after = await drawIsOpen(current.draw_request_id)
         if (after.error || !after.open) {
-          // Undo only who pays, and only while it is still the value we wrote. Any other
-          // fields sent in the same PATCH stay saved (the job page sends nv_cuts_check alone).
-          const payerUndo = { nv_cuts_check: !!current.nv_cuts_check }
+          // Undo only who pays, and only while it is still the value we wrote. The payer change
+          // was the only field in this write (payerChangeNotAloneError above), so the undo
+          // restores the whole save.
           const { data: undone, error: undoErr } = await adminSupabase.from('billing_submissions')
-            .update(payerUndo).eq('id', id).eq('nv_cuts_check', fields.nv_cuts_check).select('id')
+            .update({ nv_cuts_check: !!current.nv_cuts_check }).eq('id', id).eq('nv_cuts_check', fields.nv_cuts_check).select('id')
           if (undoErr || !undone?.length) {
+            // The change landed and stays: log it like a normal payer change, flagged.
+            const payerLabel = v => (v ? 'NV cuts check' : 'Owner pays')
+            const onDraw = curDrawNumber != null ? `Draw #${curDrawNumber}` : 'a draw request'
+            logChange({ job_id: current.job_id, entity_type: 'billing', entity_id: id, field_name: 'nv_cuts_check', old_value: payerLabel(current.nv_cuts_check), new_value: payerLabel(fields.nv_cuts_check), changed_by: auth.userId, note: `Who pays changed — ${current.company_name || ''} (on ${onDraw}, closed during the change; could not be undone)` })
             return Response.json({ error: `The draw request this billing is on was closed while who pays was being changed, and the change could not be undone automatically${undoErr ? ' (' + undoErr.message + ')' : ''}. Refresh and check this billing.` }, { status: 409 })
           }
           if (after.error) return Response.json({ error: after.error + ' The who-pays change was undone.' }, { status: 500 })

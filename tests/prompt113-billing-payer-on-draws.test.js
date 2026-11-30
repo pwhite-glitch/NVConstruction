@@ -33,7 +33,7 @@ const billingEntry = require('../app/api/billing-entry/route')
 const {
   CHECK_TO_VENDOR, REIMBURSEMENT, subBillingPaymentRoute, subBillingNetAmount, totalsByPaymentRoute,
 } = require('../lib/payment-route')
-const { billingPayerLockError, PAYER_DRAW_UNCONFIRMED_ERROR } = require('../lib/billing-fields')
+const { billingPayerLockError, payerChangeNotAloneError, PAYER_DRAW_UNCONFIRMED_ERROR, PAYER_NOT_ALONE_ERROR } = require('../lib/billing-fields')
 
 const OWNER_PAYS = { payment_type: 'owner_pays_direct' }
 const NV_PAYS = { payment_type: 'nv_pays' }
@@ -295,7 +295,43 @@ describe('billing-entry PATCH nv_cuts_check', () => {
     const res = await patch({ nv_cuts_check: true })
     expect(res.status).toBe(409)
     expect((await res.json()).error).toMatch(/could not be undone automatically/)
+    await flush()
+    // The change that landed is logged, flagged as not undone.
+    const logs = payerLogs()
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).toMatchObject({ job_id: J1, entity_type: 'billing', entity_id: 'b1', old_value: 'Owner pays', new_value: 'NV cuts check', changed_by: 'pm1' })
+    expect(logs[0].note).toBe('Who pays changed — Acme Electric (on Draw #4, closed during the change; could not be undone)')
+  })
+
+  test('open draw: payer + ready_to_pay in one save → 400, nothing written, no log', async () => {
+    seed({ ...BILL, draw_request_id: 'd1' }, [{ id: 'd1', job_id: J1, status: 'open', draw_number: 4 }])
+    asPM()
+    const res = await patch({ nv_cuts_check: true, ready_to_pay: true })
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe(PAYER_NOT_ALONE_ERROR)
+    await flush()
+    expect(billingUpdates()).toHaveLength(0)
+    expect(row().nv_cuts_check).toBe(false)
+    expect(row().ready_to_pay).toBe(false)
     expect(payerLogs()).toHaveLength(0)
+  })
+
+  test('open draw: same-value payer + other fields → not a change, 200', async () => {
+    seed({ ...BILL, draw_request_id: 'd1' }, [{ id: 'd1', job_id: J1, status: 'open', draw_number: 4 }])
+    asPM()
+    expect((await patch({ nv_cuts_check: false, ready_to_pay: true })).status).toBe(200)
+    await flush()
+    expect(row().ready_to_pay).toBe(true)
+  })
+
+  test('no draw: payer + other fields in one save → 200 (mixed save still allowed)', async () => {
+    asPM()
+    expect((await patch({ nv_cuts_check: true, ready_to_pay: true, notes: 'hi' })).status).toBe(200)
+    await flush()
+    expect(row().nv_cuts_check).toBe(true)
+    expect(row().ready_to_pay).toBe(true)
+    expect(row().notes).toBe('hi')
+    expect(payerLogs()).toHaveLength(1)
   })
 
   test('ready_to_pay alone on a closed draw → still 200 (other settlement fields unaffected)', async () => {
@@ -337,6 +373,21 @@ describe('billingPayerLockError', () => {
   })
 })
 
+describe('payerChangeNotAloneError', () => {
+  const cur = { draw_request_id: 'd1', nv_cuts_check: false }
+  test('payer change alone on a draw → null (id ignored)', () => {
+    expect(payerChangeNotAloneError(cur, { nv_cuts_check: true })).toBeNull()
+    expect(payerChangeNotAloneError(cur, { id: 'b1', nv_cuts_check: true })).toBeNull()
+  })
+  test('payer change + another field on a draw → 400', () => {
+    expect(payerChangeNotAloneError(cur, { nv_cuts_check: true, notes: 'x' })).toEqual({ status: 400, error: PAYER_NOT_ALONE_ERROR })
+  })
+  test('no draw, or same value → null', () => {
+    expect(payerChangeNotAloneError({ draw_request_id: null, nv_cuts_check: false }, { nv_cuts_check: true, notes: 'x' })).toBeNull()
+    expect(payerChangeNotAloneError(cur, { nv_cuts_check: false, notes: 'x' })).toBeNull()
+  })
+})
+
 // ── Source checks ────────────────────────────────────────────────────────────
 const src = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8')
 const fnBody = (s, name) => {
@@ -358,11 +409,30 @@ describe('source checks', () => {
     expect(body).toMatch(/finally\s*\{[\s\S]*setTogglingNvCheck\(null\)[\s\S]*loadBillingForJob\(\)/)
   })
 
-  test('no direct browser update of nv_cuts_check anywhere in app/', () => {
+  // Rule: who pays changes only through PATCH /api/billing-entry.
+  const PAYER_WRITE = /\.update\(\{\s*nv_cuts_check/
+  const PAYER_WRITE_ALLOWLIST = {
+    'app/api/billing-entry/route.js': 'the PATCH itself; its post-write undo writes nv_cuts_check back',
+  }
+  const payerWriteViolations = files => files.filter(f => !(f.rel in PAYER_WRITE_ALLOWLIST) && PAYER_WRITE.test(f.text)).map(f => f.rel)
+
+  test('who pays is only written by /api/billing-entry', () => {
+    const root = path.join(__dirname, '..')
     const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(d => (d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]))
-    for (const f of walk(path.join(__dirname, '..', 'app')).filter(f => /\.(js|jsx)$/.test(f))) {
-      expect(fs.readFileSync(f, 'utf8')).not.toMatch(/\.update\(\{\s*nv_cuts_check/)
-    }
+    const files = walk(path.join(root, 'app')).filter(f => /\.(js|jsx)$/.test(f))
+      .map(f => ({ rel: path.relative(root, f).split(path.sep).join('/'), text: fs.readFileSync(f, 'utf8') }))
+    expect(files.some(f => f.rel === 'app/api/billing-entry/route.js')).toBe(true)
+    expect(payerWriteViolations(files)).toEqual([])
+    // The allowlisted route still holds the literal undo the exemption is for.
+    expect(src('app/api/billing-entry/route.js')).toContain('.update({ nv_cuts_check: !!current.nv_cuts_check })')
+  })
+
+  test('payer-write guard matcher: allowlisted route passes, the same write elsewhere fails', () => {
+    const write = "await supabase.from('billing_submissions').update({ nv_cuts_check: true }).eq('id', id)"
+    expect(payerWriteViolations([{ rel: 'app/api/billing-entry/route.js', text: write }])).toEqual([])
+    expect(payerWriteViolations([{ rel: 'app/jobdetail/page.js', text: write }])).toEqual(['app/jobdetail/page.js'])
+    expect(payerWriteViolations([{ rel: 'app/x.js', text: '.update({\n  nv_cuts_check: v })' }])).toEqual(['app/x.js'])
+    expect(payerWriteViolations([{ rel: 'app/x.js', text: ".update({ notes: 'x' })" }])).toEqual([])
   })
 
   test('job page who-pays dropdown is disabled once the draw is closed (fail closed when not loaded)', () => {

@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { requirePM } from '../../../lib/server-auth'
 import { isPrincipal } from '../../../lib/roles'
 import { fetchAll } from '../../../lib/budget-line-refs'
-import { jobEacSummary, signedCost } from '../../../lib/eac-forecast'
+import { jobEacSummary, signedCost, subBilledByLine } from '../../../lib/eac-forecast'
 import { unlinkedContracts, contractRevisedValue } from '../../../lib/residential-money'
 
 const adminSupabase = createClient(
@@ -43,6 +43,8 @@ async function fetchInChunks(ids, build, size = 200) {
 // auto EAC = max(budget, committed, spent); committed = contracts (explicit or SOV-line
 // allocations, revised amounts) + approved sub COs + labor + approved direct costs (credits
 // negative) + issued/received POs; an override (forecast_eac) wins.
+// Prompt 114: a contract billed past its value counts at the billed amount on each line
+// (approved sub billings, via subBilledByLine), and so does an unlinked contract.
 export async function POST(request) {
   const auth = await requirePM(request)
   if (auth.error) return auth.error
@@ -69,7 +71,7 @@ export async function POST(request) {
       // Base table: budget line / allocations / status of each contract, and its original value.
       // Drafts are counted, as on the job page (loadContracts reads every contract on the job).
       fetchAll(() => adminSupabase.from('subcontracts')
-        .select('id, job_id, budget_item_id, budget_allocations, status, contract_value')
+        .select('id, job_id, sub_id, vendor_name, budget_item_id, budget_allocations, status, contract_value')
         .in('job_id', job_ids)
         .order('id')),
       // Revised value (approved sub COs included) lives only on the subcontract_summary view.
@@ -110,7 +112,7 @@ export async function POST(request) {
     // SOV-line budget assignments (used when a contract has no explicit budget_allocations)
     // and approved sub change orders with their SOV rows — as the job page loads them.
     const contractIds = baseContracts.map(c => c.id)
-    const [sovRes, cosRes] = await Promise.all([
+    const [sovRes, cosRes, billsRes] = await Promise.all([
       optional(fetchInChunks(contractIds, ids => adminSupabase.from('subcontract_sov_lines')
         .select('id, subcontract_id, budget_item_id, scheduled_value')
         .in('subcontract_id', ids)
@@ -120,13 +122,35 @@ export async function POST(request) {
         .in('subcontract_id', ids)
         .eq('status', 'approved')
         .order('id'))),
+      // Prompt 114: approved sub billings (gross) — a contract billed past its value shows over.
+      optional(fetchAll(() => adminSupabase.from('billing_submissions')
+        .select('id, job_id, sub_id, company_name, amount_billed, status')
+        .in('job_id', job_ids)
+        .eq('status', 'approved')
+        .order('id'))),
     ])
-    for (const [name, r] of Object.entries({ subcontract_sov_lines: sovRes, change_orders: cosRes })) {
+    for (const [name, r] of Object.entries({ subcontract_sov_lines: sovRes, change_orders: cosRes, billing_submissions: billsRes })) {
       if (r.error) {
         console.error(`job-profit ${name}:`, r.error.message)
         return Response.json({ error: 'Could not load job profit numbers. Please try again.' }, { status: 500 })
       }
     }
+    const bills = billsRes.data || []
+    const billLinesRes = await optional(fetchInChunks(bills.map(b => b.id), ids => adminSupabase.from('billing_sov_lines')
+      .select('billing_submission_id, sov_line_id, amount')
+      .in('billing_submission_id', ids)
+      .order('billing_submission_id')
+      .order('sov_line_id')))
+    if (billLinesRes.error) {
+      console.error('job-profit billing_sov_lines:', billLinesRes.error.message)
+      return Response.json({ error: 'Could not load job profit numbers. Please try again.' }, { status: 500 })
+    }
+    // Join each billed line to its SOV line (contract + budget line), as the job page's select does.
+    const sovById = new Map((sovRes.data || []).map(l => [l.id, l]))
+    const billLines = (billLinesRes.data || []).map(l => {
+      const sov = sovById.get(l.sov_line_id)
+      return { ...l, subcontract_sov_lines: sov ? { subcontract_id: sov.subcontract_id, budget_item_id: sov.budget_item_id ?? null } : null }
+    })
     const sovAllocByContract = {}
     for (const l of sovRes.data || []) {
       if (!l.budget_item_id) continue
@@ -155,6 +179,13 @@ export async function POST(request) {
       const jobItems = items.filter(i => i.job_id === job_id)
       const jobContracts = contracts.filter(c => c.job_id === job_id)
       const jobCosts = costs.filter(c => c.job_id === job_id).map(c => ({ ...c, status: c.status || 'approved' }))
+      const jobBills = bills.filter(b => b.job_id === job_id)
+      const jobBillIds = new Set(jobBills.map(b => b.id))
+      const billed = subBilledByLine({
+        contracts: jobContracts,
+        submissions: jobBills,
+        billingLines: billLines.filter(l => jobBillIds.has(l.billing_submission_id)),
+      })
       const { totals } = jobEacSummary({
         items: jobItems,
         contracts: jobContracts,
@@ -163,6 +194,7 @@ export async function POST(request) {
         purchaseOrders: pos.filter(p => p.job_id === job_id),
         allocations: allocations.filter(a => a.job_id === job_id),
         now,
+        billed,
       })
       let totalEac = totals.costEac  // profit line is revenue, not a cost to complete
       const totalRevenue = totals.revenue
@@ -170,7 +202,7 @@ export async function POST(request) {
       // Add unassigned costs and commitments — they count against profit even without a budget line
       const unassignedCost = jobCosts.filter(c => !c.budget_item_id).reduce((a, c) => a + signedCost(c), 0)
       const unassignedContract = unlinkedContracts(jobContracts)
-        .reduce((a, c) => a + Number(c.adjusted_contract_value ?? contractRevisedValue(c, subCOs)), 0)
+        .reduce((a, c) => a + Math.max(Number(c.adjusted_contract_value ?? contractRevisedValue(c, subCOs)), Number(billed.byContract[c.id] || 0)), 0)
       const unassignedEac = Math.max(unassignedContract, unassignedCost)
       totalEac += unassignedEac
 

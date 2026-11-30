@@ -7,7 +7,7 @@ import { authFetch } from '../../lib/client-fetch'
 import { isSubcontractSigned } from '../../lib/signing'
 import { safePageTab, wrongPageHref } from '../../lib/job-links'
 import { contractCommittedForItem } from '../../lib/residential-money'
-import { committedForBudgetLine, laborCostForLine, jobEacSummary, eacBlurAction } from '../../lib/eac-forecast'
+import { committedForBudgetLine, laborCostForLine, jobEacSummary, eacBlurAction, subBilledByLine, contractsBilledOver, contractLineCommitted } from '../../lib/eac-forecast'
 import { openFile, openStorageFile, openHtml } from '../../lib/open-file'
 import { safeFileName } from '../../lib/storage-path'
 import { photoDateCentral } from '../../lib/photo-taken-at'
@@ -196,8 +196,8 @@ const s = {
   billingEntryExpanded: { borderTop: '1px solid #e5e7eb', padding: '1rem 1.25rem', background: '#f9fafb' },
 
   // ── Budget table ──
-  budgetTableHeader: { display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 60px 80px', gap: '12px', padding: '8px 12px 10px', fontSize: '11px', fontWeight: '600', color: '#6b7280', letterSpacing: '0.5px', textTransform: 'uppercase', borderBottom: '1px solid #e5e7eb', marginBottom: '4px', alignItems: 'center', background: '#f9fafb' },
-  budgetTableRow: { display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 60px 80px', gap: '12px', padding: '12px', borderBottom: '1px solid #f3f4f6', alignItems: 'center' },
+  budgetTableHeader: { display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 60px 80px', gap: '12px', padding: '8px 12px 10px', fontSize: '11px', fontWeight: '600', color: '#6b7280', letterSpacing: '0.5px', textTransform: 'uppercase', borderBottom: '1px solid #e5e7eb', marginBottom: '4px', alignItems: 'center', background: '#f9fafb' },
+  budgetTableRow: { display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 60px 80px', gap: '12px', padding: '12px', borderBottom: '1px solid #f3f4f6', alignItems: 'center' },
 
   // ── Misc ──
   emptyMsg: { fontSize: '13px', color: '#6b7280', textAlign: 'center', padding: '2rem 1rem' },
@@ -1117,7 +1117,7 @@ function JobDetailInner() {
     for (let from = 0; ; from += PAGE) {
       const { data: page, error } = await supabase
         .from('billing_sov_lines')
-        .select('billing_submission_id, sov_line_id, amount, subcontract_sov_lines(subcontract_id), billing_submissions!inner(job_id)')
+        .select('billing_submission_id, sov_line_id, amount, subcontract_sov_lines(subcontract_id, budget_item_id), billing_submissions!inner(job_id)')
         .eq('billing_submissions.job_id', id)
         .order('billing_submission_id')
         .order('sov_line_id')
@@ -3118,7 +3118,7 @@ ${overbilledLines.length > 0 ? `<div class="warn-box" style="margin-top:8px"><st
     if (!id) return
     if (activeTab === 'details') { loadNvSubcontracts(); loadBillingScheduleDoc() }
     if (activeTab === 'contracts') { loadContracts(); loadBillingScheduleDoc();loadBudgetItems(); loadSubDirectory(); loadSigningRequests(); loadBillingForJob(); reloadSubs() }
-    if (activeTab === 'budget') { loadBudgetItems(); loadContracts(); loadAllCOs(); loadDirectCosts(); loadPurchaseOrders(); loadBillingByItem(); loadPrimeCOs(); loadJobAllocations(); loadNvSubcontracts() }
+    if (activeTab === 'budget') { loadBudgetItems(); loadContracts(); loadAllCOs(); loadDirectCosts(); loadPurchaseOrders(); loadBillingByItem(); loadPrimeCOs(); loadJobAllocations(); loadNvSubcontracts(); loadBillingForJob() }
     if (activeTab === 'changeorders') { loadContracts(); loadAllCOs(); loadPrimeCOs() }
     if (activeTab === 'billing') { loadBillingForJob(); loadSubDirectory(); loadContracts(); reloadSubs(); loadDrawRequests(); loadDirectCosts(); loadPurchaseOrders(); loadGeneralConditions() }
     if (activeTab === 'gc') { loadGeneralConditions(); loadBudgetItems() }
@@ -6291,9 +6291,10 @@ ${attachmentHtml}
     // Subcontracts + approved sub COs: shared with the residential page (lib/residential-money.js)
     const contractCommitted = contractCommittedForItem(contracts, allCOs, budgetItemId)
     // + labor, approved direct costs (credits negative), issued/received POs (lib/eac-forecast.js)
+    // Prompt 114: a contract billed past its value on this line counts at the billed amount.
     return committedForBudgetLine({
       itemId: budgetItemId, contracts, subCOs: allCOs, directCosts, purchaseOrders,
-      laborForItem: laborCostForItem(budgetItemId), contractCommitted,
+      laborForItem: laborCostForItem(budgetItemId), contractCommitted, billed: subBilled,
     })
   }
 
@@ -6346,6 +6347,12 @@ ${attachmentHtml}
         acc.push({ type: 'contract', name: c.vendor_name || c.description || 'Contract', base, amount: baseAmount, id: c.id })
       }
       if (hasCoLines) acc.push(...coLines)
+      // Prompt 114: billed past the contract on this line → the overage, so the list sums to Committed.
+      const billedHere = Number(subBilled.byContractLine[c.id]?.[budgetItemId] || 0)
+      const overHere = billedHere - contractLineCommitted(c, allCOs, budgetItemId)
+      if (billedHere > 0 && overHere > 0.005) {
+        acc.push({ type: 'overbilled', name: `Billed over contract: ${c.vendor_name || c.description || 'Contract'}`, amount: overHere, id: `${c.id}-over` })
+      }
       return acc
     }, [])
 
@@ -7211,6 +7218,7 @@ th { text-align: left; padding: 8px 10px; border-bottom: 2px solid #111; font-si
 td { padding: 10px; border-bottom: 1px solid #eee; }
 .right { text-align: right; } .mono { font-family: monospace; font-size: 11px; color: #888; } .over { color: #cc0000; }
 .total td { font-weight: 700; border-top: 2px solid #111; border-bottom: none; }
+.note-over { color: #cc0000; font-weight: 600; margin-bottom: 6px; } .note-grey { color: #666; margin-bottom: 6px; }
 .generated { font-size: 11px; color: #aaa; margin-top: 40px; }
 @media print { .print-btn { display: none; } }</style></head><body>
 <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
@@ -7221,9 +7229,10 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
   <div class="stat"><div class="stat-label">Committed</div><div class="stat-value">$${totalCommitted.toLocaleString()}</div></div>
   <div class="stat"><div class="stat-label">Uncommitted</div><div class="stat-value ${totalUncommitted < 0 ? 'over' : ''}">${totalUncommitted < 0 ? '-' : ''}$${Math.abs(totalUncommitted).toLocaleString()}</div></div>
 </div>
-<table><thead><tr><th>Code</th><th>Description</th><th class="right">Budget</th><th class="right">Committed</th><th class="right">Uncommitted</th><th class="right">% Used</th></tr></thead>
-<tbody>${budgetItems.map(item => { const committed = committedForItem(item.id); const uncommitted = Number(item.budget_amount) - committed; const pct = Number(item.budget_amount) > 0 ? (committed / Number(item.budget_amount) * 100).toFixed(0) : 0; const over = uncommitted < 0; return `<tr><td class="mono">${item.cost_code || '—'}</td><td>${item.description}</td><td class="right">$${Number(item.budget_amount).toLocaleString()}</td><td class="right">$${committed.toLocaleString()}</td><td class="right ${over ? 'over' : ''}">${over ? '-' : ''}$${Math.abs(uncommitted).toLocaleString()}</td><td class="right ${over ? 'over' : ''}">${pct}%</td></tr>` }).join('')}
-<tr class="total"><td></td><td>Total</td><td class="right">$${totalBudget.toLocaleString()}</td><td class="right">$${totalCommitted.toLocaleString()}</td><td class="right ${totalUncommitted < 0 ? 'over' : ''}">${totalUncommitted < 0 ? '-' : ''}$${Math.abs(totalUncommitted).toLocaleString()}</td><td class="right">${totalBudget > 0 ? ((totalCommitted / totalBudget) * 100).toFixed(0) : 0}%</td></tr>
+${billedOverContracts.map(o => `<p class="note-over">${escapeHtml(billedOverNoteText(o))}</p>`).join('')}${unplacedBilledNoteText ? `<p class="note-grey">${escapeHtml(unplacedBilledNoteText)}</p>` : ''}
+<table><thead><tr><th>Code</th><th>Description</th><th class="right">Budget</th><th class="right">Committed</th><th class="right">Billed to date</th><th class="right">Uncommitted</th><th class="right">% Used</th></tr></thead>
+<tbody>${budgetItems.map(item => { const committed = committedForItem(item.id); const billedToDate = Number(subBilled.byLine[item.id] || 0); const uncommitted = Number(item.budget_amount) - committed; const pct = Number(item.budget_amount) > 0 ? (committed / Number(item.budget_amount) * 100).toFixed(0) : 0; const over = uncommitted < 0; return `<tr><td class="mono">${item.cost_code || '—'}</td><td>${item.description}</td><td class="right">$${Number(item.budget_amount).toLocaleString()}</td><td class="right">$${committed.toLocaleString()}</td><td class="right">$${billedToDate.toLocaleString()}</td><td class="right ${over ? 'over' : ''}">${over ? '-' : ''}$${Math.abs(uncommitted).toLocaleString()}</td><td class="right ${over ? 'over' : ''}">${pct}%</td></tr>` }).join('')}
+<tr class="total"><td></td><td>Total</td><td class="right">$${totalBudget.toLocaleString()}</td><td class="right">$${totalCommitted.toLocaleString()}</td><td class="right">$${totalSubBilled.toLocaleString()}</td><td class="right ${totalUncommitted < 0 ? 'over' : ''}">${totalUncommitted < 0 ? '-' : ''}$${Math.abs(totalUncommitted).toLocaleString()}</td><td class="right">${totalBudget > 0 ? ((totalCommitted / totalBudget) * 100).toFixed(0) : 0}%</td></tr>
 </tbody></table><p class="generated">Generated ${date} · NV Construction</p></body></html>`)
     w.document.close()
   }
@@ -7248,6 +7257,21 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
   const totalBudget = budgetItems.reduce((a, b) => a + Number(b.budget_amount || 0), 0)
   const totalOwnerSOV = budgetItems.reduce((a, b) => a + Number(b.owner_amount ?? b.budget_amount ?? 0), 0)
   const totalMarkup = totalOwnerSOV - totalBudget
+  // Sub billings credited per contract through billing_sov_lines -> subcontract_sov_lines (see lib/contract-billing.js)
+  // Prompt 114: declared before totalCommitted, which (via committedForItem) reads subBilled.
+  const billingAlloc = allocateJobBillings({
+    contracts,
+    sovLines: jobBillingLines.filter(l => l.subcontract_sov_lines?.subcontract_id).map(l => ({ id: l.sov_line_id, subcontract_id: l.subcontract_sov_lines.subcontract_id })),
+    submissions: billingSubmissions,
+    billingLines: jobBillingLines,
+  })
+  // Prompt 114: approved sub billings (gross) per budget line / contract (lib/eac-forecast.js).
+  const subBilled = subBilledByLine({ contracts, submissions: billingSubmissions, billingLines: jobBillingLines, alloc: billingAlloc })
+  const billedOverContracts = contractsBilledOver({ contracts, subCOs: allCOs, billed: subBilled })
+  const totalSubBilled = budgetItems.reduce((a, b) => a + Number(subBilled.byLine[b.id] || 0), 0)
+  const fmtCents = n => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+  const billedOverNoteText = o => `${o.contract.vendor_name || o.contract.company_name || o.contract.description || 'Subcontract'} billed $${fmtCents(o.billed)} vs $${fmtCents(o.revised)} contract (+$${fmtCents(o.over)})`
+  const unplacedBilledNoteText = subBilled.unplaced > 0 ? `$${fmtCents(subBilled.unplaced)} of approved sub billings couldn't be matched to a budget line` : ''
   const totalCommitted = budgetItems.reduce((a, b) => a + committedForItem(b.id), 0)
   const totalUncommitted = totalBudget - totalCommitted
   const registeredSubs = subs.filter(s => s.sub_id)
@@ -7257,13 +7281,6 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
   const approvedBillingTotal = billingSubmissions.filter(b => b.status === 'approved').reduce((a, b) => a + Number(b.amount_billed || 0), 0)
   // "Possible duplicate" on the Billing tab: same company + same invoice #, or same amount + period
   const billingDups = findDuplicateBillings(billingSubmissions)
-  // Sub billings credited per contract through billing_sov_lines -> subcontract_sov_lines (see lib/contract-billing.js)
-  const billingAlloc = allocateJobBillings({
-    contracts,
-    sovLines: jobBillingLines.filter(l => l.subcontract_sov_lines?.subcontract_id).map(l => ({ id: l.sov_line_id, subcontract_id: l.subcontract_sov_lines.subcontract_id })),
-    submissions: billingSubmissions,
-    billingLines: jobBillingLines,
-  })
   const totalLaborCostLive = laborAllocations.reduce((a, al) => a + allocCost(al), 0)
 
   function shiftLookaheadWeek(delta) {
@@ -8883,6 +8900,18 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                 <p style={{ color: '#6b7280', fontSize: '14px' }}>No budget lines yet. Import a CSV or add lines manually.</p>
               )}
 
+              {/* Prompt 114: contracts billed past their value (approved sub billings, gross). */}
+              {budgetItems.length > 0 && (billedOverContracts.length > 0 || unplacedBilledNoteText) && (
+                <div style={{ marginBottom: '1rem' }}>
+                  {billedOverContracts.map(o => (
+                    <div key={o.contract.id} style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px' }}>⚠ {billedOverNoteText(o)}</div>
+                  ))}
+                  {unplacedBilledNoteText && (
+                    <div style={{ fontSize: '12px', color: '#6b7280' }}>{unplacedBilledNoteText}</div>
+                  )}
+                </div>
+              )}
+
               {budgetItems.length > 0 && (
                 <div className="rx-scroll-x">
                   <div style={s.budgetTableHeader}>
@@ -8890,6 +8919,7 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                     <span style={{ textAlign: 'right' }}>Internal</span>
                     <span style={{ textAlign: 'right' }}>Owner SOV</span>
                     <span style={{ textAlign: 'right' }}>Committed</span>
+                    <span style={{ textAlign: 'right' }} title="Approved sub billings on this line (gross, retainage included)">Billed to date</span>
                     <span style={{ textAlign: 'right' }}>Uncommitted</span>
                     <span style={{ textAlign: 'right' }}>% Used</span>
                     <span></span>
@@ -8952,6 +8982,7 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                           ${committed.toLocaleString()}
                           {committed > 0 && <span style={{ fontSize: '10px', opacity: 0.6 }}>{drillOpen ? '▲' : '▼'}</span>}
                         </div>
+                        <div style={{ textAlign: 'right', fontSize: '14px', color: '#4b5563' }}>${Number(subBilled.byLine[item.id] || 0).toLocaleString()}</div>
                         <div style={{ textAlign: 'right', fontSize: '14px', color: over ? '#dc2626' : '#16a34a', fontWeight: '600' }}>{over ? '-' : ''}${Math.abs(uncommitted).toLocaleString()}</div>
                         <div style={{ textAlign: 'right', fontSize: '13px', color: over ? '#dc2626' : pct > 85 ? '#e8590c' : '#555' }}>{pct.toFixed(0)}%</div>
                         <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
@@ -9015,7 +9046,7 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
               return (
                 <div style={s.card}>
                   <p style={{ ...s.cardTitle, marginBottom: '0.5rem' }}>Cost to Complete Forecast</p>
-                  <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 1rem' }}>EAC = Estimate at Completion. The auto EAC is the larger of the budget, committed (contracts + approved direct costs + labor + POs), and spent. Type a value to override it; clear it (or ×) to go back to auto.</p>
+                  <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 1rem' }}>EAC = Estimate at Completion. The auto EAC is the larger of the budget, committed (contracts, or what the sub has billed if that is more, + approved direct costs + labor + POs), and spent. Type a value to override it; clear it (or ×) to go back to auto.</p>
                   <div style={{ ...s.statRow, marginBottom: '1.25rem' }} className="rx-stats">
                     <div style={s.statCard}><div style={s.statLabel}>Proj. profit</div><div style={s.statValue(T.projProfit >= 0 ? '#16a34a' : '#dc2626')}>{T.projProfit >= 0 ? '+' : '-'}${Math.abs(T.projProfit).toLocaleString()}</div></div>
                     <div style={s.statCard}><div style={s.statLabel}>Cost variance</div><div style={s.statValue(T.variance >= 0 ? '#16a34a' : '#dc2626')}>{T.variance >= 0 ? '+' : '-'}${Math.abs(T.variance).toLocaleString()}</div></div>
@@ -9026,7 +9057,7 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                     <span style={{ fontSize: '11px', color: '#6b7280' }}>Description</span>
                     {['Budget', 'Revenue', 'DC Spent', 'Contracted', 'EAC override', 'Cost variance', 'Proj. Profit'].map(h => <span key={h} style={hdr}>{h}</span>)}
                   </div>
-                  {forecastRows.map(({ item, profit, spent, contracted, autoEac, eac, revenue, variance, projProfit }) => (
+                  {forecastRows.map(({ item, profit, spent, contracted, committed, autoEac, eac, revenue, variance, projProfit }) => (
                     <div key={item.id} style={{ ...col, borderBottom: '1px solid #f3f4f6', alignItems: 'center', background: profit ? 'rgba(250,204,21,0.03)' : undefined }}>
                       <div>
                         {item.cost_code && <span style={{ fontSize: '11px', color: '#6b7280', fontFamily: 'monospace' }}>{item.cost_code} · </span>}
@@ -9037,6 +9068,7 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                       <div style={{ textAlign: 'right', fontSize: '13px', color: '#2563eb' }}>${revenue.toLocaleString()}</div>
                       <div style={{ textAlign: 'right', fontSize: '13px', color: '#4b5563' }}>{profit ? <span style={{ color: '#374151' }}>—</span> : `$${spent.toLocaleString()}`}</div>
                       <div style={{ textAlign: 'right', fontSize: '13px', color: '#4b5563' }}>{profit ? <span style={{ color: '#374151' }}>—</span> : `$${contracted.toLocaleString()}`}</div>
+                      <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                         {profit ? <span style={{ fontSize: '12px', color: '#374151', flex: 1, textAlign: 'right' }}>—</span> : (
                           <>
@@ -9064,6 +9096,11 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                             )}
                           </>
                         )}
+                      </div>
+                      {/* Prompt 114: warning only — the override still saves. Committed includes any sub billings past the contract. */}
+                      {!profit && item.forecast_eac != null && item.forecast_eac !== '' && Number.isFinite(Number(item.forecast_eac)) && Number(item.forecast_eac) < committed - 0.005 && (
+                        <div style={{ fontSize: '11px', color: '#dc2626', marginTop: '3px', textAlign: 'right' }}>Override is below committed ${fmtCents(committed)}</div>
+                      )}
                       </div>
                       <div style={{ textAlign: 'right', fontSize: '13px', fontWeight: '600', color: variance == null ? '#333' : variance >= 0 ? '#16a34a' : '#dc2626' }}>
                         {variance == null ? '—' : `${variance >= 0 ? '+' : '-'}$${Math.abs(variance).toLocaleString()}`}

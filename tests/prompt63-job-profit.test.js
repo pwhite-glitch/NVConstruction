@@ -30,6 +30,9 @@ const SCHEMA = {
   // The embedded employees(...) select is split on commas by this mock, so its pieces are listed.
   employee_job_allocations: ['id', 'job_id', 'allocation_type', 'percentage', 'start_date', 'end_date', 'budget_item_id', 'budget_line',
     'employees(weekly_salary', 'weekly_truck', 'weekly_healthcare', 'weekly_taxes)'],
+  // prompt114: approved sub billings count when a contract is billed past its value (no rows seeded here).
+  billing_submissions: ['id', 'job_id', 'sub_id', 'company_name', 'amount_billed', 'status', 'retainage_held', 'submitted_at'],
+  billing_sov_lines: ['billing_submission_id', 'sov_line_id', 'amount'],
 }
 
 let db, selects, failWith, mockAuth

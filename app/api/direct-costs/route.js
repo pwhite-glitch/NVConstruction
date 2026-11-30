@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import { requirePM } from '../../../lib/server-auth'
 import { DC_APPROVER_ROLES, buildApprovalQueue, budgetLinesByJob } from '../../../lib/direct-cost-queue'
-import { jobAccessError, budgetLineError, accessibleJobIds, dcBilledLinkError } from '../../../lib/dc-guards'
+import { jobAccessError, budgetLineError, accessibleJobIds, dcBilledLinkError, dcBudgetLineChangeError } from '../../../lib/dc-guards'
+import { logChange } from '../../../lib/change-log'
 import { isJobLimited, denyJob, denyJobs, denyJobOf } from '../../../lib/roles'
 import { normalizePoId, poLinkError, isInvalidIdError } from '../../../lib/po-cash'
 import { writeWithMissingColumnRetry, poLinkDropped } from '../../../lib/missing-column-retry'
@@ -249,7 +250,9 @@ const DC_PUT_ROUTED = {
 }
 
 // PUT { id, budget_item_id? , job_id? }
-// Used for budget line assignment and job moves only.
+// Used for budget line assignment and job moves only. A billed cost's budget line may be
+// set / changed here under dcBudgetLineChangeError (lib/dc-guards.js); billed changes are
+// written to change_log, and the change is undone if the log can't be written.
 export async function PUT(request) {
   const auth = await requirePM(request)
   if (auth.error) return auth.error
@@ -286,12 +289,16 @@ export async function PUT(request) {
       if (moveBlock) return Response.json({ error: moveBlock.error }, { status: moveBlock.status })
       // On an open draw of the old job: the move takes it off that draw (unchanged behaviour).
       if (cost.draw_request_id) fields.draw_request_id = null
-    } else if ('budget_item_id' in fields && (fields.budget_item_id || null) !== (cost.budget_item_id || null)) {
-      // Changing the budget line of a billed cost would move its dollars between G703 lines.
-      const billed = await dcBilledLinkError(adminSupabase, cost)
-      if (billed) return Response.json({ error: billed.error }, { status: billed.status })
     }
     if (fields.budget_item_id === '') fields.budget_item_id = null
+    // Non-move budget line change: billed costs follow dcBudgetLineChangeError (pay app locked;
+    // can't clear; closed draw only null -> line). Unbilled costs: unchanged behaviour.
+    let lineChange = null
+    if (!moving && 'budget_item_id' in fields && (fields.budget_item_id || null) !== (cost.budget_item_id || null)) {
+      const chk = await dcBudgetLineChangeError(adminSupabase, cost, fields.budget_item_id || null)
+      if (chk.error) return Response.json({ error: chk.error.error }, { status: chk.error.status })
+      lineChange = chk
+    }
     if (fields.budget_item_id) {
       const badLine = await budgetLineError(adminSupabase, fields.budget_item_id, targetJob)
       if (badLine) return Response.json({ error: badLine.error }, { status: badLine.status })
@@ -301,17 +308,38 @@ export async function PUT(request) {
     // column is missing and the retry drops just that key.
     if (moving) fields.purchase_order_id = null
 
-    // Only lands if the job and draw / pay-app links are still what we checked.
+    // Only lands if the job and draw / pay-app links are still what we checked. A non-move
+    // budget line change also matches the old line, so a concurrent change can't turn an
+    // allowed null -> line into a refused line -> line.
     const run = u => {
       let q = adminSupabase.from('direct_costs').update(u).eq('id', id).eq('job_id', cost.job_id).is('drawn_application_id', null)
       q = cost.draw_request_id ? q.eq('draw_request_id', cost.draw_request_id) : q.is('draw_request_id', null)
+      if (lineChange) q = cost.budget_item_id ? q.eq('budget_item_id', cost.budget_item_id) : q.is('budget_item_id', null)
       return q.select('id')
     }
     const { data: rows, error } = moving
       ? await writeWithMissingColumnRetry(run, fields, { fallbackCols: ['purchase_order_id'] })
       : await run(fields)
     if (error) return Response.json({ error: error.message }, { status: 500 })
-    if (!rows?.length) return Response.json({ error: 'This cost changed (job, draw or pay app link) since you loaded it. Nothing was saved. Refresh and try again.' }, { status: 409 })
+    if (!rows?.length) return Response.json({ error: 'This cost changed (job, draw or pay app link, or budget line) since you loaded it. Nothing was saved. Refresh and try again.' }, { status: 409 })
+
+    // Billed cost: the line change must be on the change log, or it is put back.
+    if (lineChange?.billed) {
+      const oldLine = cost.budget_item_id || null
+      const newLine = fields.budget_item_id || null
+      const logged = await logChange({
+        job_id: cost.job_id, entity_type: 'direct_cost', entity_id: cost.id, field_name: 'budget_item_id',
+        old_value: oldLine, new_value: newLine, changed_by: auth.userId, note: lineChange.note,
+      })
+      if (!logged?.ok) {
+        const { data: back, error: backErr } = await adminSupabase.from('direct_costs')
+          .update({ budget_item_id: oldLine }).eq('id', id).eq('budget_item_id', newLine).select('id')
+        if (backErr || !back?.length) {
+          return Response.json({ error: 'The budget line WAS changed, but the change could not be logged and could not be undone. Tell an admin, then refresh.' }, { status: 500 })
+        }
+        return Response.json({ error: 'Nothing was saved: the change could not be logged. Try again.' }, { status: 500 })
+      }
+    }
     return Response.json({ ok: true })
   } catch (e) {
     return Response.json({ error: e.message }, { status: 500 })

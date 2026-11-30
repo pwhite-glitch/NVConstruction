@@ -1674,6 +1674,8 @@ function JobDetailInner() {
       alert('Could not save the budget line: ' + e.message)
     }
     await loadDirectCosts()
+    // Pay-app period list too, so Draw works for a cost that just got its line (prompt 110).
+    try { await refreshPeriodCost(costId) } catch { /* list refreshes on next load */ }
     setAssigningCostId(null)
   }
 
@@ -12693,7 +12695,7 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                           <button style={s.btnSmall} onClick={() => openDcReceiptUrl(c.receipt_url)}>View receipt</button>
                         )}
                         {dcBilledLockReason(c) && (
-                          <span title={dcBilledLockReason(c) + ' The API refuses status, amount and budget changes until then.'} style={{ fontSize: '11px', color: '#6b7280', fontWeight: 600 }}>🔒 Billed</span>
+                          <span title={dcBilledLockReason(c) + (c.drawn_application_id ? ' Amount, status and budget line are locked until then.' : ' Amount and status are locked until then. The budget line can still be set.')} style={{ fontSize: '11px', color: '#6b7280', fontWeight: 600 }}>🔒 Billed</span>
                         )}
                         {canReview && !isRejecting && (
                           <button
@@ -12872,8 +12874,9 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                       <div style={{ ...s.billingEntryExpanded, display: 'flex', alignItems: 'center', gap: '12px', background: '#fffbeb', borderTop: '1px solid #fde68a' }}>
                         <span style={{ fontSize: '11px', fontWeight: '700', color: '#92400e', whiteSpace: 'nowrap' }}>Assign budget line</span>
                         <select
-                          style={{ ...s.input, flex: 1, fontSize: '12px', opacity: assigningCostId === c.id ? 0.6 : 1 }}
-                          disabled={assigningCostId === c.id}
+                          style={{ ...s.input, flex: 1, fontSize: '12px', opacity: (assigningCostId === c.id || c.drawn_application_id) ? 0.6 : 1 }}
+                          disabled={assigningCostId === c.id || !!c.drawn_application_id}
+                          title={c.drawn_application_id ? 'Drawn on pay app — Undo first' : undefined}
                           value=""
                           onChange={e => { if (e.target.value) assignDcBudgetItem(c.id, e.target.value) }}>
                           <option value="">— Select a budget line —</option>
@@ -12888,11 +12891,13 @@ td { padding: 10px; border-bottom: 1px solid #eee; }
                       <div style={{ ...s.billingEntryExpanded, display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <span style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', whiteSpace: 'nowrap' }}>Budget line</span>
                         <select
-                          style={{ ...s.input, flex: 1, fontSize: '12px', opacity: assigningCostId === c.id ? 0.6 : 1 }}
-                          disabled={assigningCostId === c.id}
+                          style={{ ...s.input, flex: 1, fontSize: '12px', opacity: (assigningCostId === c.id || c.drawn_application_id) ? 0.6 : 1 }}
+                          disabled={assigningCostId === c.id || !!c.drawn_application_id}
+                          title={c.drawn_application_id ? 'Drawn on pay app — Undo first' : undefined}
                           value={c.budget_item_id}
                           onChange={e => assignDcBudgetItem(c.id, e.target.value)}>
-                          <option value="">— Unassigned —</option>
+                          {/* A billed cost's line can't be cleared (server refuses; invoice links are server-only). */}
+                          <option value="" disabled={!!dcBilledLockReason(c)}>— Unassigned —</option>
                           {budgetItems.map(b => (
                             <option key={b.id} value={b.id}>{b.cost_code ? `${b.cost_code} · ` : ''}{b.description}</option>
                           ))}

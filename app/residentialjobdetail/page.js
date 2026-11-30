@@ -1554,9 +1554,15 @@ function ResidentialJobDetailInner() {
     setApprovingAll(false)
   }
 
+  // Prompt 110: the budget line goes through PUT /api/direct-costs (the one place a billed
+  // cost's line may be set), not dc-review 'edit' (which stays locked for billed costs).
+  // Same session token + Bearer header as callDcReview.
   async function assignDCBudgetItem(costId, budgetItemId) {
-    const result = await callDcReview('edit', costId, { budget_item_id: budgetItemId || '' })
-    if (result.error) alert('Could not assign budget line: ' + result.error)
+    const { data: { session: rSession } } = await supabase.auth.getSession()
+    const token = rSession?.access_token
+    if (!token) { alert('Session expired — please reload the page.'); return }
+    const r = await fetchJson(fetch, '/api/direct-costs', jsonInit('PUT', { id: costId, budget_item_id: budgetItemId || null }, { headers: { 'Authorization': `Bearer ${token}` } }))
+    if (!r.ok) alert('Could not assign budget line: ' + r.error)
     await loadDirectCosts()
   }
 
@@ -2632,7 +2638,7 @@ function ResidentialJobDetailInner() {
                             {c.receipt_url && (
                               <button style={s.btnSmGray} onClick={() => openDCReceipt(c.receipt_url)}>Receipt</button>
                             )}
-                            {dcBilledLockReason(c) && <span title={dcBilledLockReason(c)} style={{ fontSize: '11px', color: '#6b7280', fontWeight: 600 }}>🔒 Billed</span>}
+                            {dcBilledLockReason(c) && <span title={dcBilledLockReason(c) + (c.drawn_application_id ? ' Amount, status and budget line are locked until then.' : ' Amount and status are locked until then. The budget line can still be set.')} style={{ fontSize: '11px', color: '#6b7280', fontWeight: 600 }}>🔒 Billed</span>}
                             <button style={{ ...s.btnSmGray, ...(dcBilledLockReason(c) ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }} disabled={!!dcBilledLockReason(c)} title={dcBilledLockReason(c) || undefined} onClick={() => { setEditingCostId(editingCostId === c.id ? null : c.id); setEditCostForm({ cost_date: c.cost_date || '', description: c.description || '', category: c.category || 'Materials', amount: c.amount || '', is_credit: !!c.is_credit, notes: c.notes || '', budget_item_id: c.budget_item_id || '' }); setEditCostErr('') }}>Edit</button>
                             {!c.budget_item_id && (
                               <select style={{ ...s.select, width: '160px', fontSize: '12px', padding: '4px 8px' }} defaultValue="" onChange={e => assignDCBudgetItem(c.id, e.target.value)}>

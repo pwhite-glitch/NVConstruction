@@ -191,10 +191,17 @@ describe('PUT /api/direct-costs allow-list', () => {
     expect(res.status).toBe(400)
     expect(JSON.stringify(row('direct_costs', 'onAia'))).toBe(before)
   })
-  test('budget line change on a billed cost → 409', async () => {
-    const res = await putDc({ id: 'onDraw', budget_item_id: 'L2' })
+  // Prompt 110: was onDraw (OPEN draw) → 409. Line → line is now allowed on an open draw,
+  // and still refused on a closed draw.
+  test('budget line change on a closed-draw billed cost → 409', async () => {
+    const res = await putDc({ id: 'onClosed', budget_item_id: 'L2' })
     expect(res.status).toBe(409)
-    expect(row('direct_costs', 'onDraw').budget_item_id).toBe('L1')
+    expect(row('direct_costs', 'onClosed').budget_item_id).toBe('L1')
+  })
+  test('budget line change on an open-draw billed cost → 200', async () => {
+    const res = await putDc({ id: 'onDraw', budget_item_id: 'L2' })
+    expect(res.status).toBe(200)
+    expect(row('direct_costs', 'onDraw')).toMatchObject({ budget_item_id: 'L2', draw_request_id: 'D_open', amount: 300 })
   })
   test('budget line change on an unbilled cost works', async () => {
     expect((await putDc({ id: 'pend', budget_item_id: 'L2' })).status).toBe(200)

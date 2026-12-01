@@ -103,6 +103,28 @@ const sentenceLabel = v => {
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : t
 }
 
+// Prompt 116b: one neutral small button, one outline chip, and one number color rule.
+// Colors are only for real problems (red) or warnings (amber); everything else is neutral.
+const NEUTRAL_BTN_SMALL = { padding: '5px 12px', background: 'var(--nv-surface)', color: '#374151', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '12px', fontWeight: '500', cursor: 'pointer' }
+const CHIP_RADIUS = '4px'
+const chipStyle = (tone) => ({
+  display: 'inline-block', padding: '2px 8px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: '500', letterSpacing: 0, background: 'transparent',
+  color: tone === 'alert' ? 'var(--nv-red)' : tone === 'warning' ? 'var(--nv-yellow)' : 'var(--nv-text-secondary)',
+  border: `1px solid ${tone === 'alert' ? 'var(--nv-red-border)' : tone === 'warning' ? 'var(--nv-yellow-border)' : 'var(--nv-border-strong)'}`,
+})
+// Filter toggles that used to be 99px pills: same 4px shape, selected = darker neutral.
+const filterChipStyle = (active) => ({
+  padding: '3px 11px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: active ? '600' : '500', cursor: 'pointer',
+  border: `1px solid ${active ? 'var(--nv-text-secondary)' : 'var(--nv-border-strong)'}`,
+  background: active ? 'var(--nv-surface-inset)' : 'transparent',
+  color: active ? 'var(--nv-text-primary)' : 'var(--nv-text-secondary)',
+})
+// Tiny neutral outline tag (lookahead rows).
+const MINI_TAG = { fontSize: '11px', background: 'transparent', color: 'var(--nv-text-secondary)', border: '1px solid var(--nv-border-strong)', borderRadius: CHIP_RADIUS }
+const STAT_ALERT = ['#dc2626', '#b91c1c', '#ef4444']
+const STAT_WARNING = ['#d97706', '#a16207', '#c2410c']
+const statColor = (accent) => STAT_ALERT.includes(accent) ? 'var(--nv-red)' : STAT_WARNING.includes(accent) ? 'var(--nv-yellow)' : 'var(--nv-text-primary)'
+
 const s = {
   // ── Layout ──
   page: { minHeight: '100vh', background: '#f4f6f8' },
@@ -129,13 +151,15 @@ const s = {
   // ── Buttons ──
   btn: { padding: '9px 20px', background: '#e8590c', color: 'white', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
   btnGray: { padding: '9px 20px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' },
-  btnRed: { padding: '9px 20px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
-  btnSmall: { padding: '5px 12px', background: '#f9fafb', color: '#374151', border: '1px solid #e5e7eb', borderRadius: '5px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
-  btnSmallOrange: { padding: '5px 12px', background: '#fff7ed', color: '#c2410c', border: '1px solid #fed7aa', borderRadius: '5px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
-  btnSmallGreen: { padding: '5px 12px', background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', borderRadius: '5px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
-  btnSmallRed: { padding: '5px 12px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', borderRadius: '5px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
+  // Prompt 116b: destructive actions are neutral buttons with red text (no pink fill).
+  btnRed: { padding: '9px 20px', background: 'var(--nv-surface)', color: 'var(--nv-red)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' },
+  // Prompt 116b: btnSmall / btnSmallOrange / btnSmallGreen are the same neutral button.
+  btnSmall: NEUTRAL_BTN_SMALL,
+  btnSmallOrange: NEUTRAL_BTN_SMALL,
+  btnSmallGreen: NEUTRAL_BTN_SMALL,
+  btnSmallRed: { ...NEUTRAL_BTN_SMALL, color: 'var(--nv-red)' },
   // Prompt 109: the one brand (solid) button on a subcontract card, same size as btnSmall.
-  btnSmallPrimary: { padding: '5px 12px', background: '#e8590c', color: '#fff', border: '1px solid #e8590c', borderRadius: '5px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
+  btnSmallPrimary: { padding: '5px 12px', background: '#e8590c', color: '#fff', border: '1px solid #e8590c', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
 
   // ── Job title ──
   jobTitle: { fontSize: '24px', fontWeight: '700', color: '#111827', margin: '0 0 4px' },
@@ -146,31 +170,14 @@ const s = {
   errorMsg: { background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '10px 14px', borderRadius: '6px', fontSize: '13px', marginBottom: '1.25rem' },
 
   // ── Status badges ──
-  badge: (status) => ({
-    padding: '3px 10px', borderRadius: '4px', fontSize: '12px', fontWeight: '600',
-    background: status === 'active' ? '#eff6ff' : status === 'complete' ? '#dcfce7' : status === 'archived' ? '#f9fafb' : '#fefce8',
-    color: status === 'active' ? '#1d4ed8' : status === 'complete' ? '#15803d' : status === 'archived' ? '#6b7280' : '#a16207',
-    border: `1px solid ${status === 'active' ? '#bfdbfe' : status === 'complete' ? '#bbf7d0' : status === 'archived' ? '#e5e7eb' : '#fde68a'}`
-  }),
-  contractBadge: (status) => ({
-    padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '600',
-    background: status === 'signed' ? '#dcfce7' : status === 'active' ? '#eff6ff' : '#f9fafb',
-    color: status === 'signed' ? '#15803d' : status === 'active' ? '#1d4ed8' : '#6b7280',
-    border: `1px solid ${status === 'signed' ? '#bbf7d0' : status === 'active' ? '#bfdbfe' : '#e5e7eb'}`
-  }),
+  // Prompt 116b: outline chips. Job status: active/complete/archived neutral; anything else
+  // (on hold, pending...) was the amber case and stays a warning.
+  badge: (status) => chipStyle(status === 'active' || status === 'complete' || status === 'archived' ? 'neutral' : 'warning'),
+  contractBadge: (status) => chipStyle('neutral'),
   // Prompt 109: the single status pill on a subcontract card (same shape as contractBadge).
-  contractPill: (tone) => ({
-    padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '600', whiteSpace: 'nowrap',
-    background: tone === 'amber' ? '#fef3c7' : tone === 'green' ? '#dcfce7' : tone === 'blue' ? '#eff6ff' : tone === 'red' ? '#fff' : '#f9fafb',
-    color: tone === 'amber' ? '#92400e' : tone === 'green' ? '#15803d' : tone === 'blue' ? '#1d4ed8' : tone === 'red' ? '#b91c1c' : '#6b7280',
-    border: `1px solid ${tone === 'amber' ? '#fcd34d' : tone === 'green' ? '#bbf7d0' : tone === 'blue' ? '#bfdbfe' : tone === 'red' ? '#fca5a5' : '#e5e7eb'}`
-  }),
-  coBadge: (status) => ({
-    padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '600',
-    background: status === 'approved' ? '#dcfce7' : status === 'rejected' ? '#fee2e2' : '#fff7ed',
-    color: status === 'approved' ? '#15803d' : status === 'rejected' ? '#dc2626' : '#c2410c',
-    border: `1px solid ${status === 'approved' ? '#bbf7d0' : status === 'rejected' ? '#fecaca' : '#fed7aa'}`
-  }),
+  contractPill: (tone) => ({ ...chipStyle(tone === 'red' ? 'alert' : tone === 'amber' ? 'warning' : 'neutral'), whiteSpace: 'nowrap' }),
+  // pending was the orange (accent) case, which is neutral now, same as residential 'orange'.
+  coBadge: (status) => chipStyle(status === 'rejected' ? 'alert' : 'neutral'),
 
   // ── Rows ──
   billingRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', borderBottom: '1px solid #f3f4f6' },
@@ -178,10 +185,11 @@ const s = {
   coRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', borderBottom: '1px solid #f3f4f6' },
 
   // ── Stats ──
-  statRow: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '1.25rem' },
-  statCard: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1rem', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' },
-  statLabel: { fontSize: '12px', fontWeight: '600', color: '#6b7280', letterSpacing: '0', textTransform: 'none', marginBottom: '4px' },
-  statValue: (accent) => ({ fontSize: '22px', fontWeight: '700', color: accent || '#111827', margin: 0 }),
+  // Prompt 116b: KPIs are a typographic strip (hairlines top/bottom, no card chrome).
+  statRow: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', padding: '0.75rem 0 1rem', borderTop: '1px solid var(--nv-border)', borderBottom: '1px solid var(--nv-border)', background: 'none', marginBottom: '1.25rem' },
+  statCard: { background: 'transparent', border: 'none', borderRadius: 0, padding: '0', boxShadow: 'none' },
+  statLabel: { fontSize: '12px', fontWeight: '500', color: 'var(--nv-text-secondary)', letterSpacing: '0', textTransform: 'none', marginBottom: '2px' },
+  statValue: (accent) => ({ fontSize: '20px', fontWeight: '600', fontFamily: 'inherit', fontVariantNumeric: 'tabular-nums', color: statColor(accent), margin: 0 }),
 
   // ── Confirm destructive ──
   confirmBox: { background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', padding: '1rem', marginTop: '1rem' },
@@ -1151,7 +1159,7 @@ function JobDetailInner() {
   const NO_LINE_TIP = 'Assign a budget line first'
   const hasLine = x => !!x?.budget_item_id
   const noLineTag = () => (
-    <span title={NO_LINE_TIP} style={{ fontSize: '10px', padding: '1px 7px', borderRadius: '99px', fontWeight: '700', background: '#f3f4f6', color: '#6b7280', border: '1px solid #d1d5db', whiteSpace: 'nowrap', flexShrink: 0 }}>No budget line</span>
+    <span title={NO_LINE_TIP} style={{ ...chipStyle('neutral'), fontSize: '11px', padding: '1px 7px', whiteSpace: 'nowrap', flexShrink: 0 }}>No budget line</span>
   )
   const drawPickRow = (x, base) => (hasLine(x) ? base : { ...base, opacity: 0.5, cursor: 'not-allowed' })
   // Only ids still listed AND lined count as picked (a row that lost its line can't stay selected).
@@ -7667,14 +7675,14 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <h1 style={{ ...s.jobTitle, margin: 0 }}>#{job.job_number} — {job.project_name}</h1>
-              {job.nv_role === 'sub' && <span style={{ fontSize: '12px', fontWeight: '700', padding: '3px 9px', borderRadius: '99px', background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe', flexShrink: 0 }}>Subcontractor</span>}
+              {job.nv_role === 'sub' && <span style={{ ...s.contractPill('neutral'), flexShrink: 0 }}>Subcontractor</span>}
             </div>
             <p style={s.jobMeta}>{job.location}{job.start_date ? ' · Started ' + new Date(job.start_date + 'T12:00:00').toLocaleDateString() : ''}</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             {job.status !== 'complete' && !job.archived && canCompleteJob && (
               <button
-                style={{ padding: '9px 18px', background: '#dcfce7', color: '#16a34a', border: '1px solid #bbf7d0', borderRadius: '8px', fontSize: '13px', fontWeight: '700', cursor: generatingReport ? 'default' : 'pointer', opacity: generatingReport ? 0.6 : 1 }}
+                style={{ padding: '8px 14px', background: 'var(--nv-surface)', color: '#374151', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '12px', fontWeight: '500', cursor: generatingReport ? 'default' : 'pointer', opacity: generatingReport ? 0.6 : 1 }}
                 disabled={generatingReport}
                 onClick={async () => {
                   if (!window.confirm('Mark this job as complete and generate the financial performance report?')) return
@@ -7685,7 +7693,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
             )}
             {job.status === 'complete' && (
               <button
-                style={{ padding: '9px 18px', background: '#faf5ff', color: '#7c3aed', border: '1px solid #e9d5ff', borderRadius: '8px', fontSize: '13px', fontWeight: '700', cursor: generatingReport ? 'default' : 'pointer', opacity: generatingReport ? 0.6 : 1 }}
+                style={{ padding: '8px 14px', background: 'var(--nv-surface)', color: '#374151', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '12px', fontWeight: '500', cursor: generatingReport ? 'default' : 'pointer', opacity: generatingReport ? 0.6 : 1 }}
                 disabled={generatingReport}
                 onClick={() => generateCompletionReport(false)}>
                 {generatingReport ? 'Generating...' : 'Generate report'}
@@ -7713,10 +7721,10 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                 <>
                   <div style={s.statValue()}>{hasValue ? '$' + total.toLocaleString() : '—'}</div>
                   {isSub && nvSubcontracts.length > 0 && (
-                    <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '3px' }}>{nvSubcontracts.length} subcontract{nvSubcontracts.length !== 1 ? 's' : ''}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '3px' }}>{nvSubcontracts.length} subcontract{nvSubcontracts.length !== 1 ? 's' : ''}</div>
                   )}
                   {!isSub && approvedCOs !== 0 && (
-                    <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '3px' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '3px' }}>
                       ${baseVal.toLocaleString()} base + {primeCOs.filter(co => co.status === 'approved').length} CO{primeCOs.filter(co => co.status === 'approved').length !== 1 ? 's' : ''}
                     </div>
                   )}
@@ -7724,7 +7732,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
               )
             })()}
           </div>
-          <div style={s.statCard}><div style={s.statLabel}>% billed</div><div style={s.statValue('#e8590c')}>{pctContract ? pctContract + '%' : '—'}</div></div>
+          <div style={s.statCard}><div style={s.statLabel}>% billed</div><div style={s.statValue()}>{pctContract ? pctContract + '%' : '—'}</div></div>
         </div>
 
         {/* ── SIDEBAR + CONTENT LAYOUT ── */}
@@ -7912,7 +7920,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           <>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                               <span style={{ fontSize: '13px', color: '#6b7280' }}>Approved billings</span>
-                              <span style={{ fontSize: '14px', fontWeight: '700', color: '#16a34a', fontVariantNumeric: 'tabular-nums' }}>${approvedTotal.toLocaleString()}</span>
+                              <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)', fontVariantNumeric: 'tabular-nums' }}>${approvedTotal.toLocaleString()}</span>
                             </div>
                             {contractVal > 0 && (
                               <div style={{ height: '5px', background: '#f3f4f6', borderRadius: '3px' }}>
@@ -7924,7 +7932,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         {pendingTotal > 0 && (
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                             <span style={{ fontSize: '13px', color: '#6b7280' }}>Pending review</span>
-                            <span style={{ fontSize: '14px', fontWeight: '600', color: '#e8590c', fontVariantNumeric: 'tabular-nums' }}>${pendingTotal.toLocaleString()}</span>
+                            <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)', fontVariantNumeric: 'tabular-nums' }}>${pendingTotal.toLocaleString()}</span>
                           </div>
                         )}
                         {approvedTotal === 0 && pendingTotal === 0 && contractVal === 0 && (
@@ -7972,8 +7980,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                   <>
                     {ovSec('Quick actions')}
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      {pending.length > 0 && <button onClick={() => setActiveTab('billing')} style={{ padding: '7px 14px', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '7px', color: '#c2410c', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>Review billing ({pending.length})</button>}
-                      {openRfis.length > 0 && <button onClick={() => setActiveTab('field')} style={{ padding: '7px 14px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '7px', color: '#1d4ed8', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>Open RFIs ({openRfis.length})</button>}
+                      {pending.length > 0 && <button onClick={() => setActiveTab('billing')} style={{ padding: '7px 14px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', color: '#374151', borderRadius: '6px', fontSize: '12px', fontWeight: '500', cursor: 'pointer' }}>Review billing ({pending.length})</button>}
+                      {openRfis.length > 0 && <button onClick={() => setActiveTab('field')} style={{ padding: '7px 14px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', color: '#374151', borderRadius: '6px', fontSize: '12px', fontWeight: '500', cursor: 'pointer' }}>Open RFIs ({openRfis.length})</button>}
                       <button onClick={() => setActiveTab('contacts')} style={{ padding: '7px 14px', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '7px', color: '#374151', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>Contacts</button>
                       <button onClick={() => setActiveTab('documents')} style={{ padding: '7px 14px', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '7px', color: '#374151', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>Documents</button>
                       <button onClick={() => setActiveTab('drawings')} style={{ padding: '7px 14px', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '7px', color: '#374151', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>Drawings</button>
@@ -8219,7 +8227,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     <p style={{ fontSize: '12px', fontWeight: '700', color: '#374151', margin: '0 0 6px' }}>Preview. Nothing is saved until you click Save.</p>
                     <iframe src={exhibitBPreview.url} title="Exhibit B preview" style={{ width: '100%', height: '520px', border: '1px solid #e5e7eb', borderRadius: '8px', background: '#fff' }} />
                     <div style={{ display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
-                      <button type="button" style={{ ...s.btnSmall, background: '#16a34a', color: '#fff', border: '1px solid #16a34a', opacity: exhibitBBusy ? 0.6 : 1 }} disabled={!!exhibitBBusy} onClick={saveGeneratedExhibitB}>Save as Exhibit B</button>
+                      <button type="button" style={{ ...s.btnSmallPrimary, opacity: exhibitBBusy ? 0.6 : 1 }} disabled={!!exhibitBBusy} onClick={saveGeneratedExhibitB}>Save as Exhibit B</button>
                       <button type="button" style={s.btnSmall} onClick={previewExhibitB} disabled={!!exhibitBBusy}>Refresh preview</button>
                       <button type="button" style={s.btnSmall} onClick={clearExhibitBPreview}>Discard</button>
                     </div>
@@ -8400,19 +8408,19 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                             <div style={{ flex: 1 }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
                                 <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{sc.scope_description}</span>
-                                <span style={{ fontSize: '11px', fontWeight: '700', padding: '2px 7px', borderRadius: '99px', background: '#f0f0f0', color: statusColor, border: `1px solid ${statusColor}33` }}>{sentenceLabel(sc.status)}</span>
+                                <span style={s.badge(sc.status)}>{sentenceLabel(sc.status)}</span>
                               </div>
                               <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
                                 {sc.gc_name && <span style={{ fontSize: '12px', color: '#6b7280' }}>{sc.gc_name}</span>}
                                 {sc.contract_number && <span style={{ fontSize: '12px', color: '#4b5563' }}>#{sc.contract_number}</span>}
-                                {sc.contract_value != null && <span style={{ fontSize: '13px', fontWeight: '700', color: '#16a34a' }}>${Number(sc.contract_value).toLocaleString()} base</span>}
+                                {sc.contract_value != null && <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>${Number(sc.contract_value).toLocaleString()} base</span>}
                                 {(() => {
                                   const cos = sc.change_orders || []
                                   const approvedAmt = cos.filter(co => co.status === 'approved').reduce((a, co) => a + Number(co.amount || 0), 0)
                                   const pendingCount = cos.filter(co => co.status === 'pending').length
                                   return <>
                                     {approvedAmt !== 0 && <span style={{ fontSize: '13px', fontWeight: '700', color: approvedAmt >= 0 ? '#16a34a' : '#dc2626' }}>{approvedAmt >= 0 ? '+' : ''}${approvedAmt.toLocaleString()} COs</span>}
-                                    {sc.contract_value != null && approvedAmt !== 0 && <span style={{ fontSize: '13px', fontWeight: '700', color: '#e8590c' }}>${(Number(sc.contract_value) + approvedAmt).toLocaleString()} revised</span>}
+                                    {sc.contract_value != null && approvedAmt !== 0 && <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>${(Number(sc.contract_value) + approvedAmt).toLocaleString()} revised</span>}
                                     {pendingCount > 0 && <span style={{ fontSize: '11px', color: '#d97706', fontWeight: '700' }}>{pendingCount} pending CO{pendingCount !== 1 ? 's' : ''}</span>}
                                   </>
                                 })()}
@@ -8466,7 +8474,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '2px' }}>
                                       <span style={{ fontSize: '13px', color: '#374151' }}>{co.description}</span>
                                       <span style={{ fontSize: '13px', fontWeight: '700', color: Number(co.amount) >= 0 ? '#16a34a' : '#dc2626' }}>{Number(co.amount) >= 0 ? '+' : ''}${Number(co.amount).toLocaleString()}</span>
-                                      <span style={{ fontSize: '11px', fontWeight: '700', padding: '2px 7px', borderRadius: '99px', background: '#f0f0f0', color: co.status === 'approved' ? '#16a34a' : co.status === 'rejected' ? '#dc2626' : '#d97706', border: '1px solid #d1d5db' }}>{sentenceLabel(co.status)}</span>
+                                      <span style={s.coBadge(co.status)}>{sentenceLabel(co.status)}</span>
                                     </div>
                                     <div style={{ fontSize: '11px', color: '#6b7280' }}>
                                       {co.date && new Date(co.date + 'T12:00:00').toLocaleDateString()}
@@ -8517,8 +8525,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
               return (
             <div style={s.statRow} className="rx-stats">
               <div style={s.statCard}><div style={s.statLabel}>Assigned</div><div style={s.statValue()}>{uniqueCompanyCount}</div></div>
-              <div style={s.statCard}><div style={s.statLabel}>Portal access</div><div style={s.statValue('#16a34a')}>{registeredCompanyCount}</div></div>
-              <div style={s.statCard}><div style={s.statLabel}>Not registered</div><div style={s.statValue(uniqueCompanyCount - registeredCompanyCount > 0 ? '#e8590c' : undefined)}>{uniqueCompanyCount - registeredCompanyCount}</div></div>
+              <div style={s.statCard}><div style={s.statLabel}>Portal access</div><div style={s.statValue()}>{registeredCompanyCount}</div></div>
+              <div style={s.statCard}><div style={s.statLabel}>Not registered</div><div style={s.statValue(uniqueCompanyCount - registeredCompanyCount > 0 ? '#d97706' : undefined)}>{uniqueCompanyCount - registeredCompanyCount}</div></div>
             </div>
               )
             })()}
@@ -8606,11 +8614,11 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                       onClick={() => setExpandedCompanyKey(isExpanded ? null : gKey)}
                     >
                       <span style={{ fontSize: '15px', fontWeight: '700', color: '#111827', flex: 1 }}>{group.name}</span>
-                      <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '99px', fontWeight: '700', background: registeredCount > 0 ? '#dcfce7' : '#f0f0f0', color: registeredCount > 0 ? '#16a34a' : '#555', border: `1px solid ${registeredCount > 0 ? '#bbf7d0' : '#d1d5db'}` }}>
+                      <span style={chipStyle('neutral')}>
                         {registeredCount > 0 ? (registeredCount < personRows.length ? `${registeredCount}/${personRows.length} registered` : 'Registered') : personRows.length ? 'Not registered' : 'Company'}
                       </span>
                       {personRows.length > 1 && <span style={{ fontSize: '11px', color: '#6b7280' }}>{personRows.length} assigned by name</span>}
-                      <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '99px', fontWeight: '700', whiteSpace: 'nowrap', background: billingAllOn ? '#eff6ff' : '#f9fafb', color: billingAllOn ? '#1d4ed8' : '#6b7280', border: `1px solid ${billingAllOn ? '#bfdbfe' : '#e5e7eb'}` }}>
+                      <span style={{ ...chipStyle('neutral'), whiteSpace: 'nowrap' }}>
                         {billingAllOn ? 'Billing on' : billingOnCount > 0 ? 'Billing partly on' : 'Billing off'}
                       </span>
                       {renderCoiBadge(group.name, dirForCompany(group.name) || group.members.find(m => m._dirEntry)?._dirEntry || null)}
@@ -8709,7 +8717,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                             </div>
                             {/* Status + actions */}
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                              <span style={{ fontSize: '11px', padding: '3px 10px', borderRadius: '99px', fontWeight: '600', background: isRegistered ? '#dcfce7' : '#fff7ed', color: isRegistered ? '#16a34a' : '#e8590c', border: `1px solid ${isRegistered ? '#bbf7d0' : '#3a2800'}` }}>
+                              <span style={chipStyle('neutral')}>
                                 {isRegistered ? '● Active' : 'Not registered'}
                               </span>
                               {isRegistered && (
@@ -8763,7 +8771,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                               <div style={{ maxHeight: '300px', overflowY: 'auto', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                                 {messages.length === 0 ? <p style={{ color: '#6b7280', fontSize: '13px' }}>No messages yet.</p> : messages.map(msg => (
                                   <div key={msg.id} style={{ display: 'flex', flexDirection: msg.sender_role === 'pm' ? 'row-reverse' : 'row', gap: '8px' }}>
-                                    <div style={{ maxWidth: '70%', background: msg.sender_role === 'pm' ? '#f0fdf4' : '#faf5ff', border: `1px solid ${msg.sender_role === 'pm' ? '#bbf7d0' : '#e9d5ff'}`, borderRadius: '10px', padding: '8px 12px' }}>
+                                    <div style={{ maxWidth: '70%', background: msg.sender_role === 'pm' ? 'var(--nv-surface-inset)' : 'var(--nv-surface-alt)', border: `1px solid ${msg.sender_role === 'pm' ? 'var(--nv-border-strong)' : 'var(--nv-border)'}`, borderRadius: '10px', padding: '8px 12px' }}>
                                       <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px' }}>{msg.sender_name} · {new Date(msg.created_at).toLocaleString()}</div>
                                       <div style={{ fontSize: '13px', color: '#111827', lineHeight: '1.5' }}>{msg.message}</div>
                                     </div>
@@ -8799,12 +8807,12 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
               </div>
               <div style={s.statCard}>
                 <div style={s.statLabel}>Owner SOV total</div>
-                <div style={s.statValue('#2563eb')}>${totalOwnerSOV.toLocaleString()}</div>
+                <div style={s.statValue()}>${totalOwnerSOV.toLocaleString()}</div>
                 <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px' }}>What owner sees on AIA</div>
               </div>
               <div style={s.statCard}>
                 <div style={s.statLabel}>Gross profit</div>
-                <div style={s.statValue(totalMarkup > 0 ? '#16a34a' : '#555')}>{totalMarkup > 0 ? '+' : ''}${totalMarkup.toLocaleString()}</div>
+                <div style={s.statValue()}>{totalMarkup > 0 ? '+' : ''}${totalMarkup.toLocaleString()}</div>
                 {totalBudget > 0 && totalMarkup > 0 && <div style={{ fontSize: '12px', color: '#16a34a', marginTop: '4px' }}>{((totalMarkup / totalBudget) * 100).toFixed(1)}% margin</div>}
               </div>
             </div>
@@ -9064,7 +9072,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         </div>
                         <div style={{ textAlign: 'right', fontSize: '14px', color: '#111827', fontWeight: '600' }}>${Number(item.budget_amount).toLocaleString()}</div>
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontSize: '14px', color: '#2563eb', fontWeight: '600' }}>${ownerAmt.toLocaleString()}</div>
+                          <div style={{ fontSize: '14px', color: 'var(--nv-text-primary)', fontWeight: '600' }}>${ownerAmt.toLocaleString()}</div>
                           {markup !== 0 && <div style={{ fontSize: '11px', color: markup > 0 ? '#16a34a' : '#dc2626', marginTop: '2px' }}>{markup > 0 ? '+' : ''}{((markup / Number(item.budget_amount)) * 100).toFixed(1)}%</div>}
                         </div>
                         <div
@@ -9156,8 +9164,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                   <p style={{ ...s.cardTitle, marginBottom: '0.5rem' }}>Cost to complete forecast</p>
                   <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 1rem' }}>EAC = Estimate at Completion. The auto EAC is the larger of the budget, committed (contracts, or what the sub has billed if that is more, + approved direct costs + labor + POs), and spent. Type a value to override it; clear it (or ×) to go back to auto.</p>
                   <div style={{ ...s.statRow, marginBottom: '1.25rem' }} className="rx-stats">
-                    <div style={s.statCard}><div style={s.statLabel}>Proj. profit</div><div style={s.statValue(T.projProfit >= 0 ? '#16a34a' : '#dc2626')}>{T.projProfit >= 0 ? '+' : '-'}${Math.abs(T.projProfit).toLocaleString()}</div></div>
-                    <div style={s.statCard}><div style={s.statLabel}>Cost variance</div><div style={s.statValue(T.variance >= 0 ? '#16a34a' : '#dc2626')}>{T.variance >= 0 ? '+' : '-'}${Math.abs(T.variance).toLocaleString()}</div></div>
+                    <div style={s.statCard}><div style={s.statLabel}>Proj. profit</div><div style={s.statValue(T.projProfit >= 0 ? undefined : '#dc2626')}>{T.projProfit >= 0 ? '+' : '-'}${Math.abs(T.projProfit).toLocaleString()}</div></div>
+                    <div style={s.statCard}><div style={s.statLabel}>Cost variance</div><div style={s.statValue(T.variance >= 0 ? undefined : '#dc2626')}>{T.variance >= 0 ? '+' : '-'}${Math.abs(T.variance).toLocaleString()}</div></div>
                     <div style={s.statCard}><div style={s.statLabel}>Direct costs spent</div><div style={s.statValue()}>${T.spent.toLocaleString()}</div></div>
                     <div style={s.statCard}><div style={s.statLabel}>Cost EAC</div><div style={s.statValue()}>${T.costEac.toLocaleString()}</div></div>
                   </div>
@@ -9173,7 +9181,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         {profit && <span style={{ fontSize: '10px', background: '#facc1520', color: '#a16207', border: '1px solid #facc1540', borderRadius: '3px', padding: '1px 5px', marginLeft: '6px' }}>PROFIT</span>}
                       </div>
                       <div style={{ textAlign: 'right', fontSize: '13px', color: '#111827' }}>${Number(item.budget_amount).toLocaleString()}</div>
-                      <div style={{ textAlign: 'right', fontSize: '13px', color: '#2563eb' }}>${revenue.toLocaleString()}</div>
+                      <div style={{ textAlign: 'right', fontSize: '13px', color: 'var(--nv-text-primary)' }}>${revenue.toLocaleString()}</div>
                       <div style={{ textAlign: 'right', fontSize: '13px', color: '#4b5563' }}>{profit ? <span style={{ color: '#374151' }}>—</span> : `$${spent.toLocaleString()}`}</div>
                       <div style={{ textAlign: 'right', fontSize: '13px', color: '#4b5563' }}>{profit ? <span style={{ color: '#374151' }}>—</span> : `$${contracted.toLocaleString()}`}</div>
                       <div>
@@ -9219,7 +9227,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                   <div style={{ ...col, borderTop: '2px solid #222', marginTop: '4px' }}>
                     <span style={{ fontSize: '13px', color: '#6b7280', fontWeight: '700' }}>TOTAL</span>
                     <span style={{ textAlign: 'right', fontSize: '13px', color: '#111827', fontWeight: '700' }}>${T.budget.toLocaleString()}</span>
-                    <span style={{ textAlign: 'right', fontSize: '13px', color: '#2563eb', fontWeight: '700' }}>${T.revenue.toLocaleString()}</span>
+                    <span style={{ textAlign: 'right', fontSize: '13px', color: 'var(--nv-text-primary)', fontWeight: '700' }}>${T.revenue.toLocaleString()}</span>
                     <span style={{ textAlign: 'right', fontSize: '13px', color: '#4b5563', fontWeight: '700' }}>${T.spent.toLocaleString()}</span>
                     <span style={{ textAlign: 'right', fontSize: '13px', color: '#4b5563', fontWeight: '700' }}>${T.contracted.toLocaleString()}</span>
                     <span />
@@ -9260,8 +9268,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '1.5rem' }}>
                       {[
                         { label: 'Scheduled Value', val: `$${totalSOV.toLocaleString()}`, color: undefined },
-                        { label: 'Billed to GC', val: `$${gcBillingTotal.toLocaleString()}`, color: '#2563eb' },
-                        { label: '% Complete', val: `${pctDone.toFixed(1)}%`, color: pctDone >= 100 ? '#16a34a' : '#111827' },
+                        { label: 'Billed to GC', val: `$${gcBillingTotal.toLocaleString()}`, color: undefined },
+                        { label: '% Complete', val: `${pctDone.toFixed(1)}%`, color: undefined },
                       ].map(stat => (
                         <div key={stat.label} style={s.statCard}>
                           <div style={s.statLabel}>{stat.label}</div>
@@ -9282,7 +9290,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           <div key={i} style={{ ...colStyle, borderBottom: '1px solid #f3f4f6' }}>
                             <span style={{ fontSize: '13px', color: '#111827' }}>{l.description}</span>
                             <span style={{ textAlign: 'right', fontSize: '13px', color: '#4b5563' }}>${l.scheduled.toLocaleString()}</span>
-                            <span style={{ textAlign: 'right', fontSize: '13px', color: '#2563eb', fontWeight: '600' }}>${l.billed.toLocaleString()}</span>
+                            <span style={{ textAlign: 'right', fontSize: '13px', color: 'var(--nv-text-primary)', fontWeight: '600' }}>${l.billed.toLocaleString()}</span>
                             <span style={{ textAlign: 'right', fontSize: '13px', color: pct >= 100 ? '#16a34a' : '#111827' }}>{pct.toFixed(1)}%</span>
                           </div>
                         )
@@ -9290,7 +9298,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                       <div style={{ ...colStyle, borderTop: '2px solid #222', marginTop: '2px' }}>
                         <span style={{ fontSize: '13px', color: '#6b7280', fontWeight: '700' }}>TOTAL</span>
                         <span style={{ textAlign: 'right', fontSize: '13px', color: '#111827', fontWeight: '700' }}>${totalSOV.toLocaleString()}</span>
-                        <span style={{ textAlign: 'right', fontSize: '13px', color: '#2563eb', fontWeight: '700' }}>${gcBillingTotal.toLocaleString()}</span>
+                        <span style={{ textAlign: 'right', fontSize: '13px', color: 'var(--nv-text-primary)', fontWeight: '700' }}>${gcBillingTotal.toLocaleString()}</span>
                         <span style={{ textAlign: 'right', fontSize: '13px', color: pctDone >= 100 ? '#16a34a' : '#111827', fontWeight: '700' }}>{pctDone.toFixed(1)}%</span>
                       </div>
                     </>)}
@@ -9349,9 +9357,9 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '1.5rem' }}>
                     {[
                       { label: 'Owner SOV Total', val: `$${totalOwner.toLocaleString()}`, color: undefined },
-                      { label: 'Billed to Date', val: `$${totalBilledOwner.toLocaleString()}`, color: '#2563eb' },
-                      { label: 'Remaining to Bill', val: `$${totalRemaining.toLocaleString()}`, color: totalRemaining > 0 ? '#e8590c' : '#16a34a' },
-                      { label: '% Complete', val: `${totalPct.toFixed(1)}%`, color: totalPct >= 100 ? '#16a34a' : '#111827' },
+                      { label: 'Billed to Date', val: `$${totalBilledOwner.toLocaleString()}`, color: undefined },
+                      { label: 'Remaining to Bill', val: `$${totalRemaining.toLocaleString()}`, color: undefined },
+                      { label: '% Complete', val: `${totalPct.toFixed(1)}%`, color: undefined },
                     ].map(stat => (
                       <div key={stat.label} style={s.statCard}>
                         <div style={s.statLabel}>{stat.label}</div>
@@ -9380,7 +9388,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         </div>
                       </div>
                       <span style={{ textAlign: 'right', fontSize: '13px', color: '#4b5563' }}>${ownerSOV.toLocaleString()}</span>
-                      <span style={{ textAlign: 'right', fontSize: '13px', color: '#2563eb', fontWeight: '600' }}>${billed.toLocaleString()}</span>
+                      <span style={{ textAlign: 'right', fontSize: '13px', color: 'var(--nv-text-primary)', fontWeight: '600' }}>${billed.toLocaleString()}</span>
                       <span style={{ textAlign: 'right', fontSize: '13px', color: remaining > 0 ? '#e8590c' : '#16a34a', fontWeight: '600' }}>${remaining.toLocaleString()}</span>
                       <span style={{ textAlign: 'right', fontSize: '13px', color: pct >= 100 ? '#16a34a' : '#111827' }}>{pct.toFixed(1)}%</span>
                     </div>
@@ -9389,7 +9397,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                   <div style={{ ...colStyle, borderTop: '2px solid #222', marginTop: '2px' }}>
                     <span style={{ fontSize: '13px', color: '#6b7280', fontWeight: '700' }}>TOTAL</span>
                     <span style={{ textAlign: 'right', fontSize: '13px', color: '#111827', fontWeight: '700' }}>${totalOwner.toLocaleString()}</span>
-                    <span style={{ textAlign: 'right', fontSize: '13px', color: '#2563eb', fontWeight: '700' }}>${totalBilledOwner.toLocaleString()}</span>
+                    <span style={{ textAlign: 'right', fontSize: '13px', color: 'var(--nv-text-primary)', fontWeight: '700' }}>${totalBilledOwner.toLocaleString()}</span>
                     <span style={{ textAlign: 'right', fontSize: '13px', color: totalRemaining > 0 ? '#e8590c' : '#16a34a', fontWeight: '700' }}>${totalRemaining.toLocaleString()}</span>
                     <span style={{ textAlign: 'right', fontSize: '13px', color: totalPct >= 100 ? '#16a34a' : '#111827', fontWeight: '700' }}>{totalPct.toFixed(1)}%</span>
                   </div>
@@ -9456,12 +9464,12 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                       <div style={{ textAlign: 'right', color: '#4b5563', fontSize: '12px' }}>{r.start_date}</div>
                       <div style={{ textAlign: 'right', color: '#16a34a' }}>{r.days}</div>
                       <div style={{ textAlign: 'right', color: '#111827', fontWeight: '600' }}>${r.effectiveWeekly.toLocaleString()}</div>
-                      <div style={{ textAlign: 'right', color: '#16a34a', fontWeight: '700' }}>${r.accrued.toLocaleString()}</div>
+                      <div style={{ textAlign: 'right', color: 'var(--nv-text-primary)', fontWeight: '700' }}>${r.accrued.toLocaleString()}</div>
                     </div>
                   ))}
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0 0', fontSize: '13px' }}>
                     <span style={{ color: '#6b7280' }}>{rows.length} employee{rows.length !== 1 ? 's' : ''} · accruing daily</span>
-                    <span style={{ fontWeight: '700', color: '#16a34a' }}>Total: ${totalAccrued.toLocaleString()}</span>
+                    <span style={{ fontWeight: '700', color: 'var(--nv-text-primary)' }}>Total: ${totalAccrued.toLocaleString()}</span>
                   </div>
                 </div>
               )
@@ -9476,9 +9484,9 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
               <div style={s.statCard}><div style={s.statLabel}>Subcontract value</div><div style={s.statValue()}>${totalContractValue.toLocaleString()}</div></div>
               <div style={s.statCard}>
                 <div style={s.statLabel}>Approved COs</div>
-                <div style={s.statValue(totalCOs >= 0 ? '#16a34a' : '#dc2626')}>{totalCOs >= 0 ? '+' : ''}${totalCOs.toLocaleString()}</div>
+                <div style={s.statValue(totalCOs >= 0 ? undefined : '#dc2626')}>{totalCOs >= 0 ? '+' : ''}${totalCOs.toLocaleString()}</div>
               </div>
-              <div style={s.statCard}><div style={s.statLabel}>Revised total</div><div style={s.statValue('#e8590c')}>${totalRevised.toLocaleString()}</div></div>
+              <div style={s.statCard}><div style={s.statLabel}>Revised total</div><div style={s.statValue()}>${totalRevised.toLocaleString()}</div></div>
             </div>
 
             {showContractGen && (
@@ -9563,10 +9571,10 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                   )}
                 </div>
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <button style={{ ...s.btn, background: '#dcfce7', color: '#16a34a' }} onClick={generateSubcontract}>Edit &amp; Print Contract</button>
+                  <button style={s.btn} onClick={generateSubcontract}>Edit &amp; Print Contract</button>
                   <button style={s.btnGray} onClick={saveContractGenDetails} title="Remember these details on this subcontract">Save details</button>
                   {contractGenForm.contract_id && <button style={s.btnGray} onClick={() => openSubcontractExhibits(contractGenForm.contract_id, 'latest')} title="The newest merged exhibits PDF for this subcontract">Open exhibits</button>}
-                  <button style={{ ...s.btn, background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe' }} onClick={() => { if (showSignPanel) { setShowSignPanel(false); setSignMsg('') } else openSignPanel() }}>
+                  <button style={s.btnGray} onClick={() => { if (showSignPanel) { setShowSignPanel(false); setSignMsg('') } else openSignPanel() }}>
                     {showSignPanel ? 'Cancel' : 'Send for e-Signature'}
                   </button>
                 </div>
@@ -9936,14 +9944,14 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                               if (!item) return null
                               const tag = budgetTagText(item, a.amount || null)
                               return (
-                                <span key={i} title={tag.title} style={{ ...budgetTagStyle, fontSize: '11px', color: '#2563eb', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '4px', padding: '2px 8px' }}>
+                                <span key={i} title={tag.title} style={{ ...budgetTagStyle, fontSize: '11px', color: 'var(--nv-text-secondary)', background: 'transparent', border: '1px solid var(--nv-border-strong)', borderRadius: CHIP_RADIUS, padding: '2px 8px' }}>
                                   <span style={budgetTagTextStyle}>{tag.text}</span>
                                   {a.amount ? <span style={{ color: '#6b7280', flexShrink: 0, whiteSpace: 'nowrap' }}>${Number(a.amount).toLocaleString()}</span> : null}
                                 </span>
                               )
                             })
                           : budgetLine && (
-                            <span title={budgetLineLabel(budgetLine)} style={{ ...budgetTagStyle, fontSize: '11px', color: '#2563eb', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '4px', padding: '2px 8px' }}>
+                            <span title={budgetLineLabel(budgetLine)} style={{ ...budgetTagStyle, fontSize: '11px', color: 'var(--nv-text-secondary)', background: 'transparent', border: '1px solid var(--nv-border-strong)', borderRadius: CHIP_RADIUS, padding: '2px 8px' }}>
                               <span style={budgetTagTextStyle}>{budgetLine.cost_code || budgetTagText(budgetLine).text}</span>
                             </span>
                           )
@@ -9973,7 +9981,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         </div>
                         <div style={{ textAlign: 'right' }}>
                           <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '2px' }}>Revised</div>
-                          <div style={{ fontSize: '14px', fontWeight: '700', color: '#e8590c' }}>${Number(c.adjusted_contract_value).toLocaleString()}</div>
+                          <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>${Number(c.adjusted_contract_value).toLocaleString()}</div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
                           <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '2px' }}>Remaining</div>
@@ -10048,7 +10056,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         <span style={{ fontSize: '13px', color: '#92400e', lineHeight: '1.5' }}>
                           <strong>Draft.</strong> Only NV staff can see this. {subName} can't see, sign, or bill it until you activate it.
                         </span>
-                        <button style={{ ...s.btnSmall, background: '#16a34a', color: '#fff', border: '1px solid #16a34a', minHeight: '36px' }} onClick={() => activateContract(c)}>
+                        <button style={{ ...s.btnSmall, minHeight: '36px' }} onClick={() => activateContract(c)}>
                           Activate — show to {subName}
                         </button>
                       </div>
@@ -10087,7 +10095,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                 : `visible in ${subName}'s portal.`}</span>
                           </div>
                           {isDraft && (
-                            <button style={{ ...s.btnSmall, background: '#16a34a', color: '#fff', border: '1px solid #16a34a' }} onClick={() => activateContract(c)}>Activate</button>
+                            <button style={s.btnSmall} onClick={() => activateContract(c)}>Activate</button>
                           )}
                           {canMoveToDraft && (
                             <button style={s.btnSmall} onClick={() => moveContractToDraft(c)}>Move back to draft</button>
@@ -10203,10 +10211,10 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
 
                           {/* Summary stats */}
                           <div style={{ ...s.statRow, gridTemplateColumns: 'repeat(5, 1fr)' }} className="rx-stats">
-                            <div style={s.statCard}><div style={s.statLabel}>Revised Contract</div><div style={s.statValue('#e8590c')}>{fmtC(c.adjusted_contract_value)}</div></div>
-                            <div style={s.statCard}><div style={s.statLabel}>Billed (Approved)</div><div style={s.statValue('#2563eb')}>{fmtC(totalApproved)}</div></div>
-                            <div style={s.statCard}><div style={s.statLabel}>Retainage Held</div><div style={s.statValue('#d97706')}>{fmtC(totalRetHeld)}</div></div>
-                            <div style={s.statCard}><div style={s.statLabel}>Net Approved</div><div style={s.statValue('#16a34a')}>{fmtC(totalApproved - totalRetHeld)}</div></div>
+                            <div style={s.statCard}><div style={s.statLabel}>Revised Contract</div><div style={s.statValue()}>{fmtC(c.adjusted_contract_value)}</div></div>
+                            <div style={s.statCard}><div style={s.statLabel}>Billed (Approved)</div><div style={s.statValue()}>{fmtC(totalApproved)}</div></div>
+                            <div style={s.statCard}><div style={s.statLabel}>Retainage Held</div><div style={s.statValue()}>{fmtC(totalRetHeld)}</div></div>
+                            <div style={s.statCard}><div style={s.statLabel}>Net Approved</div><div style={s.statValue()}>{fmtC(totalApproved - totalRetHeld)}</div></div>
                             <div style={s.statCard}><div style={s.statLabel}>Remaining to Bill</div><div style={s.statValue(remainingToBill < 0 ? '#dc2626' : undefined)}>{fmtC(remainingToBill)}</div></div>
                           </div>
 
@@ -10269,10 +10277,10 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                           {info?.mismatch && <div style={{ fontSize: '10px', color: '#b45309', fontWeight: '600' }}>Lines total {fmtC(info.linesTotal)}, header {fmtC(info.header)}</div>}
                                         </td>
                                         <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', color: '#a16207' }}>{portionRet > 0 ? fmtC(portionRet) : '—'}</td>
-                                        <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', color: '#16a34a' }}>{fmtC(net)}</td>
+                                        <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', color: 'var(--nv-text-primary)' }}>{fmtC(net)}</td>
                                         <td style={{ padding: '8px', textAlign: 'center', color: '#6b7280', fontSize: '11px' }}>{b.pct_complete != null ? b.pct_complete + '%' : '—'}</td>
                                         <td style={{ padding: '8px', textAlign: 'center' }}>
-                                          <span style={{ fontSize: '11px', fontWeight: '700', padding: '2px 7px', borderRadius: '99px', background: sc.bg, color: sc.color, border: `1px solid ${sc.border}` }}>{sentenceLabel(b.status)}</span>
+                                          <span style={chipStyle(b.status === 'rejected' ? 'alert' : b.status === 'approved' ? 'neutral' : 'warning')}>{sentenceLabel(b.status)}</span>
                                         </td>
                                       </tr>
                                     )
@@ -10280,9 +10288,9 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                   {approvedBillings.length > 0 && (
                                     <tr style={{ borderTop: '2px solid #d1d5db' }}>
                                       <td colSpan="2" style={{ padding: '8px', fontSize: '12px', fontWeight: '700', color: '#6b7280' }}>Approved total</td>
-                                      <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', fontWeight: '800', color: '#2563eb' }}>{fmtC(totalApproved)}</td>
+                                      <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', fontWeight: '800', color: 'var(--nv-text-primary)' }}>{fmtC(totalApproved)}</td>
                                       <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', fontWeight: '800', color: '#a16207' }}>{fmtC(totalRetHeld)}</td>
-                                      <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', fontWeight: '800', color: '#16a34a' }}>{fmtC(totalApproved - totalRetHeld)}</td>
+                                      <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', fontWeight: '800', color: 'var(--nv-text-primary)' }}>{fmtC(totalApproved - totalRetHeld)}</td>
                                       <td colSpan="2"></td>
                                     </tr>
                                   )}
@@ -10427,7 +10435,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                   <tr style={{ borderTop: '2px solid #d1d5db' }}>
                                     <td style={{ padding: '8px', color: '#6b7280', fontSize: '12px', fontWeight: '700' }}>Total</td>
                                     <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', fontWeight: '700', color: '#111827' }}>${totalScheduled.toLocaleString()}</td>
-                                    <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', fontWeight: '700', color: '#16a34a' }}>${totalBilled.toLocaleString()}</td>
+                                    <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', fontWeight: '700', color: 'var(--nv-text-primary)' }}>${totalBilled.toLocaleString()}</td>
                                     <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', fontWeight: '700', color: (totalScheduled - totalBilled) < 0 ? '#dc2626' : '#555' }}>${(totalScheduled - totalBilled).toLocaleString()}</td>
                                     <td style={{ padding: '8px', textAlign: 'center', fontSize: '11px', fontWeight: '700', color: '#6b7280' }}>{totalScheduled > 0 ? ((totalBilled / totalScheduled) * 100).toFixed(0) : 0}%</td>
                                     <td></td>
@@ -10454,10 +10462,10 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
               const pendingPrimeCOs = primeCOs.filter(co => co.status === 'pending').length
               return (
                 <div style={s.statRow} className="rx-stats">
-                  <div style={s.statCard}><div style={s.statLabel}>Sub COs pending</div><div style={s.statValue(pendingCOs > 0 ? '#e8590c' : undefined)}>{pendingCOs}</div></div>
-                  <div style={s.statCard}><div style={s.statLabel}>Sub CO approved value</div><div style={s.statValue('#16a34a')}>{approvedCOValue >= 0 ? '+' : ''}${approvedCOValue.toLocaleString()}</div></div>
-                  <div style={s.statCard}><div style={s.statLabel}>Modifications pending</div><div style={s.statValue(pendingPrimeCOs > 0 ? '#e8590c' : undefined)}>{pendingPrimeCOs}</div></div>
-                  <div style={s.statCard}><div style={s.statLabel}>Approved modifications</div><div style={s.statValue('#16a34a')}>{approvedPrimeCOVal >= 0 ? '+' : ''}${approvedPrimeCOVal.toLocaleString()}</div></div>
+                  <div style={s.statCard}><div style={s.statLabel}>Sub COs pending</div><div style={s.statValue(pendingCOs > 0 ? '#d97706' : undefined)}>{pendingCOs}</div></div>
+                  <div style={s.statCard}><div style={s.statLabel}>Sub CO approved value</div><div style={s.statValue()}>{approvedCOValue >= 0 ? '+' : ''}${approvedCOValue.toLocaleString()}</div></div>
+                  <div style={s.statCard}><div style={s.statLabel}>Modifications pending</div><div style={s.statValue(pendingPrimeCOs > 0 ? '#d97706' : undefined)}>{pendingPrimeCOs}</div></div>
+                  <div style={s.statCard}><div style={s.statLabel}>Approved modifications</div><div style={s.statValue()}>{approvedPrimeCOVal >= 0 ? '+' : ''}${approvedPrimeCOVal.toLocaleString()}</div></div>
                 </div>
               )
             })()}
@@ -10597,7 +10605,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                         <p style={{ ...s.cardTitle, margin: 0 }}>Edit prime CO</p>
                         {co.status === 'approved' && (
-                          <span style={{ fontSize: '11px', color: '#d97706', background: '#fff7ed', border: '1px solid #3a2a00', borderRadius: '6px', padding: '3px 8px' }}>
+                          <span style={{ ...chipStyle('warning'), fontSize: '11px', padding: '3px 8px' }}>
                             {co.budget_applied ? 'Approved — saving re-syncs the budget lines to the new SOV amounts' : 'Approved — contract sum follows the new amount'}
                           </span>
                         )}
@@ -10707,7 +10715,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         </div>
                       )}
                       {co.status === 'approved' && hasSov && !co.budget_applied && (
-                        <button style={{ ...s.btnSmall, fontSize: '11px', padding: '3px 10px', background: '#eff6ff', border: '1px solid #bfdbfe', color: '#2563eb', opacity: primeCOReviewLocked ? 0.5 : 1 }} disabled={primeCOReviewLocked} title={inPreview ? 'Disabled in role preview' : undefined} onClick={() => applyPrimeCOToBudget(co)}>{primeCOReviewBusy === co.id ? 'Applying…' : 'Apply to Budget'}</button>
+                        <button style={{ ...s.btnSmall, fontSize: '11px', padding: '3px 10px', opacity: primeCOReviewLocked ? 0.5 : 1 }} disabled={primeCOReviewLocked} title={inPreview ? 'Disabled in role preview' : undefined} onClick={() => applyPrimeCOToBudget(co)}>{primeCOReviewBusy === co.id ? 'Applying…' : 'Apply to Budget'}</button>
                       )}
                       {co.status === 'approved' && hasSov && co.budget_applied && (
                         <span style={{ fontSize: '11px', color: '#16a34a', fontWeight: '600' }}>Budget applied</span>
@@ -10721,7 +10729,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                       <button style={{ ...s.btnSmall, fontSize: '11px', padding: '3px 10px' }} onClick={() => printPrimeCO(co)}>Print CO</button>
                       {co.attachment_url && <button style={{ ...s.btnSmall, fontSize: '11px', padding: '3px 10px' }} onClick={() => printPrimeCO(co, true)}>Print + Attachment</button>}
                       <button
-                        style={{ ...s.btnSmall, fontSize: '11px', padding: '3px 10px', ...(sentOwnerCOIds.has(co.id) ? { background: '#dcfce7', color: '#16a34a', border: '1px solid #bbf7d0' } : {}), opacity: (!job?.owner_email || sendingOwnerCO === co.id) ? 0.5 : 1 }}
+                        style={{ ...s.btnSmall, fontSize: '11px', padding: '3px 10px', ...(sentOwnerCOIds.has(co.id) ? { background: 'var(--nv-surface-inset)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-text-secondary)' } : {}), opacity: (!job?.owner_email || sendingOwnerCO === co.id) ? 0.5 : 1 }}
                         title={!job?.owner_email ? 'No owner email — add it in the Details tab' : 'Email this CO to the owner for approval'}
                         disabled={!job?.owner_email || sendingOwnerCO === co.id}
                         onClick={() => sendPrimeCOToOwner(co)}
@@ -10768,7 +10776,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         {/* Breakdown */}
                         <div style={{ background: '#f9fafb', borderRadius: '8px', padding: '12px 14px', marginBottom: '16px', display: 'grid', gridTemplateColumns: '1fr auto', rowGap: '6px', columnGap: '24px' }}>
                           <span style={{ fontSize: '13px', color: '#777' }}>CO Total (Owner)</span>
-                          <span style={{ fontSize: '14px', fontWeight: '700', color: '#2563eb', textAlign: 'right' }}>{fmt(total)}</span>
+                          <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)', textAlign: 'right' }}>{fmt(total)}</span>
                           <span style={{ fontSize: '11px', color: '#6b7280' }}>Assign the full amount to budget lines below. Both Internal and Owner SOV will update.</span>
                           <span />
                         </div>
@@ -11061,7 +11069,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           {markedUpPreview != null && (
                             <div>
                               <label style={s.label}>Modification total</label>
-                              <div style={{ fontSize: '15px', fontWeight: '700', color: '#16a34a', paddingTop: '6px' }}>${markedUpPreview.toLocaleString()}</div>
+                              <div style={{ fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)', paddingTop: '6px' }}>${markedUpPreview.toLocaleString()}</div>
                             </div>
                           )}
                           <button style={{ ...s.btn, opacity: pushingToPrime ? 0.6 : 1, flexShrink: 0 }} disabled={pushingToPrime} onClick={() => pushSubCOToPrime(co, subName)}>
@@ -11109,7 +11117,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           {/* Breakdown */}
                           <div style={{ background: '#f9fafb', borderRadius: '8px', padding: '12px 14px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <span style={{ fontSize: '13px', color: '#777' }}>CO Total to Assign</span>
-                            <span style={{ fontSize: '15px', fontWeight: '700', color: '#2563eb' }}>{fmt(total)}</span>
+                            <span style={{ fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{fmt(total)}</span>
                           </div>
 
                           {/* Assignment rows */}
@@ -11202,8 +11210,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
           <>
             <div style={s.statRow} className="rx-stats">
               <div style={s.statCard}><div style={s.statLabel}>Total submissions</div><div style={s.statValue()}>{billingSubmissions.length}</div></div>
-              <div style={s.statCard}><div style={s.statLabel}>Pending review</div><div style={s.statValue(pendingBillingCount > 0 ? '#e8590c' : undefined)}>{pendingBillingCount}</div></div>
-              <div style={s.statCard}><div style={s.statLabel}>Total approved (all subs)</div><div style={s.statValue('#16a34a')}>${approvedBillingTotal.toLocaleString()}</div></div>
+              <div style={s.statCard}><div style={s.statLabel}>Pending review</div><div style={s.statValue(pendingBillingCount > 0 ? '#d97706' : undefined)}>{pendingBillingCount}</div></div>
+              <div style={s.statCard}><div style={s.statLabel}>Total approved (all subs)</div><div style={s.statValue()}>${approvedBillingTotal.toLocaleString()}</div></div>
             </div>
 
             {/* ── DRAW REQUESTS ── */}
@@ -11351,7 +11359,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                   ...drawBillings.filter(b => b.status === 'approved').map(b => ({ route: subBillingPaymentRoute(job, b), amount: subBillingNetAmount(b) })),
                 ])
                 const payTag = route => (
-                  <span style={{ fontSize: '10px', padding: '1px 7px', borderRadius: '99px', fontWeight: '700', marginLeft: '8px', whiteSpace: 'nowrap', ...(route === REIMBURSEMENT ? { background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe' } : { background: '#f3f4f6', color: '#4b5563', border: '1px solid #d1d5db' }) }}>
+                  <span style={{ ...chipStyle('neutral'), fontSize: '11px', padding: '1px 7px', marginLeft: '8px', whiteSpace: 'nowrap' }}>
                     {PAYMENT_ROUTE_LABELS[route]}
                   </span>
                 )
@@ -11365,13 +11373,13 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                         <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{dr.title}</span>
-                        <span style={{ fontSize: '12px', color: dr.status === 'open' ? '#e8590c' : '#555', background: dr.status === 'open' ? '#fff7ed' : '#f0f0f0', border: `1px solid ${dr.status === 'open' ? '#fed7aa' : '#d1d5db'}`, borderRadius: '99px', padding: '2px 8px', fontWeight: '700' }}>
+                        <span style={chipStyle('neutral')}>
                           {sentenceLabel(dr.status)}
                         </span>
                         <span style={{ fontSize: '11px', color: '#6b7280' }}>{taggedCosts.length} cost{taggedCosts.length !== 1 ? 's' : ''}</span>
                         {taggedPOs.length > 0 && <span style={{ fontSize: '11px', color: '#6b7280' }}>{taggedPOs.length} PO{taggedPOs.length !== 1 ? 's' : ''}</span>}
                         {taggedGCs.length > 0 && <span style={{ fontSize: '11px', color: '#6b7280' }}>{taggedGCs.length} GC</span>}
-                        {taggedTotal > 0 && <span style={{ fontSize: '12px', color: '#e8590c', fontWeight: '700' }}>${taggedTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>}
+                        {taggedTotal > 0 && <span style={{ fontSize: '12px', color: 'var(--nv-text-primary)', fontWeight: '700' }}>${taggedTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>}
                         <span style={{ fontSize: '11px', color: '#6b7280' }}>{drawBillings.length} billing{drawBillings.length !== 1 ? 's' : ''}</span>
                       </div>
                       <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }} onClick={e => e.stopPropagation()}>
@@ -11426,7 +11434,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                   {payTag(directCostPaymentRoute(dc))}
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                  <span style={{ color: '#e8590c', fontWeight: '700' }}>${Number(dc.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                                  <span style={{ color: 'var(--nv-text-primary)', fontWeight: '700' }}>${Number(dc.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                   {dr.status === 'open' && <button
                                     style={{ fontSize: '11px', padding: '3px 8px', background: '#fef2f2', border: '1px solid #3a1a1a', color: '#dc2626', borderRadius: '4px', cursor: 'pointer' }}
                                     onClick={async () => {
@@ -11462,7 +11470,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                   <span style={{ fontSize: '13px', color: '#374151', flex: 1 }}>{dc.description}</span>
                                   {!hasLine(dc) && noLineTag()}
                                   <span style={{ fontSize: '11px', color: '#6b7280', flexShrink: 0 }}>{dc.cost_date}</span>
-                                  <span style={{ fontSize: '12px', color: '#e8590c', fontWeight: '700', flexShrink: 0 }}>${Number(dc.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                                  <span style={{ fontSize: '12px', color: 'var(--nv-text-primary)', fontWeight: '700', flexShrink: 0 }}>${Number(dc.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                 </label>
                               ))}
                             </div>
@@ -11498,7 +11506,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                   {payTag(poPaymentRoute(po, job))}
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                  <span style={{ color: '#e8590c', fontWeight: '700' }}>${Number(po.amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                                  <span style={{ color: 'var(--nv-text-primary)', fontWeight: '700' }}>${Number(po.amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                   {dr.status === 'open' && <button
                                     style={{ fontSize: '11px', padding: '3px 8px', background: '#fef2f2', border: '1px solid #3a1a1a', color: '#dc2626', borderRadius: '4px', cursor: 'pointer' }}
                                     onClick={async () => {
@@ -11535,7 +11543,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                   <span style={{ fontSize: '13px', color: '#374151', flex: 1 }}>{po.vendor_name}{po.description ? ` · ${po.description}` : ''}</span>
                                   {!hasLine(po) && noLineTag()}
                                   <span style={{ fontSize: '11px', color: '#6b7280', flexShrink: 0 }}>{po.po_number}</span>
-                                  <span style={{ fontSize: '12px', color: '#e8590c', fontWeight: '700', flexShrink: 0 }}>${Number(po.amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                                  <span style={{ fontSize: '12px', color: 'var(--nv-text-primary)', fontWeight: '700', flexShrink: 0 }}>${Number(po.amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                 </label>
                               ))}
                             </div>
@@ -11570,7 +11578,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                   {payTag(generalConditionPaymentRoute(e))}
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                  <span style={{ color: '#e8590c', fontWeight: '700' }}>${Number(e.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                                  <span style={{ color: 'var(--nv-text-primary)', fontWeight: '700' }}>${Number(e.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                   {dr.status === 'open' && <button style={{ fontSize: '11px', padding: '3px 8px', background: '#fef2f2', border: '1px solid #3a1a1a', color: '#dc2626', borderRadius: '4px', cursor: 'pointer' }}
                                     onClick={async () => {
                                       await drawPatch({ id: dr.id, remove_gc_ids: [e.id] })
@@ -11594,7 +11602,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                   <span style={{ fontSize: '13px', color: '#374151', flex: 1 }}>{e.description}</span>
                                   {!hasLine(e) && noLineTag()}
                                   <span style={{ fontSize: '11px', color: '#6b7280', flexShrink: 0 }}>{e.entry_date}</span>
-                                  <span style={{ fontSize: '12px', color: '#e8590c', fontWeight: '700', flexShrink: 0 }}>${Number(e.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                                  <span style={{ fontSize: '12px', color: 'var(--nv-text-primary)', fontWeight: '700', flexShrink: 0 }}>${Number(e.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                 </label>
                               ))}
                             </div>
@@ -11730,7 +11738,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         return (
                           <div style={{ fontSize: '11px', marginTop: '5px', color: '#6b7280' }}>
                             <span style={{ color: '#a16207' }}>{createBillingForm._retainage_pct}% retainage held: ${retHeld.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                            <span style={{ color: '#16a34a', marginLeft: '10px' }}>Net payment: ${net.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                            <span style={{ color: 'var(--nv-text-primary)', marginLeft: '10px' }}>Net payment: ${net.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                           </div>
                         )
                       })()}
@@ -11793,7 +11801,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     </label>
                   </div>
                   <div style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <input type="checkbox" id="nvReimbursement" checked={createBillingForm.nv_reimbursement} onChange={e => setCreateBillingForm(f => ({ ...f, nv_reimbursement: e.target.checked }))} style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: '#7c3aed' }} />
+                    <input type="checkbox" id="nvReimbursement" checked={createBillingForm.nv_reimbursement} onChange={e => setCreateBillingForm(f => ({ ...f, nv_reimbursement: e.target.checked }))} style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: 'var(--nv-orange)' }} />
                     <label htmlFor="nvReimbursement" style={{ fontSize: '13px', color: '#374151', cursor: 'pointer' }}>
                       NV Reimbursement (direct cost paid on NV credit card)
                     </label>
@@ -11843,17 +11851,17 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           <span style={{ fontSize: '14px', fontWeight: '600', color: '#111827' }}>{b.company_name}</span>
                           {b.contact_name && <span style={{ fontSize: '12px', color: '#6b7280' }}>{b.contact_name}</span>}
                           <span style={s.coBadge(b.status)}>{sentenceLabel(b.status)}</span>
-                          {b.ready_to_pay && <span style={{ fontSize: '11px', color: '#16a34a', background: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>Ready to pay</span>}
+                          {b.ready_to_pay && <span style={chipStyle('neutral')}>Ready to pay</span>}
                           {renderCoiBadge(billingCoiCompany(b))}
-                          {b.nv_cuts_check && <span style={{ fontSize: '11px', color: '#e8590c', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>NV cuts check</span>}
-                          {b.nv_reimbursement && <span style={{ fontSize: '11px', color: '#7c3aed', background: '#f5f3ff', border: '1px solid #ddd6fe', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>NV reimbursement</span>}
+                          {b.nv_cuts_check && <span style={chipStyle('neutral')}>NV cuts check</span>}
+                          {b.nv_reimbursement && <span style={chipStyle('neutral')}>NV reimbursement</span>}
                           {billingDups[b.id]?.length > 0 && (
-                            <span title={duplicateTooltip(billingDups[b.id], billingSubmissions)} style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#fff7ed', color: '#d97706', border: '1px solid #4a3800', cursor: 'help' }}>
+                            <span title={duplicateTooltip(billingDups[b.id], billingSubmissions)} style={{ ...chipStyle('warning'), cursor: 'help' }}>
                               Possible duplicate
                             </span>
                           )}
                           {b.status === 'approved' && b.lien_waiver_signed_at
-                            ? <span style={{ fontSize: '11px', color: '#16a34a', background: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>Waiver signed</span>
+                            ? <span style={chipStyle('neutral')}>Waiver signed</span>
                             : b.status === 'approved' && b.lien_waiver_sent_at
                               ? <span style={{ fontSize: '11px', color: '#a16207', background: '#2a2000', border: '1px solid #4a4a00', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>Waiver pending</span>
                               : null
@@ -11862,7 +11870,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         <div style={{ fontSize: '12px', color: '#6b7280' }}>
                           {new Date(b.submitted_at).toLocaleDateString()}
                           {b.draw_request_id
-                            ? <span style={{ background: '#fff7ed', color: '#e8590c', padding: '1px 6px', borderRadius: '4px', fontSize: '11px', marginLeft: '6px', fontWeight: '700' }}>{drawRequests.find(d => d.id === b.draw_request_id)?.title || 'Draw'}</span>
+                            ? <span style={{ ...chipStyle('neutral'), fontSize: '11px', padding: '1px 6px', marginLeft: '6px' }}>{drawRequests.find(d => d.id === b.draw_request_id)?.title || 'Draw'}</span>
                             : b.billing_period && <span style={{ background: '#1a2a1a', color: '#16a34a', padding: '1px 6px', borderRadius: '4px', fontSize: '11px', marginLeft: '6px' }}>{new Date(b.billing_period + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>
                           }
                           {cumPctText ? ` · ${cumPctText}` : b.pct_complete != null ? ` · ${b.pct_complete}% complete` : ''}
@@ -11915,7 +11923,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           {b.retainage_held > 0 && (
                             <div style={{ fontSize: '11px', marginTop: '2px' }}>
                               <span style={{ color: '#a16207' }}>Ret: ${Number(b.retainage_held).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                              <span style={{ color: '#16a34a', marginLeft: '8px' }}>Net: ${(Number(b.amount_billed) - Number(b.retainage_held)).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                              <span style={{ color: 'var(--nv-text-primary)', marginLeft: '8px' }}>Net: ${(Number(b.amount_billed) - Number(b.retainage_held)).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                             </div>
                           )}
                         </div>
@@ -11924,7 +11932,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                             <button
                               disabled={approvingBillingId === b.id}
                               onClick={() => approveBilling(b.id)}
-                              style={{ fontSize: '11px', padding: '4px 10px', background: '#dcfce7', border: '1px solid #bbf7d0', color: '#16a34a', borderRadius: '6px', cursor: 'pointer', fontWeight: '700', opacity: approvingBillingId === b.id ? 0.5 : 1 }}
+                              style={{ fontSize: '11px', padding: '4px 10px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', color: '#374151', borderRadius: '6px', cursor: 'pointer', fontWeight: '500', opacity: approvingBillingId === b.id ? 0.5 : 1 }}
                             >
                               {approvingBillingId === b.id ? 'Approving…' : 'Approve'}
                             </button>
@@ -12090,7 +12098,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           </div>
                         )}
                         <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <input type="checkbox" id={`nvReimb-${b.id}`} disabled={!!editBillingForm.draw_request_id} checked={editBillingForm.nv_reimbursement} onChange={e => setEditBillingForm(f => ({ ...f, nv_reimbursement: e.target.checked }))} style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: '#7c3aed' }} />
+                          <input type="checkbox" id={`nvReimb-${b.id}`} disabled={!!editBillingForm.draw_request_id} checked={editBillingForm.nv_reimbursement} onChange={e => setEditBillingForm(f => ({ ...f, nv_reimbursement: e.target.checked }))} style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: 'var(--nv-orange)' }} />
                           <label htmlFor={`nvReimb-${b.id}`} style={{ fontSize: '13px', color: '#374151', cursor: 'pointer' }}>NV Reimbursement (direct cost / credit card)</label>
                         </div>
                         <div style={{ display: 'flex', gap: '8px' }}>
@@ -12566,10 +12574,10 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
               const pendingCount = directCosts.filter(c => c.status === 'pending').length
               return (
                 <div style={s.statRow} className="rx-stats">
-                  <div style={s.statCard}><div style={s.statLabel}>Net approved</div><div style={s.statValue('#16a34a')}>${netApproved.toLocaleString()}</div></div>
+                  <div style={s.statCard}><div style={s.statLabel}>Net approved</div><div style={s.statValue()}>${netApproved.toLocaleString()}</div></div>
                   {approvedCredits > 0 && <div style={s.statCard}><div style={s.statLabel}>Credits applied</div><div style={s.statValue('#dc2626')}>−${approvedCredits.toLocaleString()}</div></div>}
-                  <div style={s.statCard}><div style={s.statLabel}>Pending approval</div><div style={s.statValue(pendingCount > 0 ? '#e8590c' : undefined)}>${pendingTotal.toLocaleString()}</div></div>
-                  <div style={s.statCard}><div style={s.statLabel}>Pending count</div><div style={s.statValue(pendingCount > 0 ? '#e8590c' : undefined)}>{pendingCount}</div></div>
+                  <div style={s.statCard}><div style={s.statLabel}>Pending approval</div><div style={s.statValue(pendingCount > 0 ? '#d97706' : undefined)}>${pendingTotal.toLocaleString()}</div></div>
+                  <div style={s.statCard}><div style={s.statLabel}>Pending count</div><div style={s.statValue(pendingCount > 0 ? '#d97706' : undefined)}>{pendingCount}</div></div>
                 </div>
               )
             })()}
@@ -12661,7 +12669,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         <button
                           key={f.key}
                           onClick={() => setDcStatusFilter(f.key)}
-                          style={{ padding: '3px 11px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${dcStatusFilter === f.key ? (f.key === 'pending' ? '#e8590c' : f.key === 'rejected' ? '#dc2626' : '#16a34a') : '#d1d5db'}`, background: dcStatusFilter === f.key ? (f.key === 'pending' ? '#fff7ed' : f.key === 'rejected' ? '#fef2f2' : '#dcfce7') : 'transparent', color: dcStatusFilter === f.key ? (f.key === 'pending' ? '#e8590c' : f.key === 'rejected' ? '#dc2626' : '#16a34a') : '#555' }}
+                          style={filterChipStyle(dcStatusFilter === f.key)}
                         >{f.label} ({f.count})</button>
                       ))}
                     </div>
@@ -12675,7 +12683,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         <button
                           key={f.key}
                           onClick={() => setDcTypeFilter(f.key)}
-                          style={{ padding: '3px 11px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${dcTypeFilter === f.key ? (f.key === 'credits' ? '#dc2626' : '#4b5563') : '#d1d5db'}`, background: dcTypeFilter === f.key ? (f.key === 'credits' ? '#fef2f2' : '#f3f4f6') : 'transparent', color: dcTypeFilter === f.key ? (f.key === 'credits' ? '#dc2626' : '#374151') : '#6b7280' }}
+                          style={filterChipStyle(dcTypeFilter === f.key)}
                         >{f.label} ({f.count})</button>
                       ))}
                     </div>
@@ -12894,21 +12902,21 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                 const isDup = activeDupIds.has(c.id)
                 const canReview = userRole === 'principal' || userRole === 'pm' || userRole === 'apm' || userRole === 'admin'
                 return (
-                  <div key={c.id} style={{ ...s.billingEntryRow, border: `1px solid ${c.drawn_application_id ? '#e9d5ff' : c.is_credit ? '#fecdd3' : c.status === 'approved' ? '#bbf7d0' : c.status === 'rejected' ? '#fecaca' : '#e5e7eb'}` }}>
+                  <div key={c.id} style={{ ...s.billingEntryRow, border: `1px solid ${c.drawn_application_id ? '#e5e7eb' : c.is_credit ? '#e5e7eb' : c.status === 'approved' ? '#e5e7eb' : c.status === 'rejected' ? '#fecaca' : '#e5e7eb'}` }}>
                     <div style={s.billingEntryHeader}>
                       <div style={{ flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '3px', flexWrap: 'wrap' }}>
                           <span style={{ fontSize: '14px', fontWeight: '600', color: '#111827' }}>{c.description}</span>
                           <span style={s.coBadge('pending')}>{sentenceLabel(c.category)}</span>
                           <span style={s.coBadge(c.status)}>{sentenceLabel(c.status)}</span>
-                          {c.is_credit && <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}>Return / Credit</span>}
+                          {c.is_credit && <span style={chipStyle('neutral')}>Return / Credit</span>}
                           {c.purchase_order_id && (
-                            <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
+                            <span style={chipStyle('neutral')}>
                               PO {purchaseOrders.find(po => po.id === c.purchase_order_id)?.po_number || '(linked)'}
                             </span>
                           )}
                           {drawnApp && (
-                            <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#faf5ff', color: '#7c3aed', border: '1px solid #e9d5ff' }}>
+                            <span style={chipStyle('neutral')}>
                               Drawn — App #{drawnApp.app_number}
                             </span>
                           )}
@@ -12917,7 +12925,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                             const tipText = matches.map(m => `${new Date(m.cost_date + 'T12:00:00').toLocaleDateString()} — ${m.description} — $${Number(m.amount).toLocaleString()}`).join('\n')
                             return (
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                <span title={tipText} style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#fff7ed', color: '#d97706', border: '1px solid #4a3800', cursor: 'help' }}>
+                                <span title={tipText} style={{ ...chipStyle('warning'), cursor: 'help' }}>
                                   Possible duplicate
                                 </span>
                                 <button
@@ -12927,7 +12935,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                     try { localStorage.setItem(`dc_nodups_${id}`, JSON.stringify([...next])) } catch {}
                                     return next
                                   })}
-                                  style={{ background: 'none', border: '1px solid #4a3800', borderRadius: '99px', color: '#d97706', fontSize: '10px', fontWeight: '700', padding: '2px 7px', cursor: 'pointer', lineHeight: 1 }}>
+                                  style={{ background: 'transparent', border: '1px solid var(--nv-border-strong)', borderRadius: CHIP_RADIUS, color: '#374151', fontSize: '11px', fontWeight: '500', padding: '2px 7px', cursor: 'pointer', lineHeight: 1 }}>
                                   Not a duplicate
                                 </button>
                               </span>
@@ -12953,7 +12961,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         )}
                         {canReview && !isRejecting && (
                           <button
-                            style={{ ...s.btnSmall, ...(isReviewing ? { background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' } : {}), ...(dcBilledLockReason(c) && !isReviewing ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }}
+                            style={{ ...s.btnSmall, ...(isReviewing ? { background: 'var(--nv-surface-inset)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-text-secondary)' } : {}), ...(dcBilledLockReason(c) && !isReviewing ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }}
                             disabled={!!dcBilledLockReason(c) && !isReviewing}
                             title={dcBilledLockReason(c) || undefined}
                             onClick={() => isReviewing ? setReviewingCostId(null) : openReviewPanel(c)}>
@@ -12996,7 +13004,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         {c.draw_request_id && (() => {
                           const dr = drawRequests.find(d => d.id === c.draw_request_id)
                           return (
-                            <span title="On a draw request — take it off the draw before moving it" style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
+                            <span title="On a draw request — take it off the draw before moving it" style={chipStyle('neutral')}>
                               Draw #{dr?.draw_number ?? '?'}
                             </span>
                           )
@@ -13009,7 +13017,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           >⇄ Move</button>
                         ) : (
                           <button
-                            style={{ ...s.btnSmall, fontSize: '11px', padding: '3px 10px', ...(movingCostId === c.id ? { background: '#faf5ff', color: '#7c3aed', border: '1px solid #4a1a6a' } : {}) }}
+                            style={{ ...s.btnSmall, fontSize: '11px', padding: '3px 10px', ...(movingCostId === c.id ? { background: 'var(--nv-surface-inset)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-text-secondary)' } : {}) }}
                             onClick={() => openMovePanel(c.id)}
                           >{movingCostId === c.id ? 'Cancel' : '⇄ Move'}</button>
                         )}
@@ -13160,8 +13168,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     )}
 
                     {movingCostId === c.id && (
-                      <div style={{ ...s.billingEntryExpanded, display: 'flex', alignItems: 'center', gap: '10px', background: '#faf5ff', borderTop: '1px solid #e9d5ff' }}>
-                        <label style={{ ...s.label, margin: 0, whiteSpace: 'nowrap', color: '#7c3aed' }}>Move to job</label>
+                      <div style={{ ...s.billingEntryExpanded, display: 'flex', alignItems: 'center', gap: '10px', background: 'var(--nv-surface-alt)', borderTop: '1px solid var(--nv-border)' }}>
+                        <label style={{ ...s.label, margin: 0, whiteSpace: 'nowrap', color: '#374151' }}>Move to job</label>
                         <select
                           style={{ ...s.input, flex: 1, opacity: loadingActiveJobs ? 0.6 : 1 }}
                           disabled={loadingActiveJobs || confirmingMoveCostId === c.id}
@@ -13174,7 +13182,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           ))}
                         </select>
                         <button
-                          style={{ padding: '8px 16px', background: '#e9d5ff', color: '#7c3aed', border: '1px solid #4a1a6a', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: !moveTargetJobId || confirmingMoveCostId === c.id ? 'not-allowed' : 'pointer', opacity: !moveTargetJobId || confirmingMoveCostId === c.id ? 0.5 : 1, whiteSpace: 'nowrap' }}
+                          style={{ padding: '8px 16px', background: 'var(--nv-surface)', color: '#374151', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '12px', fontWeight: '500', cursor: !moveTargetJobId || confirmingMoveCostId === c.id ? 'not-allowed' : 'pointer', opacity: !moveTargetJobId || confirmingMoveCostId === c.id ? 0.5 : 1, whiteSpace: 'nowrap' }}
                           disabled={!moveTargetJobId || confirmingMoveCostId === c.id}
                           onClick={moveCostToJob}
                         >{confirmingMoveCostId === c.id ? 'Moving...' : 'Move cost'}</button>
@@ -13263,8 +13271,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     <span style={{ color: '#111827', fontFamily: 'monospace', textAlign: 'right', fontWeight: '700' }}>${contractSumToDate.toLocaleString()}</span>
                     <span style={{ color: '#6b7280' }}>Budget / SOV total</span>
                     <span style={{ color: '#dc2626', fontFamily: 'monospace', textAlign: 'right' }}>${sovTotal.toLocaleString()}</span>
-                    <span style={{ color: '#e8590c', fontWeight: '700' }}>Difference</span>
-                    <span style={{ color: '#e8590c', fontFamily: 'monospace', textAlign: 'right', fontWeight: '700' }}>{diff > 0 ? '+' : '-'}${Math.abs(diff).toLocaleString()}</span>
+                    <span style={{ color: 'var(--nv-yellow)', fontWeight: '700' }}>Difference</span>
+                    <span style={{ color: 'var(--nv-yellow)', fontFamily: 'monospace', textAlign: 'right', fontWeight: '700' }}>{diff > 0 ? '+' : '-'}${Math.abs(diff).toLocaleString()}</span>
                   </div>
                   <p style={{ margin: '0 0 10px', fontSize: '12px', color: '#6b7280', lineHeight: '1.5' }}>
                     {isSub
@@ -13546,7 +13554,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                             <span style={{ fontSize: '11px', color: '#6b7280' }}>Not linked to a sub draw request — sub bills come from the billing month. Use Relink draw to link it.</span>
                           )}
                           {activeAia.payment_received && (
-                            <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: '#dcfce7', color: '#16a34a', border: '1px solid #bbf7d0' }}>
+                            <span style={chipStyle('neutral')}>
                               {activeAia.amount_received ? `$${Number(activeAia.amount_received).toLocaleString()} received` : 'Payment received'}
                             </span>
                           )}
@@ -13554,7 +13562,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                             <span style={{ fontSize: '11px', color: '#6b7280' }}>{new Date(activeAia.payment_received_at).toLocaleDateString()}</span>
                           )}
                           {aiaLocked && (
-                            <span title={`Locked because ${aiaLockReason(aiaStored)}`} style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: aiaEditLocked ? '#f3f4f6' : '#fef3c7', color: aiaEditLocked ? '#374151' : '#92400e', border: '1px solid #d1d5db' }}>
+                            <span title={`Locked because ${aiaLockReason(aiaStored)}`} style={chipStyle(aiaEditLocked ? 'neutral' : 'warning')}>
                               {aiaEditLocked ? 'Locked' : 'Owner override'}
                             </span>
                           )}
@@ -13757,7 +13765,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                               ))}
                                             </select>
                                             <button
-                                              style={{ padding: '7px 14px', background: '#fff7ed', color: '#fbbf24', border: '1px solid #92400e', borderRadius: '6px', fontSize: '11px', fontWeight: '700', cursor: manualMapPOBudgetItemId ? 'pointer' : 'default', opacity: manualMapPOBudgetItemId ? 1 : 0.4, whiteSpace: 'nowrap' }}
+                                              style={{ padding: '7px 14px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', color: '#374151', borderRadius: '6px', fontSize: '11px', fontWeight: '500', cursor: manualMapPOBudgetItemId ? 'pointer' : 'default', opacity: manualMapPOBudgetItemId ? 1 : 0.4, whiteSpace: 'nowrap' }}
                                               disabled={!manualMapPOBudgetItemId}
                                               onClick={() => applyPOToAia(po, manualMapPOBudgetItemId)}
                                             >
@@ -13811,7 +13819,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                         </span>
                                       )}
                                       {drawnToThisApp && (
-                                        <span style={{ fontSize: '11px', color: '#7c3aed', marginLeft: '8px', fontWeight: '700' }}>
+                                        <span style={{ fontSize: '11px', color: 'var(--nv-text-secondary)', marginLeft: '8px', fontWeight: '500' }}>
                                           Drawn — App #{drawnApp?.app_number || '?'}
                                         </span>
                                       )}
@@ -13819,12 +13827,12 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                       <span style={{ fontFamily: 'monospace', fontSize: '13px', color: drawnElsewhere ? '#666' : c.is_credit ? '#dc2626' : '#111827' }}>{c.is_credit ? '−' : ''}${Math.abs(Number(c.amount)).toLocaleString()}{c.is_credit ? ' credit' : ''}</span>
                                       {drawnElsewhere ? (
-                                        <span style={{ padding: '4px 10px', background: '#fff7ed', color: '#d97706', border: '1px solid #4a3000', borderRadius: '5px', fontSize: '11px', fontWeight: '700' }}>
+                                        <span style={chipStyle('neutral')}>
                                           In App #{drawnApp?.app_number || '?'}
                                         </span>
                                       ) : drawnToThisApp ? (
                                         <button
-                                          style={{ padding: '4px 10px', background: '#faf5ff', color: '#7c3aed', border: '1px solid #e9d5ff', borderRadius: '5px', fontSize: '11px', fontWeight: '700', cursor: drawingCostIds.has(c.id) ? 'wait' : 'pointer', opacity: drawingCostIds.has(c.id) ? 0.5 : 1 }}
+                                          style={{ padding: '4px 10px', background: 'var(--nv-surface)', color: '#374151', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '11px', fontWeight: '500', cursor: drawingCostIds.has(c.id) ? 'wait' : 'pointer', opacity: drawingCostIds.has(c.id) ? 0.5 : 1 }}
                                           disabled={drawingCostIds.has(c.id)}
                                           title={c.drawn_aia_delta != null ? `Takes exactly ${Number(c.drawn_aia_delta) >= 0 ? '+' : '−'}$${Math.abs(Number(c.drawn_aia_delta)).toLocaleString('en-US', { minimumFractionDigits: 2 })} back off the G703 line` : 'Drawn before exact tracking: Undo will offer “untag only”'}
                                           onClick={() => undrawDirectCost(c.id)}>
@@ -13832,7 +13840,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                         </button>
                                       ) : (
                                         <button
-                                          style={{ padding: '4px 10px', background: '#faf5ff', color: '#7c3aed', border: '1px solid #2a1a5a', borderRadius: '5px', fontSize: '11px', fontWeight: '700', cursor: drawingCostIds.has(c.id) ? 'wait' : 'pointer', opacity: drawingCostIds.has(c.id) ? 0.5 : 1 }}
+                                          style={{ padding: '4px 10px', background: 'var(--nv-surface)', color: '#374151', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '11px', fontWeight: '500', cursor: drawingCostIds.has(c.id) ? 'wait' : 'pointer', opacity: drawingCostIds.has(c.id) ? 0.5 : 1 }}
                                           disabled={drawingCostIds.has(c.id)}
                                           onClick={() => drawDirectCost(c.id, activeAia.id)}>
                                           {drawingCostIds.has(c.id) ? 'Working…' : 'Draw'}
@@ -13844,8 +13852,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                               }
                               return <>
                                 {thisPeriod.length > 0 && (
-                                  <div style={{ background: '#100a1a', border: '1px solid #e9d5ff', borderRadius: '8px', padding: '1rem', marginBottom: '1.25rem' }}>
-                                    <p style={{ fontSize: '12px', fontWeight: '700', color: '#7c3aed', margin: '0 0 8px' }}>
+                                  <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1rem', marginBottom: '1.25rem' }}>
+                                    <p style={{ fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-primary)', margin: '0 0 8px' }}>
                                       {linkedDrawId ? 'Direct costs — this draw' : 'Direct costs — this period'} — ${thisPeriod.reduce((a, c) => a + Number(c.amount || 0), 0).toLocaleString()} ({thisPeriod.length} item{thisPeriod.length !== 1 ? 's' : ''})
                                     </p>
                                     {thisPeriod.map((c, i) => renderCostRow(c, i, thisPeriod))}
@@ -14034,7 +14042,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                                       <button
                                                         title="One-time: set to weighted average % of all other lines"
                                                         onClick={() => autoCalcProRataLine(i)}
-                                                        style={{ padding: '5px 7px', background: '#faf5ff', color: '#2563eb', border: '1px solid #bfdbfe', borderRadius: '5px', fontSize: '11px', fontWeight: '700', cursor: 'pointer', flexShrink: 0 }}
+                                                        style={{ padding: '5px 7px', background: 'var(--nv-surface)', color: '#374151', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '11px', fontWeight: '500', cursor: 'pointer', flexShrink: 0 }}
                                                       >≈%</button>
                                                     )}
                                                     {!line.nv_sub_mode && (
@@ -14149,7 +14157,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                             )}
                                             <span style={{ color: '#4b5563', fontWeight: '700' }}>Contract sum to date</span><span style={{ color: '#111827', fontFamily: 'monospace', textAlign: 'right', fontWeight: '700' }}>${contractSumToDate.toLocaleString()}</span>
                                             <span style={{ color: '#6b7280' }}>SOV total (G703)</span><span style={{ color: '#dc2626', fontFamily: 'monospace', textAlign: 'right' }}>${totalSov.toLocaleString()}</span>
-                                            <span style={{ color: '#e8590c', fontWeight: '700' }}>Difference to fix</span><span style={{ color: '#e8590c', fontFamily: 'monospace', textAlign: 'right', fontWeight: '700' }}>{diff > 0 ? '+' : '-'}${Math.abs(diff).toLocaleString()}</span>
+                                            <span style={{ color: 'var(--nv-yellow)', fontWeight: '700' }}>Difference to fix</span><span style={{ color: 'var(--nv-yellow)', fontFamily: 'monospace', textAlign: 'right', fontWeight: '700' }}>{diff > 0 ? '+' : '-'}${Math.abs(diff).toLocaleString()}</span>
                                           </div>
                                           <p style={{ margin: 0, fontSize: '12px', color: '#6b7280' }}>
                                             {isSubAia
@@ -14179,7 +14187,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                           </span>
                                           <span style={{ color: '#6b7280' }}>Retainage ({activeAia.retainage_pct}%)</span><span style={{ color: '#6b7280', textAlign: 'right', fontFamily: 'monospace' }}>(${totalRetainage.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})</span>
                                           <span style={{ color: '#6b7280' }}>Less previous certificates</span><span style={{ color: '#6b7280', textAlign: 'right', fontFamily: 'monospace' }}>(${prevCerts.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})</span>
-                                          <span style={{ color: '#111827', fontWeight: '700' }}>Current payment due</span><span style={{ color: '#e8590c', textAlign: 'right', fontFamily: 'monospace', fontWeight: '800', fontSize: '15px' }}>${currentDue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                          <span style={{ color: '#111827', fontWeight: '700' }}>Current payment due</span><span style={{ color: 'var(--nv-text-primary)', textAlign: 'right', fontFamily: 'monospace', fontWeight: '800', fontSize: '15px' }}>${currentDue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                                         </div>
                                       </div>
                                     </>
@@ -14299,7 +14307,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                 Upload Microsoft Project files (.mpp, .xml), PDFs, or Excel schedules. XML exports from MS Project will be parsed to show task progress.
               </p>
               {!showScheduleUpload ? (
-                <button style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 20px', background: '#fff7ed', color: '#e8590c', border: '1px solid #fed7aa', borderRadius: '8px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
+                <button style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '9px 18px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', color: '#374151', borderRadius: '6px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' }}
                   onClick={() => setShowScheduleUpload(true)}>
                   + Upload schedule file
                 </button>
@@ -14337,7 +14345,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <span style={{ fontSize: '14px', color: '#111827' }}>{f.file_name}</span>
                         {f.revision && <span style={{ padding: '2px 8px', background: '#1a2a1a', color: '#16a34a', borderRadius: '4px', fontSize: '11px', fontWeight: '700' }}>{f.revision}</span>}
-                        {f.file_type && <span style={{ padding: '2px 8px', background: '#faf5ff', color: '#2563eb', borderRadius: '4px', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase' }}>{f.file_type}</span>}
+                        {f.file_type && <span style={{ ...chipStyle('neutral'), fontSize: '11px', textTransform: 'uppercase' }}>{f.file_type}</span>}
                         <span style={{ fontSize: '12px', color: '#6b7280' }}>{new Date(f.uploaded_at).toLocaleDateString()}</span>
                       </div>
                       {f.notes && <div style={{ fontSize: '12px', color: '#4b5563', marginTop: '3px' }}>{f.notes}</div>}
@@ -14522,7 +14530,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     <div>
                       <span style={{ fontSize: '14px', color: '#111827' }}>{d.file_name}</span>
                       <div style={{ display: 'flex', gap: '8px', marginTop: '4px', alignItems: 'center' }}>
-                        <span style={{ padding: '2px 8px', background: '#fff7ed', color: '#e8590c', border: '1px solid #3a2200', borderRadius: '4px', fontSize: '12px', fontWeight: '700' }}>
+                        <span style={chipStyle('neutral')}>
                           {docCategoryLabel(d.category)}
                         </span>
                         <span style={{ fontSize: '12px', color: '#6b7280' }}>{new Date(d.uploaded_at).toLocaleDateString()}</span>
@@ -14640,7 +14648,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         {c.company && <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>{c.company}</p>}
                       </div>
                       {c.role && (
-                        <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe', whiteSpace: 'nowrap' }}>
+                        <span style={{ ...chipStyle('neutral'), whiteSpace: 'nowrap' }}>
                           {sentenceLabel(c.role)}
                         </span>
                       )}
@@ -14728,7 +14736,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     const ms = new Date(laborForm.end_date) - new Date(laborForm.start_date)
                     const weeks = Math.max(0, Math.round(ms / (7 * 24 * 60 * 60 * 1000) * 10) / 10)
                     const total = wk * weeks
-                    return <p style={{ fontSize: '12px', color: '#6b7280', marginBottom: '12px' }}>{weeks} week{weeks !== 1 ? 's' : ''} × <strong style={{ color: '#111827' }}>{fmtD(wk)}/wk</strong> = <strong style={{ color: '#e8590c' }}>{fmtD(total)}</strong> total allocation</p>
+                    return <p style={{ fontSize: '12px', color: '#6b7280', marginBottom: '12px' }}>{weeks} week{weeks !== 1 ? 's' : ''} × <strong style={{ color: '#111827' }}>{fmtD(wk)}/wk</strong> = <strong style={{ color: 'var(--nv-text-primary)' }}>{fmtD(total)}</strong> total allocation</p>
                   })()}
                   <button style={{ ...s.btnSmallOrange, opacity: savingLabor ? 0.6 : 1 }} onClick={saveAllocation} disabled={savingLabor}>{savingLabor ? 'Saving…' : 'Save Allocation'}</button>
                 </div>
@@ -14741,11 +14749,11 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     <div style={{ display: 'flex', gap: '1.5rem' }}>
                       <div style={{ textAlign: 'right' }}>
                         <div style={{ fontSize: '12px', color: '#6b7280' }}>Drawn to date</div>
-                        <div style={{ fontSize: '20px', fontWeight: '800', color: '#16a34a' }}>{fmtD(totalDrawn)}</div>
+                        <div style={{ fontSize: '20px', fontWeight: '800', color: 'var(--nv-text-primary)' }}>{fmtD(totalDrawn)}</div>
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <div style={{ fontSize: '12px', color: '#6b7280' }}>Total allocated</div>
-                        <div style={{ fontSize: '20px', fontWeight: '800', color: '#e8590c' }}>{fmtD(totalLaborCost)}</div>
+                        <div style={{ fontSize: '20px', fontWeight: '800', color: 'var(--nv-text-primary)' }}>{fmtD(totalLaborCost)}</div>
                       </div>
                     </div>
                   </div>
@@ -14778,7 +14786,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                             <tr key={al.id} style={{ borderBottom: '1px solid #f0f0f0' }}>
                               <td style={{ padding: '10px 12px', color: '#111827', fontWeight: '600' }}>{e.name}{e.title ? <span style={{ fontWeight: '400', color: '#4b5563', marginLeft: '6px' }}>{e.title}</span> : null}</td>
                               <td style={{ padding: '10px 12px' }}>
-                                <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: e.type === 'w2' ? '#eff6ff' : '#fefce8', color: e.type === 'w2' ? '#2563eb' : '#d97706', border: `1px solid ${e.type === 'w2' ? '#bfdbfe' : '#3a3a1a'}` }}>{e.type === 'w2' ? 'W-2' : '1099'}</span>
+                                <span style={chipStyle('neutral')}>{e.type === 'w2' ? 'W-2' : '1099'}</span>
                               </td>
                               <td style={{ padding: '10px 12px', color: '#6b7280', fontSize: '12px' }}>
                                 {new Date(al.start_date + 'T12:00:00').toLocaleDateString()} – {new Date(al.end_date + 'T12:00:00').toLocaleDateString()}
@@ -14786,10 +14794,10 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                               <td style={{ padding: '10px 12px', textAlign: 'right', color: '#111827' }}>{weeks}</td>
                               <td style={{ padding: '10px 12px', textAlign: 'right', color: '#6b7280' }}>{fmtD(wk)}</td>
                               <td style={{ padding: '10px 12px', textAlign: 'right' }}>
-                                <div style={{ color: '#16a34a', fontWeight: '700' }}>{fmtD(drawn)}</div>
+                                <div style={{ color: 'var(--nv-text-primary)', fontWeight: '700' }}>{fmtD(drawn)}</div>
                                 <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '2px' }}>{pctDrawn.toFixed(0)}% · {fmtD(remaining)} left</div>
                               </td>
-                              <td style={{ padding: '10px 12px', textAlign: 'right', color: '#e8590c', fontWeight: '700' }}>{fmtD(total)}</td>
+                              <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-primary)', fontWeight: '700' }}>{fmtD(total)}</td>
                               <td style={{ padding: '10px 12px', color: '#4b5563', fontSize: '12px' }}>{al.budget_line || '—'}</td>
                               <td style={{ padding: '10px 12px' }}>
                                 <button style={s.btnSmallRed} onClick={() => deleteAllocation(al.id)}>Remove</button>
@@ -14801,8 +14809,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                       <tfoot>
                         <tr style={{ borderTop: '2px solid #222' }}>
                           <td colSpan={5} style={{ padding: '10px 12px', color: '#6b7280', fontSize: '12px' }}>Total</td>
-                          <td style={{ padding: '10px 12px', textAlign: 'right', color: '#16a34a', fontWeight: '800' }}>{fmtD(totalDrawn)}</td>
-                          <td style={{ padding: '10px 12px', textAlign: 'right', color: '#e8590c', fontWeight: '800', fontSize: '15px' }}>{fmtD(totalLaborCost)}</td>
+                          <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-primary)', fontWeight: '800' }}>{fmtD(totalDrawn)}</td>
+                          <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-primary)', fontWeight: '800', fontSize: '15px' }}>{fmtD(totalLaborCost)}</td>
                           <td colSpan={2}></td>
                         </tr>
                       </tfoot>
@@ -14877,7 +14885,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '2px' }}>
                           <span style={{ fontSize: '12px', color: '#6b7280', fontFamily: 'monospace' }}>#{sub.number}</span>
                           <span style={{ fontSize: '14px', fontWeight: '600', color: '#111827' }}>{sub.title}</span>
-                          <span style={{ fontSize: '12px', fontWeight: '700', color: color, background: color + '22', border: `1px solid ${color}44`, borderRadius: '4px', padding: '1px 8px' }}>{sentenceLabel(sub.status)}</span>
+                          <span style={{ ...chipStyle(sub.status === 'rejected' ? 'alert' : sub.status === 'resubmit' ? 'warning' : 'neutral'), padding: '1px 8px' }}>{sentenceLabel(sub.status)}</span>
                         </div>
                         <div style={{ fontSize: '12px', color: '#6b7280' }}>
                           {sub.type.replace('_', ' ')} {sub.spec_section ? `· §${sub.spec_section}` : ''} {sub.submitted_by_company ? `· ${sub.submitted_by_company}` : ''} · {new Date(sub.submitted_at).toLocaleDateString()} {parseSubmittalFiles(sub.file_url).length > 0 ? `· ${parseSubmittalFiles(sub.file_url).length} doc${parseSubmittalFiles(sub.file_url).length > 1 ? 's' : ''}` : ''}
@@ -14950,7 +14958,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                           {['under_review', 'approved', 'rejected', 'resubmit'].map(st => (
                             <button key={st} onClick={() => reviewSubmittal(sub.id, st)}
-                              style={{ padding: '7px 14px', background: sub.status === st ? statusColor[st] + '33' : '#f0f0f0', border: `1px solid ${sub.status === st ? statusColor[st] : '#d1d5db'}`, borderRadius: '6px', color: sub.status === st ? statusColor[st] : '#888', fontSize: '12px', fontWeight: '700', cursor: 'pointer', textTransform: 'capitalize' }}>
+                              style={{ ...filterChipStyle(sub.status === st), padding: '7px 14px', borderRadius: '6px', textTransform: 'capitalize' }}>
                               {st.replace('_', ' ')}
                             </button>
                           ))}
@@ -15078,8 +15086,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
           return (
             <>
               <div style={{ ...s.statRow, gridTemplateColumns: 'repeat(6, 1fr)' }} className="rx-stats">
-                <div style={s.statCard}><div style={s.statLabel}>Cash in (received)</div><div style={s.statValue('#16a34a')}>{fmt(totalIn)}</div></div>
-                <div style={s.statCard}><div style={s.statLabel}>Sub billings out</div><div style={s.statValue('#e8590c')}>{fmt(totalSubPay)}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Cash in (received)</div><div style={s.statValue()}>{fmt(totalIn)}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Sub billings out</div><div style={s.statValue()}>{fmt(totalSubPay)}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Direct costs out</div><div style={s.statValue()}>{fmt(totalDC)}</div></div>
                 <div style={s.statCard}>
                   <div style={s.statLabel}>POs out (est.)</div>
@@ -15089,9 +15097,9 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                 </div>
                 <div style={s.statCard}>
                   <div style={s.statLabel}>Net cash flow</div>
-                  <div style={s.statValue(netCashFlow >= 0 ? '#16a34a' : '#dc2626')}>{fmtSigned(netCashFlow)}</div>
+                  <div style={s.statValue(netCashFlow >= 0 ? undefined : '#dc2626')}>{fmtSigned(netCashFlow)}</div>
                 </div>
-                <div style={s.statCard}><div style={s.statLabel}>Retainage held</div><div style={s.statValue('#d97706')}>{fmt(retainageHeld - retainageReleased)}</div><div style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px' }}>{fmt(retainageReleased)} released</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Retainage held</div><div style={s.statValue()}>{fmt(retainageHeld - retainageReleased)}</div><div style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px' }}>{fmt(retainageReleased)} released</div></div>
               </div>
 
               {receivedNoAmount.length > 0 && (
@@ -15144,8 +15152,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         })()}
                         <tr style={{ borderTop: '2px solid #222' }}>
                           <td style={{ padding: '10px 12px', color: '#6b7280', fontWeight: '700' }}>Total</td>
-                          <td style={{ padding: '10px 12px', textAlign: 'right', color: '#16a34a', fontWeight: '700' }}>{fmt(totalIn)}</td>
-                          <td style={{ padding: '10px 12px', textAlign: 'right', color: '#e8590c', fontWeight: '700' }}>{fmt(totalSubPay)}</td>
+                          <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-primary)', fontWeight: '700' }}>{fmt(totalIn)}</td>
+                          <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-primary)', fontWeight: '700' }}>{fmt(totalSubPay)}</td>
                           <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700' }}>{fmt(totalDC)}</td>
                           <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700' }}>{fmt(totalPOs)}</td>
                           <td style={{ padding: '10px 12px', textAlign: 'right', color: '#dc2626', fontWeight: '700' }}>{fmt(totalOut)}</td>
@@ -15177,12 +15185,9 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         {a.payment_received && a.amount_received && (
-                          <span style={{ fontSize: '15px', fontWeight: '700', color: '#16a34a' }}>{fmt(a.amount_received)}</span>
+                          <span style={{ fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{fmt(a.amount_received)}</span>
                         )}
-                        <span style={{ fontSize: '12px', fontWeight: '700', padding: '3px 10px', borderRadius: '99px',
-                          color: a.payment_received ? '#16a34a' : '#e8590c',
-                          background: a.payment_received ? '#dcfce7' : '#fff7ed',
-                          border: `1px solid ${a.payment_received ? '#bbf7d0' : '#fed7aa'}` }}>
+                        <span style={chipStyle('neutral')}>
                           {a.payment_received ? 'Received' : 'Pending'}
                         </span>
                         {a.payment_received_at && <span style={{ fontSize: '11px', color: '#6b7280' }}>{new Date(a.payment_received_at).toLocaleDateString()}</span>}
@@ -15254,19 +15259,19 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           {act.location && <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '5px' }}>{act.location}</div>}
                           <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginBottom: '5px' }}>
                             <StatusChip status={act.status} onChange={status => patchActivity(act, { status })} />
-                            {span && <span style={{ fontSize: '10px', color: '#4b5563', background: '#f3f4f6', borderRadius: '99px', padding: '1px 6px' }}>{span}</span>}
+                            {span && <span style={{ ...MINI_TAG, padding: '1px 6px' }}>{span}</span>}
                             {rain && <RainTag />}
                             {cold && <ColdTag low={wx?.low} />}
                           </div>
                           <div style={{ display: 'flex', gap: '5px', alignItems: 'center', flexWrap: 'wrap' }}>
                             {act.responsible_type === 'sub'
-                              ? <span style={{ fontSize: '10px', background: '#eff6ff', color: '#1d4ed8', borderRadius: '4px', padding: '1px 5px', maxWidth: '80px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{responsibleLabel(act, contracts)}</span>
+                              ? <span style={{ ...MINI_TAG, padding: '1px 5px', maxWidth: '80px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{responsibleLabel(act, contracts)}</span>
                               : act.responsible_type === 'other'
-                                ? <span style={{ fontSize: '10px', background: '#fff7ed', color: '#c2410c', borderRadius: '4px', padding: '1px 5px', maxWidth: '80px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{responsibleLabel(act, contracts)}</span>
-                                : <span style={{ fontSize: '10px', background: '#f0fdf4', color: '#16a34a', borderRadius: '4px', padding: '1px 5px' }}>Own Crew</span>
+                                ? <span style={{ ...MINI_TAG, padding: '1px 5px', maxWidth: '80px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{responsibleLabel(act, contracts)}</span>
+                                : <span style={{ ...MINI_TAG, padding: '1px 5px' }}>Own Crew</span>
                             }
                             {act.manpower > 0 && <span style={{ fontSize: '10px', color: '#4b5563' }}>{act.manpower} crew</span>}
-                            {(act.additional_companies || []).length > 0 && <span style={{ fontSize: '10px', color: '#7c3aed' }} title={(act.additional_companies || []).map(c => c.name).join(', ')}>+{(act.additional_companies || []).length}</span>}
+                            {(act.additional_companies || []).length > 0 && <span style={{ fontSize: '11px', color: 'var(--nv-text-secondary)' }} title={(act.additional_companies || []).map(c => c.name).join(', ')}>+{(act.additional_companies || []).length}</span>}
                             <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: mColor[act.materials_status] || '#333', display: 'inline-block', flexShrink: 0 }} title={`Materials: ${act.materials_status || 'none'}`} />
                             {act.inspection_required && <span style={{ fontSize: '11px', color: act.inspection_scheduled ? '#16a34a' : '#d97706' }}>Inspection</span>}
                             {hasOpenConstraint(act) && <span style={{ fontSize: '11px', color: '#ef4444' }} title={act.constraints}>Constraint</span>}
@@ -15307,17 +15312,17 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     <button onClick={copyLookaheadFromLastWeek} disabled={copyingLookahead} style={lightBtn} title="Carry last week's unfinished activities into this week">{copyingLookahead ? 'Copying…' : '⧉ Copy from last week'}</button>
                     {lookahead && <button onClick={printLookaheadPM} style={lightBtn}>Download PDF</button>}
                     {stage === 'submitted' && (
-                      <button style={{ ...s.btn, background: '#16a34a', borderColor: '#166534' }} onClick={approveLookahead} disabled={submittingLookahead}>
+                      <button style={s.btn} onClick={approveLookahead} disabled={submittingLookahead}>
                         {submittingLookahead ? 'Saving…' : 'Mark reviewed / approved'}
                       </button>
                     )}
                     {(stage === 'submitted' || stage === 'approved' || stage === 'sent') && (
-                      <button style={{ ...s.btn, background: '#fff7ed', color: '#c2410c', border: '1px solid #fed7aa' }} onClick={returnLookahead} disabled={submittingLookahead} title="Return it to the superintendent as a draft, with a note they will see">
+                      <button style={s.btnGray} onClick={returnLookahead} disabled={submittingLookahead} title="Return it to the superintendent as a draft, with a note they will see">
                         ↩ Send back
                       </button>
                     )}
                     {(stage === 'approved' || stage === 'sent') && (
-                      <button style={{ ...s.btn, background: stage === 'sent' ? '#f0f0f0' : '#16a34a', color: stage === 'sent' ? '#4b5563' : '#fff', border: stage === 'sent' ? '1px solid #d1d5db' : '1px solid #166534' }} onClick={() => setShowSendToSubs(true)}>
+                      <button style={stage === 'sent' ? s.btnGray : s.btn} onClick={() => setShowSendToSubs(true)}>
                         {stage === 'sent' ? 'Send to subs again' : 'Send to subs'}
                       </button>
                     )}
@@ -15478,23 +15483,23 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
               <div style={{ ...s.statRow, gridTemplateColumns: 'repeat(4, 1fr)' }} className="rx-stats">
                 <div style={s.statCard}>
                   <div style={s.statLabel}>Open punch items</div>
-                  <div style={s.statValue(openItems.length ? '#e8590c' : '#16a34a')}>{openItems.length}</div>
+                  <div style={s.statValue(openItems.length ? '#d97706' : undefined)}>{openItems.length}</div>
                   {subComplete.length > 0 && <div style={{ fontSize: '12px', color: '#a16207', marginTop: '4px' }}>{subComplete.length} awaiting approval</div>}
                   {openItems.length === 0 && subComplete.length === 0 && <div style={{ fontSize: '12px', color: '#16a34a', marginTop: '4px' }}>All clear</div>}
                 </div>
                 <div style={s.statCard}>
                   <div style={s.statLabel}>Retainage balance</div>
-                  <div style={s.statValue(co.retainage === 'released' ? '#16a34a' : co.retainage === 'over_released' ? '#dc2626' : '#d97706')}>{fmt(retainageBalance)}</div>
+                  <div style={s.statValue(co.retainage === 'released' ? undefined : co.retainage === 'over_released' ? '#dc2626' : '#d97706')}>{fmt(retainageBalance)}</div>
                   <div style={{ fontSize: '12px', color: co.retainage === 'over_released' ? '#dc2626' : '#6b7280', marginTop: '4px' }}>{fmt(totalReleased)} released{co.retainage === 'over_released' ? ' — more than held; check releases' : ''}</div>
                 </div>
                 <div style={s.statCard}>
                   <div style={s.statLabel}>Active lien notices</div>
-                  <div style={s.statValue(activeNotices.length ? '#dc2626' : '#16a34a')}>{activeNotices.length}</div>
+                  <div style={s.statValue(activeNotices.length ? '#dc2626' : undefined)}>{activeNotices.length}</div>
                   {activeNotices.length === 0 && <div style={{ fontSize: '12px', color: '#16a34a', marginTop: '4px' }}>Clear</div>}
                 </div>
                 <div style={s.statCard}>
                   <div style={s.statLabel}>Punch approved</div>
-                  <div style={s.statValue('#16a34a')}>{approved.length} / {punchItems.length}</div>
+                  <div style={s.statValue()}>{approved.length} / {punchItems.length}</div>
                 </div>
               </div>
 
@@ -15580,7 +15585,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '3px', flexWrap: 'wrap' }}>
                         <span style={{ fontSize: '14px', fontWeight: '600', color: '#111827' }}>{item.title}</span>
-                        <span style={{ fontSize: '12px', fontWeight: '700', padding: '2px 8px', borderRadius: '4px', color, background: color + '22', border: `1px solid ${color}44` }}>{sentenceLabel(item.status)}</span>
+                        <span style={chipStyle(item.status === 'rejected' ? 'alert' : item.status === 'sub_complete' ? 'warning' : 'neutral')}>{sentenceLabel(item.status)}</span>
                         {item.assigned_company && <span style={{ fontSize: '12px', color: '#6b7280' }}>{item.assigned_company}</span>}
                         {item.due_date && <span style={{ fontSize: '11px', color: isBeforeTodayCentral(item.due_date) && item.status !== 'approved' ? '#dc2626' : '#555' }}>Due {new Date(item.due_date + 'T00:00:00').toLocaleDateString()}</span>}
                       </div>
@@ -15618,9 +15623,9 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
           return (
             <>
               <div style={{ ...s.statRow, gridTemplateColumns: 'repeat(3, 1fr)' }} className="rx-stats">
-                <div style={s.statCard}><div style={s.statLabel}>Total held</div><div style={s.statValue('#d97706')}>{fmt(totalRetainageHeld)}</div></div>
-                <div style={s.statCard}><div style={s.statLabel}>Released</div><div style={s.statValue('#16a34a')}>{fmt(totalReleased)}</div></div>
-                <div style={s.statCard}><div style={s.statLabel}>Balance remaining</div><div style={s.statValue(retainageBalance > 0 ? '#d97706' : '#16a34a')}>{fmt(retainageBalance)}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Total held</div><div style={s.statValue()}>{fmt(totalRetainageHeld)}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Released</div><div style={s.statValue()}>{fmt(totalReleased)}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Balance remaining</div><div style={s.statValue(retainageBalance > 0 ? '#d97706' : undefined)}>{fmt(retainageBalance)}</div></div>
               </div>
 
               <div style={s.card}>
@@ -15658,7 +15663,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                       <div style={{ fontSize: '12px', color: '#6b7280' }}>{new Date(r.released_at).toLocaleDateString()}{r.notes ? ` · ${r.notes}` : ''}</div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ fontSize: '15px', fontWeight: '700', color: '#16a34a' }}>{fmt(r.amount)}</span>
+                      <span style={{ fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{fmt(r.amount)}</span>
                       <button style={s.btnSmallRed} onClick={async () => { await fetch(`/api/retainage-release?id=${r.id}`, { method: 'DELETE' }); await loadRetainageReleases() }}>Del</button>
                     </div>
                   </div>
@@ -15797,7 +15802,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           <div style={{ flex: 1 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
                               <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{order.title}</span>
-                              <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: order.status === 'in_progress' ? '#fff7ed' : '#f0f0f0', color: order.status === 'in_progress' ? '#d97706' : '#888', border: `1px solid ${order.status === 'in_progress' ? '#fde68a' : '#d1d5db'}` }}>
+                              <span style={chipStyle('neutral')}>
                                 {order.status === 'in_progress' ? 'In progress' : 'Open'}
                               </span>
                             </div>
@@ -15904,8 +15909,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                       <div key={order.id} style={{ padding: '14px 0', borderBottom: '1px solid #f0f0f0', opacity: 0.75 }}>
                         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', flexWrap: 'wrap' }}>
                           <span style={{ fontSize: '14px', fontWeight: '700', color: '#4b5563', textDecoration: 'line-through' }}>{order.title}</span>
-                          <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#dcfce7', color: '#16a34a', border: '1px solid #bbf7d0' }}>Resolved</span>
-                          {order.is_billable && <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#fff7ed', color: '#a16207', border: '1px solid #4a4400' }}>Billable{order.billable_amount ? ` · $${Number(order.billable_amount).toLocaleString()}` : ''}</span>}
+                          <span style={chipStyle('neutral')}>Resolved</span>
+                          {order.is_billable && <span style={chipStyle('neutral')}>Billable{order.billable_amount ? ` · $${Number(order.billable_amount).toLocaleString()}` : ''}</span>}
                         </div>
                         <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '3px' }}>
                           {order.resolved_at && `Resolved ${new Date(order.resolved_at).toLocaleDateString()}`}
@@ -16059,7 +16064,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                       ))}
                       <div style={{ display: 'grid', gridTemplateColumns: '2fr 60px 60px 90px 90px', gap: '0 8px', padding: '8px 12px', borderTop: '2px solid #d1d5db', background: '#f3f4f6' }}>
                         <span style={{ fontSize: '12px', fontWeight: '700', color: '#6b7280', gridColumn: '1/5', textAlign: 'right' }}>Total</span>
-                        <span style={{ textAlign: 'right', fontFamily: 'monospace', fontWeight: '800', color: '#e8590c', fontSize: '14px' }}>{fmt(lineTotal)}</span>
+                        <span style={{ textAlign: 'right', fontFamily: 'monospace', fontWeight: '800', color: 'var(--nv-text-primary)', fontSize: '14px' }}>{fmt(lineTotal)}</span>
                       </div>
                     </div>
                   )
@@ -16071,8 +16076,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     <div style={s.statRow} className="rx-stats">
                       <div style={s.statCard}><div style={s.statLabel}>Total POs</div><div style={s.statValue()}>{purchaseOrders.length}</div></div>
                       <div style={s.statCard}><div style={s.statLabel}>Issued (open)</div><div style={s.statValue(issuedPOs.length > 0 ? '#d97706' : undefined)}>{issuedPOs.length}</div></div>
-                      <div style={s.statCard}><div style={s.statLabel}>Received</div><div style={s.statValue('#16a34a')}>{receivedPOs.length}</div></div>
-                      <div style={s.statCard}><div style={s.statLabel}>Total committed</div><div style={s.statValue('#e8590c')}>{fmt(totalCommitted)}</div></div>
+                      <div style={s.statCard}><div style={s.statLabel}>Received</div><div style={s.statValue()}>{receivedPOs.length}</div></div>
+                      <div style={s.statCard}><div style={s.statLabel}>Total committed</div><div style={s.statValue()}>{fmt(totalCommitted)}</div></div>
                     </div>
 
                     {/* Header + new PO form */}
@@ -16120,18 +16125,18 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                       {po.description && <span style={{ fontSize: '12px', color: '#6b7280' }}>{po.description}</span>}
                                     </div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px', flexWrap: 'wrap' }}>
-                                      <span style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '99px', fontWeight: '700', background: sc.bg, color: sc.color, border: `1px solid ${sc.border}` }}>{sentenceLabel(po.status)}</span>
+                                      <span style={chipStyle('neutral')}>{sentenceLabel(po.status)}</span>
                                       {jobPOPayer(job)
                                         ? <POPayerTag po={po} job={job} />
                                         : po.payment_type === 'reimbursement'
-                                          ? <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '99px', fontWeight: '700', background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe' }}>Reimbursement</span>
-                                          : <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '99px', fontWeight: '700', background: '#f3f4f6', color: '#6b7280', border: '1px solid #222' }}>Check to vendor</span>
+                                          ? <span style={chipStyle('neutral')}>Reimbursement</span>
+                                          : <span style={chipStyle('neutral')}>Check to vendor</span>
                                       }
                                       {!poInv.migrationMissing && poInv.loaded && <POPaymentBadge po={po} job={job} invoices={poInv.byPO[po.id]} />}
                                       {bi && <span title={budgetLineLabel(bi)} style={{ ...budgetTagStyle, fontSize: '11px', color: '#6b7280' }}><span style={budgetTagTextStyle}>{budgetTagText(bi).text}</span></span>}
                                       {!bi && <span style={{ fontSize: '11px', color: '#3a3a3a' }}>No budget line</span>}
                                       <span style={{ fontSize: '11px', color: '#6b7280' }}>{(po.purchase_order_items || []).length} item{(po.purchase_order_items || []).length !== 1 ? 's' : ''}</span>
-                                      {po.draw_request_id && (() => { const dr = drawRequests.find(d => d.id === po.draw_request_id); return dr ? <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '99px', fontWeight: '700', background: '#eff6ff', color: '#38bdf8', border: '1px solid #bae6fd' }}>Draw #{dr.draw_number}{dr.title ? ` — ${dr.title}` : ''}</span> : null })()}
+                                      {po.draw_request_id && (() => { const dr = drawRequests.find(d => d.id === po.draw_request_id); return dr ? <span style={chipStyle('neutral')}>Draw #{dr.draw_number}{dr.title ? ` — ${dr.title}` : ''}</span> : null })()}
                                     </div>
                                   </div>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
@@ -16197,8 +16202,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                   <>
                     <div style={{ ...s.statRow, gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '1.5rem' }} className="rx-stats">
                       <div style={s.statCard}><div style={s.statLabel}>Total entries</div><div style={s.statValue()}>{generalConditions.length}</div></div>
-                      <div style={s.statCard}><div style={s.statLabel}>Drawn to date</div><div style={s.statValue('#16a34a')}>{fmtAmt(totalDrawn)}</div></div>
-                      <div style={s.statCard}><div style={s.statLabel}>Undrawn</div><div style={s.statValue(totalUndrawn > 0 ? '#e8590c' : undefined)}>{fmtAmt(totalUndrawn)}</div></div>
+                      <div style={s.statCard}><div style={s.statLabel}>Drawn to date</div><div style={s.statValue()}>{fmtAmt(totalDrawn)}</div></div>
+                      <div style={s.statCard}><div style={s.statLabel}>Undrawn</div><div style={s.statValue()}>{fmtAmt(totalUndrawn)}</div></div>
                     </div>
 
                     <div style={s.card}>
@@ -16369,8 +16374,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                     <div style={{ flex: 1, minWidth: 0 }}>
                                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                                         <span style={{ fontSize: '14px', fontWeight: '600', color: '#111827' }}>{e.description}</span>
-                                        <span style={{ fontSize: '11px', fontWeight: '700', padding: '2px 7px', borderRadius: '99px', background: '#f0f0f0', color: '#6b7280', border: '1px solid #d1d5db' }}>{catLabel(e.category)}</span>
-                                        {draw && <span style={{ fontSize: '10px', fontWeight: '700', padding: '2px 7px', borderRadius: '99px', background: '#f0fdf4', color: '#16a34a', border: '1px solid #dcfce7' }}>{draw.title}</span>}
+                                        <span style={chipStyle('neutral')}>{catLabel(e.category)}</span>
+                                        {draw && <span style={{ ...chipStyle('neutral'), fontSize: '11px' }}>{draw.title}</span>}
                                       </div>
                                       <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '3px' }}>
                                         {e.entry_date && <span style={{ marginRight: '10px' }}>{e.entry_date}</span>}
@@ -16379,7 +16384,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                       </div>
                                     </div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                                      <span style={{ fontSize: '15px', fontWeight: '800', color: '#e8590c', fontFamily: 'monospace' }}>{fmtAmt(e.amount)}</span>
+                                      <span style={{ fontSize: '15px', fontWeight: '800', color: 'var(--nv-text-primary)', fontFamily: 'monospace' }}>{fmtAmt(e.amount)}</span>
                                       {e.doc_url && <button style={s.btnSmallOrange} onClick={() => openGCDoc(e)}>File</button>}
                                       <button style={s.btnSmallOrange} onClick={() => {
                                         setEditingGCId(e.id)
@@ -16410,7 +16415,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                   ordered:   { color: '#a16207', bg: '#2a2200', border: '#4a3a00' },
                   shipped:   { color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe' },
                   delivered: { color: '#16a34a', bg: '#dcfce7', border: '#bbf7d0' },
-                  installed: { color: '#7c3aed', bg: '#faf5ff', border: '#e9d5ff' },
+                  installed: { color: '#6b7280', bg: '#f9fafb', border: '#e5e7eb' },
                   canceled:  { color: '#dc2626', bg: '#fef2f2', border: '#fecaca' },
                 }
                 const STATUSES = ['ordered', 'shipped', 'delivered', 'installed', 'canceled']
@@ -16425,12 +16430,13 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                 }
                 const statusBadge = (status) => {
                   const c = STATUS_COLORS[status] || STATUS_COLORS.ordered
-                  return { padding: '3px 10px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: c.bg, color: c.color, border: `1px solid ${c.border}`, cursor: 'pointer', outline: 'none' }
+                  return { ...chipStyle(status === 'canceled' ? 'alert' : 'neutral'), padding: '3px 10px', cursor: 'pointer', outline: 'none' }
                 }
                 const inputStyle = { width: '100%', padding: '9px 12px', background: '#ffffff', border: '1px solid #d1d5db', borderRadius: '7px', fontSize: '13px', color: '#111827', boxSizing: 'border-box', outline: 'none' }
                 const labelStyle = { display: 'block', fontSize: '12px', fontWeight: '600', color: '#6b7280', marginBottom: '5px' }
                 const btnStyle = { padding: '8px 18px', background: '#e8590c', color: 'white', border: 'none', borderRadius: '7px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }
-                const btnSmStyle = (color) => ({ padding: '5px 12px', background: color === 'green' ? '#dcfce7' : color === 'blue' ? '#eff6ff' : '#fff7ed', border: `1px solid ${color === 'green' ? '#bbf7d0' : color === 'blue' ? '#bfdbfe' : '#4a2a00'}`, borderRadius: '6px', color: color === 'green' ? '#16a34a' : color === 'blue' ? '#2563eb' : '#e8590c', fontSize: '12px', fontWeight: '700', cursor: 'pointer' })
+                // Prompt 116b: every tone is the neutral small button now (signature kept).
+                const btnSmStyle = (color) => ({ ...NEUTRAL_BTN_SMALL })
                 return (
                   <>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '12px' }}>
@@ -16616,7 +16622,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   {['all', ...DISCIPLINES].map(d => (
-                    <button key={d} onClick={() => setDrawingFilter(d)} style={{ padding: '5px 12px', borderRadius: '99px', border: '1px solid', fontSize: '12px', fontWeight: '600', cursor: 'pointer', background: drawingFilter === d ? '#e8590c' : 'transparent', color: drawingFilter === d ? '#fff' : '#555', borderColor: drawingFilter === d ? '#e8590c' : '#d1d5db' }}>
+                    <button key={d} onClick={() => setDrawingFilter(d)} style={{ ...filterChipStyle(drawingFilter === d), padding: '5px 12px' }}>
                       {d === 'all' ? `All (${currentDrawings.length})` : d}
                     </button>
                   ))}
@@ -16745,7 +16751,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {changeLog.map(entry => {
-                  const dotColor = isDeletedReportLogEntry(entry) ? '#dc2626' : ({ billing: '#2563eb', subcontract: '#16a34a', change_order: '#d97706', job: '#e8590c', coi: '#7c3aed', daily_report: '#0891b2' }[entry.entity_type] || '#6b7280')
+                  const dotColor = isDeletedReportLogEntry(entry) ? '#dc2626' : ({ billing: '#9ca3af', subcontract: '#9ca3af', change_order: '#9ca3af', job: '#9ca3af', coi: '#9ca3af', daily_report: '#9ca3af' }[entry.entity_type] || '#9ca3af')
                   const deletedSnap = deletedReportSnapshot(entry)
                   return (
                     <div key={entry.id} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '12px 16px', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
@@ -17071,10 +17077,10 @@ tfoot td.r { text-align: right; font-variant-numeric: tabular-nums; }
             <>
               {/* Summary strip */}
               <div style={s.statRow} className="rx-stats">
-                <div style={s.statCard}><div style={s.statLabel}>Unbilled expenses</div><div style={s.statValue('#e8590c')}>{fmtC(totalUnbilled)}</div><div style={{ fontSize: '11px', color: '#6b7280', marginTop: '2px' }}>{unbilledCosts.length} item{unbilledCosts.length !== 1 ? 's' : ''}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Unbilled expenses</div><div style={s.statValue()}>{fmtC(totalUnbilled)}</div><div style={{ fontSize: '11px', color: '#6b7280', marginTop: '2px' }}>{unbilledCosts.length} item{unbilledCosts.length !== 1 ? 's' : ''}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Total invoiced</div><div style={s.statValue()}>{fmtC(totalInvoiced)}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Outstanding</div><div style={s.statValue(totalOutstanding > 0 ? '#d97706' : undefined)}>{fmtC(totalOutstanding)}</div>{overdueCount > 0 && <div style={{ fontSize: '11px', color: '#dc2626', marginTop: '2px' }}>{overdueCount} overdue</div>}</div>
-                <div style={s.statCard}><div style={s.statLabel}>Collected</div><div style={s.statValue('#16a34a')}>{fmtC(totalCollected)}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Collected</div><div style={s.statValue()}>{fmtC(totalCollected)}</div></div>
               </div>
 
               {reimbMsg && <p style={{ color: '#16a34a', fontSize: '13px', marginBottom: '12px' }}>{reimbMsg}</p>}
@@ -17104,7 +17110,7 @@ tfoot td.r { text-align: right; font-variant-numeric: tabular-nums; }
                           <div style={{ fontSize: '11px', color: '#6b7280' }}>{fmtD(dc.cost_date)}{dc.category ? ` · ${dc.category}` : ''}{dc.owner_auth_ref ? ` · Auth: ${dc.owner_auth_ref}` : ''}</div>
                         </div>
                         <div style={{ fontWeight: '700', color: dc.is_credit ? '#dc2626' : '#e8590c', whiteSpace: 'nowrap', fontSize: '13px' }}>{dc.is_credit ? '−' : ''}{fmtC(dc.amount)}{dc.is_credit ? ' return' : ''}</div>
-                        <span style={{ fontSize: '10px', padding: '2px 8px', borderRadius: '99px', background: dc.status === 'approved' ? '#dcfce7' : '#fff7ed', color: dc.status === 'approved' ? '#166534' : '#92400e', border: `1px solid ${dc.status === 'approved' ? '#bbf7d0' : '#fde68a'}`, whiteSpace: 'nowrap' }}>{dc.status}</span>
+                        <span style={{ ...chipStyle('neutral'), fontSize: '11px', whiteSpace: 'nowrap' }}>{dc.status}</span>
                       </div>
                     ))}
                   </div>
@@ -17164,7 +17170,7 @@ tfoot td.r { text-align: right; font-variant-numeric: tabular-nums; }
                         <span style={{ fontSize: '12px', color: '#6b7280' }}>{fmtD(inv.issue_date)}</span>
                         {inv.due_date && <span style={{ fontSize: '11px', color: inv.isOverdue ? '#dc2626' : '#6b7280' }}>Due {fmtD(inv.due_date)}</span>}
                         <span style={{ fontSize: '13px', fontWeight: '700', color: '#111827', minWidth: '90px', textAlign: 'right' }}>{fmtC(inv.totalBilled)}</span>
-                        <span style={{ fontSize: '10px', fontWeight: '700', padding: '3px 8px', borderRadius: '99px', background: sc.bg, color: sc.color, border: `1px solid ${sc.color}30`, whiteSpace: 'nowrap' }}>
+                        <span style={{ ...chipStyle(inv.status === 'overdue' ? 'alert' : inv.status === 'partially_paid' ? 'warning' : 'neutral'), whiteSpace: 'nowrap' }}>
                           {sentenceLabel(inv.status)}
                         </span>
                         <span style={{ color: '#6b7280', fontSize: '14px' }}>{isExpanded ? '▲' : '▼'}</span>
@@ -17217,7 +17223,7 @@ tfoot td.r { text-align: right; font-variant-numeric: tabular-nums; }
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                 {payments.map(p => (
                                   <div key={p.id} style={{ display: 'flex', gap: '12px', fontSize: '12px', padding: '6px 8px', background: '#f0fdf4', borderRadius: '4px', border: '1px solid #bbf7d0' }}>
-                                    <span style={{ color: '#166534', fontWeight: '700' }}>{fmtC(p.amount)}</span>
+                                    <span style={{ color: 'var(--nv-text-primary)', fontWeight: '700' }}>{fmtC(p.amount)}</span>
                                     <span style={{ color: '#6b7280' }}>{fmtD(p.received_date)}</span>
                                     {p.payment_method && <span style={{ color: '#6b7280' }}>{p.payment_method}</span>}
                                     {p.reference && <span style={{ color: '#6b7280' }}>Ref: {p.reference}</span>}

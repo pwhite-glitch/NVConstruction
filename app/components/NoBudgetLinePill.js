@@ -8,7 +8,7 @@ export default function NoBudgetLinePill({ warning }) {
   return (
     <span
       title={warning}
-      style={{ fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', background: '#fffbeb', border: '1px solid #f59e0b', color: '#b45309', whiteSpace: 'nowrap', cursor: 'help' }}
+      style={{ fontSize: '11px', fontWeight: 500, padding: '2px 8px', borderRadius: '4px', background: 'transparent', border: '1px solid #f59e0b', color: '#b45309', whiteSpace: 'nowrap', cursor: 'help' }}
     >No budget line</span>
   )
 }

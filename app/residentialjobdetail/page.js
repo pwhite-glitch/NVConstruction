@@ -65,6 +65,26 @@ const sentenceLabel = v => {
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : t
 }
 
+// Prompt 116b: one neutral small button, one outline chip, and one number color rule.
+// Colors are only for real problems (red) or warnings (amber); everything else is neutral.
+const NEUTRAL_BTN_SM = { padding: '6px 12px', background: 'var(--nv-surface)', color: '#374151', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '12px', fontWeight: '500', cursor: 'pointer' }
+const CHIP_RADIUS = '4px'
+const chipStyle = (tone) => ({
+  display: 'inline-block', padding: '2px 8px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: '500', letterSpacing: 0, background: 'transparent',
+  color: tone === 'alert' ? 'var(--nv-red)' : tone === 'warning' ? 'var(--nv-yellow)' : 'var(--nv-text-secondary)',
+  border: `1px solid ${tone === 'alert' ? 'var(--nv-red-border)' : tone === 'warning' ? 'var(--nv-yellow-border)' : 'var(--nv-border-strong)'}`,
+})
+// Filter toggles that used to be 99px pills: same 4px shape, selected = darker neutral.
+const filterChipStyle = (active) => ({
+  padding: '4px 12px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: active ? '600' : '500', cursor: 'pointer',
+  border: `1px solid ${active ? 'var(--nv-text-secondary)' : 'var(--nv-border-strong)'}`,
+  background: active ? 'var(--nv-surface-inset)' : 'transparent',
+  color: active ? 'var(--nv-text-primary)' : 'var(--nv-text-secondary)',
+})
+const STAT_ALERT = ['#dc2626', '#b91c1c', '#ef4444']
+const STAT_WARNING = ['#d97706', '#a16207', '#c2410c']
+const statColor = (accent) => STAT_ALERT.includes(accent) ? 'var(--nv-red)' : STAT_WARNING.includes(accent) ? 'var(--nv-yellow)' : 'var(--nv-text-primary)'
+
 const s = {
   page: { minHeight: '100vh', background: '#f4f6f8', color: '#111827', fontFamily: "'Inter', sans-serif", fontSize: '14px' },
   header: { background: '#fff', borderBottom: '1px solid #e5e7eb', padding: '0 1.5rem', position: 'sticky', top: 0, zIndex: 10 },
@@ -86,26 +106,25 @@ const s = {
   textarea: { width: '100%', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', padding: '9px 12px', color: '#111827', fontSize: '13px', outline: 'none', resize: 'vertical', boxSizing: 'border-box' },
   grid2: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' },
   grid3: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' },
-  btn: { padding: '9px 20px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' },
-  btnSm: { padding: '6px 14px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' },
+  btn: { padding: '9px 20px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
+  btnSm: { padding: '6px 14px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
   btnGray: { padding: '9px 20px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
   btnSmGray: { padding: '6px 12px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
-  btnGreen: { padding: '6px 14px', background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' },
-  btnRed: { padding: '6px 14px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
+  // Prompt 116b: green/orange action buttons are the neutral button; red is neutral with red text.
+  btnGreen: NEUTRAL_BTN_SM,
+  btnRed: { ...NEUTRAL_BTN_SM, color: 'var(--nv-red)' },
   // Commercial key aliases so the shared PO forms (app/jobdetail/NewPOForm, EditPOForm) render unchanged.
-  btnSmall: { padding: '6px 12px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
-  btnSmallOrange: { padding: '6px 14px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' },
-  btnSmallGreen: { padding: '6px 14px', background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' },
-  btnSmallRed: { padding: '6px 14px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
+  btnSmall: NEUTRAL_BTN_SM,
+  btnSmallOrange: NEUTRAL_BTN_SM,
+  btnSmallGreen: NEUTRAL_BTN_SM,
+  btnSmallRed: { ...NEUTRAL_BTN_SM, color: 'var(--nv-red)' },
   inlineForm: { background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '16px', marginBottom: '16px' },
-  badge: (color) => {
-    const map = { orange: ['#fff7ed','#c2410c','#fed7aa'], green: ['#f0fdf4','#15803d','#bbf7d0'], red: ['#fef2f2','#dc2626','#fecaca'], blue: ['#eff6ff','#1d4ed8','#bfdbfe'], gray: ['#f9fafb','#6b7280','#e5e7eb'], amber: ['#fefce8','#a16207','#fde68a'] }
-    const [bg, fg, border] = map[color] || map.gray
-    return { display: 'inline-block', padding: '2px 9px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: bg, color: fg, border: `1px solid ${border}` }
-  },
-  statCard: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '14px 16px', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' },
-  statLabel: { fontSize: '12px', color: '#6b7280', letterSpacing: '0', textTransform: 'none', marginBottom: '4px' },
-  statValue: (color) => ({ fontSize: '20px', fontWeight: '700', color: color || '#111827', fontFamily: 'monospace' }),
+  // Prompt 116b: outline chips. red -> alert, amber -> warning, everything else neutral.
+  badge: (color) => chipStyle(color === 'red' ? 'alert' : color === 'amber' ? 'warning' : 'neutral'),
+  // Prompt 116b: KPIs are type on the page, no card chrome.
+  statCard: { background: 'transparent', border: 'none', borderRadius: 0, padding: '0', boxShadow: 'none' },
+  statLabel: { fontSize: '12px', fontWeight: '500', color: 'var(--nv-text-secondary)', letterSpacing: '0', textTransform: 'none', marginBottom: '2px' },
+  statValue: (color) => ({ fontSize: '20px', fontWeight: '600', fontFamily: 'inherit', fontVariantNumeric: 'tabular-nums', color: statColor(color), margin: 0 }),
   emptyMsg: { color: '#9ca3af', fontSize: '13px', textAlign: 'center', padding: '32px 0' },
   tableRow: { display: 'grid', gap: '12px', padding: '10px 0', borderBottom: '1px solid #f3f4f6', alignItems: 'center' },
   successMsg: { color: '#15803d', fontSize: '13px' },
@@ -2153,14 +2172,14 @@ function ResidentialJobDetailInner() {
         </div>
 
         {/* Header KPIs — Contract is the base; Revised adds approved prime (homeowner) COs only. */}
-        <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px', marginBottom: '1.5rem' }}>
+        <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem 1.5rem', padding: '0.75rem 0 1rem', borderTop: '1px solid var(--nv-border)', borderBottom: '1px solid var(--nv-border)', marginBottom: '1.5rem' }}>
           <div style={s.statCard}><div style={s.statLabel}>Contract (base)</div><div style={s.statValue()}>${fmt(baseContract)}</div></div>
-          <div style={s.statCard} title="Base contract + approved homeowner change orders"><div style={s.statLabel}>Revised</div><div style={s.statValue()}>${fmt(revisedContractTotal)}</div><div style={{ fontSize: '11px', color: '#6b7280' }}>{changeOrders.filter(c => c.status === 'approved').length} approved CO{changeOrders.filter(c => c.status === 'approved').length !== 1 ? 's' : ''}</div></div>
+          <div style={s.statCard} title="Base contract + approved homeowner change orders"><div style={s.statLabel}>Revised</div><div style={s.statValue()}>${fmt(revisedContractTotal)}</div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{changeOrders.filter(c => c.status === 'approved').length} approved CO{changeOrders.filter(c => c.status === 'approved').length !== 1 ? 's' : ''}</div></div>
           {!hideBudget && <div style={s.statCard} title="Sum of Bank amounts on the budget lines"><div style={s.statLabel}>Bank</div><div style={s.statValue()}>${fmt(bankTotal)}</div></div>}
           {showOwnerDraws && <>
           <div style={s.statCard} title="Owner/lender draws submitted, approved or funded (void and draft excluded)"><div style={s.statLabel}>Requested</div><div style={s.statValue()}>${fmt(funding.requested)}</div></div>
-          <div style={s.statCard} title="Cash actually recorded as received on funded draws"><div style={s.statLabel}>Funded</div><div style={s.statValue('#15803d')}>${fmt(funding.fundedKnown)}</div>{funding.unknownFunded > 0 && <div style={{ fontSize: '11px', color: '#92400e' }}>+ {funding.unknownFunded} funded, amount unknown</div>}</div>
-          <div style={s.statCard} title="Funded cash ÷ revised contract"><div style={s.statLabel}>% Funded</div><div style={s.statValue()}>{fundedPct === null ? '—' : fundedPct.toFixed(1) + '%'}</div><div style={{ fontSize: '11px', color: '#6b7280' }}>{fundedPct === null ? (funding.unknownFunded > 0 ? 'unknown (legacy draw)' : 'no revised contract') : 'of revised contract'}</div></div>
+          <div style={s.statCard} title="Cash actually recorded as received on funded draws"><div style={s.statLabel}>Funded</div><div style={s.statValue()}>${fmt(funding.fundedKnown)}</div>{funding.unknownFunded > 0 && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>+ {funding.unknownFunded} funded, amount unknown</div>}</div>
+          <div style={s.statCard} title="Funded cash ÷ revised contract"><div style={s.statLabel}>% Funded</div><div style={s.statValue()}>{fundedPct === null ? '—' : fundedPct.toFixed(1) + '%'}</div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{fundedPct === null ? (funding.unknownFunded > 0 ? 'unknown (legacy draw)' : 'no revised contract') : 'of revised contract'}</div></div>
           </>}
         </div>
 
@@ -2384,8 +2403,8 @@ function ResidentialJobDetailInner() {
             <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '20px' }}>
               <div style={s.statCard}><div style={s.statLabel}>Cost Total</div><div style={s.statValue()}>${fmt(budgetTotal)}</div></div>
               <div style={s.statCard}><div style={s.statLabel}>Bank Total</div><div style={s.statValue()}>${fmt(bankTotal)}</div></div>
-              <div style={s.statCard} title="Subcontracts (split by allocation) + approved sub change orders"><div style={s.statLabel}>Sub Committed</div><div style={s.statValue('#1d4ed8')}>${fmt(committedTotal)}</div></div>
-              <div style={s.statCard} title="Approved only; returns/credits subtract"><div style={s.statLabel}>Approved Direct Costs</div><div style={s.statValue('#e8590c')}>${fmt(dcTotal)}</div></div>
+              <div style={s.statCard} title="Subcontracts (split by allocation) + approved sub change orders"><div style={s.statLabel}>Sub Committed</div><div style={s.statValue()}>${fmt(committedTotal)}</div></div>
+              <div style={s.statCard} title="Approved only; returns/credits subtract"><div style={s.statLabel}>Approved Direct Costs</div><div style={s.statValue()}>${fmt(dcTotal)}</div></div>
             </div>
 
             {unlinked.length > 0 && (
@@ -2554,8 +2573,8 @@ function ResidentialJobDetailInner() {
                         <input style={{ ...s.input, fontSize: '12px' }} value={editBudgetForm.cost_code || ''} onChange={e => setEditBudgetForm(f => ({ ...f, cost_code: e.target.value }))} />
                         <input style={{ ...s.input, fontSize: '12px' }} type="number" title="Cost" value={editBudgetForm.budget_amount ?? ''} onChange={e => setEditBudgetForm(f => ({ ...f, budget_amount: e.target.value }))} />
                         <input style={{ ...s.input, fontSize: '12px' }} type="number" title="Bank (blank = same as Cost)" placeholder="= Cost" value={editBudgetForm.owner_amount ?? ''} onChange={e => setEditBudgetForm(f => ({ ...f, owner_amount: e.target.value }))} />
-                        <span style={{ fontSize: '13px', fontFamily: 'monospace', color: '#1d4ed8' }}>${fmt(committed)}</span>
-                        <span style={{ fontSize: '13px', fontFamily: 'monospace', color: '#e8590c' }}>${fmt(spent)}</span>
+                        <span style={{ fontSize: '13px', fontFamily: 'monospace', color: 'var(--nv-text-primary)' }}>${fmt(committed)}</span>
+                        <span style={{ fontSize: '13px', fontFamily: 'monospace', color: 'var(--nv-text-primary)' }}>${fmt(spent)}</span>
                         <span style={{ fontSize: '13px', fontFamily: 'monospace', color: over ? '#dc2626' : '#15803d' }}>{over ? '-' : ''}${fmt(Math.abs(variance))}</span>
                         <div style={{ display: 'flex', gap: '6px' }}>
                           <button style={s.btnGreen} onClick={() => saveBudgetEdit(item.id)}>Save</button>
@@ -2585,9 +2604,9 @@ function ResidentialJobDetailInner() {
                     <span />
                     <span style={{ fontSize: '14px', fontWeight: '700', fontFamily: 'monospace' }}>${fmt(budgetTotal)}</span>
                     <span style={{ fontSize: '14px', fontWeight: '700', fontFamily: 'monospace' }}>${fmt(bankTotal)}</span>
-                    <span style={{ fontSize: '14px', fontWeight: '700', fontFamily: 'monospace', color: '#1d4ed8' }}>${fmt(committedTotal)}</span>
+                    <span style={{ fontSize: '14px', fontWeight: '700', fontFamily: 'monospace', color: 'var(--nv-text-primary)' }}>${fmt(committedTotal)}</span>
                     {(() => { const spentTotal = dcOnLines; const v = budgetTotal - committedTotal - spentTotal; return (<>
-                      <span style={{ fontSize: '14px', fontWeight: '700', fontFamily: 'monospace', color: '#e8590c' }}>${fmt(spentTotal)}</span>
+                      <span style={{ fontSize: '14px', fontWeight: '700', fontFamily: 'monospace', color: 'var(--nv-text-primary)' }}>${fmt(spentTotal)}</span>
                       <span style={{ fontSize: '14px', fontWeight: '700', fontFamily: 'monospace', color: v < 0 ? '#dc2626' : '#15803d' }}>{v < 0 ? '-' : ''}${fmt(Math.abs(v))}</span>
                     </>) })()}
                     <span />
@@ -2616,9 +2635,9 @@ function ResidentialJobDetailInner() {
           return (
             <>
               <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: `repeat(${approvedCredits > 0 ? 4 : 3}, 1fr)`, gap: '12px', marginBottom: '20px' }}>
-                <div style={s.statCard}><div style={s.statLabel}>Net Approved</div><div style={s.statValue('#15803d')}>${fmt(approvedTotal)}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Net Approved</div><div style={s.statValue()}>${fmt(approvedTotal)}</div></div>
                 {approvedCredits > 0 && <div style={s.statCard}><div style={s.statLabel}>Credits Applied</div><div style={s.statValue('#dc2626')}>−${fmt(approvedCredits)}</div></div>}
-                <div style={s.statCard}><div style={s.statLabel}>Pending Approval</div><div style={s.statValue(pendingCount > 0 ? '#e8590c' : undefined)}>{pendingCount}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Pending Approval</div><div style={s.statValue(pendingCount > 0 ? '#d97706' : undefined)}>{pendingCount}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Total Entries</div><div style={s.statValue()}>{directCosts.length}</div></div>
               </div>
 
@@ -2694,7 +2713,7 @@ function ResidentialJobDetailInner() {
                 {/* Status filter */}
                 <div style={{ display: 'flex', gap: '6px', marginBottom: '14px', flexWrap: 'wrap' }}>
                   {[['all', 'All', directCosts.length], ['pending', 'Pending', pendingCount], ['approved', 'Approved', directCosts.filter(c => c.status === 'approved').length], ['rejected', 'Rejected', directCosts.filter(c => c.status === 'rejected').length]].map(([k, label, count]) => (
-                    <button key={k} onClick={() => setDcStatusFilter(k)} style={{ padding: '4px 12px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${dcStatusFilter === k ? '#e8590c' : '#d1d5db'}`, background: dcStatusFilter === k ? '#fff7ed' : 'transparent', color: dcStatusFilter === k ? '#e8590c' : '#6b7280' }}>
+                    <button key={k} onClick={() => setDcStatusFilter(k)} style={filterChipStyle(dcStatusFilter === k)}>
                       {label} ({count})
                     </button>
                   ))}
@@ -2703,7 +2722,7 @@ function ResidentialJobDetailInner() {
                 {/* Type filter */}
                 <div style={{ display: 'flex', gap: '6px', marginBottom: '14px', flexWrap: 'wrap' }}>
                   {[['all', 'All types', directCosts.length], ['expenses', 'Expenses only', directCosts.filter(c => !c.is_credit).length], ['credits', 'Returns / Credits', directCosts.filter(c => c.is_credit).length]].map(([k, label, count]) => (
-                    <button key={k} onClick={() => setDcTypeFilter(k)} style={{ padding: '4px 12px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${dcTypeFilter === k ? (k === 'credits' ? '#dc2626' : '#4b5563') : '#d1d5db'}`, background: dcTypeFilter === k ? (k === 'credits' ? '#fef2f2' : '#f3f4f6') : 'transparent', color: dcTypeFilter === k ? (k === 'credits' ? '#dc2626' : '#374151') : '#6b7280' }}>
+                    <button key={k} onClick={() => setDcTypeFilter(k)} style={filterChipStyle(dcTypeFilter === k)}>
                       {label} ({count})
                     </button>
                   ))}
@@ -2723,7 +2742,7 @@ function ResidentialJobDetailInner() {
                               <span style={{ fontSize: '14px', fontWeight: '600', color: '#111827' }}>{c.description}</span>
                               <span style={s.badge('gray')}>{c.category}</span>
                               <span style={s.badge(c.status === 'approved' ? 'green' : c.status === 'rejected' ? 'red' : 'orange')}>{c.status}</span>
-                              {c.is_credit && <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}>Return / Credit</span>}
+                              {c.is_credit && <span style={chipStyle('neutral')}>Return / Credit</span>}
                             </div>
                             <div style={{ fontSize: '12px', color: '#6b7280' }}>
                               {c.cost_date ? new Date(c.cost_date + 'T12:00:00').toLocaleDateString() : ''}
@@ -2977,8 +2996,8 @@ function ResidentialJobDetailInner() {
               <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '20px' }}>
                 <div style={s.statCard}><div style={s.statLabel}>Total POs</div><div style={s.statValue()}>{purchaseOrders.length}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Issued (open)</div><div style={s.statValue(issuedPOs.length > 0 ? '#d97706' : undefined)}>{issuedPOs.length}</div></div>
-                <div style={s.statCard}><div style={s.statLabel}>Received</div><div style={s.statValue('#15803d')}>{receivedPOs.length}</div></div>
-                <div style={s.statCard}><div style={s.statLabel}>Total committed</div><div style={s.statValue('#e8590c')}>{poFmt(totalCommitted)}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Received</div><div style={s.statValue()}>{receivedPOs.length}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Total committed</div><div style={s.statValue()}>{poFmt(totalCommitted)}</div></div>
               </div>
 
               <div style={s.card}>
@@ -3080,8 +3099,8 @@ function ResidentialJobDetailInner() {
         {visibleTab === 'changeorders' && (
           <>
             <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '20px' }}>
-              <div style={s.statCard}><div style={s.statLabel}>Pending COs</div><div style={s.statValue('#e8590c')}>{changeOrders.filter(c => c.status === 'pending').length}</div></div>
-              <div style={s.statCard}><div style={s.statLabel}>Approved COs</div><div style={s.statValue('#15803d')}>${fmt(approvedCOs)}</div></div>
+              <div style={s.statCard}><div style={s.statLabel}>Pending COs</div><div style={s.statValue()}>{changeOrders.filter(c => c.status === 'pending').length}</div></div>
+              <div style={s.statCard}><div style={s.statLabel}>Approved COs</div><div style={s.statValue()}>${fmt(approvedCOs)}</div></div>
               <div style={s.statCard}><div style={s.statLabel}>Revised Contract</div><div style={s.statValue()}>${fmt(revisedContractTotal)}</div></div>
             </div>
 
@@ -3289,7 +3308,7 @@ function ResidentialJobDetailInner() {
                 )}
                 <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ fontSize: '12px', color: '#6b7280' }}>Approved billing total</span>
-                  <span style={{ fontSize: '14px', fontWeight: '700', fontFamily: 'monospace', color: '#15803d' }}>${fmt(approvedBillingTotal)}</span>
+                  <span style={{ fontSize: '14px', fontWeight: '700', fontFamily: 'monospace', color: 'var(--nv-text-primary)' }}>${fmt(approvedBillingTotal)}</span>
                 </div>
               </div>
             )}
@@ -3376,7 +3395,7 @@ function ResidentialJobDetailInner() {
                                     <label key={c.id} title={lined ? undefined : 'Assign a budget line first'} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '5px 0', cursor: lined ? 'pointer' : 'not-allowed', opacity: lined ? 1 : 0.5 }}>
                                       <input type="checkbox" disabled={!lined} title={lined ? undefined : 'Assign a budget line first'} style={{ cursor: lined ? 'pointer' : 'not-allowed' }} checked={lined && drawAddCostIds.includes(c.id)} onChange={e => { if (!lined) return; setDrawAddCostIds(ids => e.target.checked ? [...ids, c.id] : ids.filter(x => x !== c.id)) }} />
                                       <span style={{ fontSize: '13px', color: '#6b7280' }}>{c.description}</span>
-                                      {!lined && <span title="Assign a budget line first" style={{ fontSize: '10px', padding: '1px 7px', borderRadius: '99px', fontWeight: '700', background: '#f3f4f6', color: '#6b7280', border: '1px solid #d1d5db', whiteSpace: 'nowrap' }}>No budget line</span>}
+                                      {!lined && <span title="Assign a budget line first" style={{ ...chipStyle('neutral'), fontSize: '11px', padding: '1px 7px', whiteSpace: 'nowrap' }}>No budget line</span>}
                                       <span style={{ fontSize: '13px', fontFamily: 'monospace', marginLeft: 'auto' }}>${fmt(c.amount)}</span>
                                     </label>
                                   )
@@ -3695,9 +3714,9 @@ function ResidentialJobDetailInner() {
           return (
             <>
               <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '20px' }}>
-                <div style={s.statCard}><div style={s.statLabel}>E-signed</div><div style={s.statValue('#15803d')}>{signed.length}</div></div>
-                <div style={s.statCard}><div style={s.statLabel}>Sent, not signed</div><div style={s.statValue(sentOnly.length ? '#e8590c' : undefined)}>{sentOnly.length}</div></div>
-                <div style={s.statCard}><div style={s.statLabel}>Manual log pending</div><div style={s.statValue(pendingManual.length ? '#e8590c' : undefined)}>{pendingManual.length}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>E-signed</div><div style={s.statValue()}>{signed.length}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Sent, not signed</div><div style={s.statValue(sentOnly.length ? '#d97706' : undefined)}>{sentOnly.length}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Manual log pending</div><div style={s.statValue(pendingManual.length ? '#d97706' : undefined)}>{pendingManual.length}</div></div>
               </div>
               {waiverMsg && <div style={{ ...(waiverMsg.startsWith('Error') ? s.errMsg : s.successMsg), marginBottom: '10px' }}>{waiverMsg}</div>}
               <div style={s.card}>
@@ -3819,10 +3838,10 @@ function ResidentialJobDetailInner() {
               )}
               <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', marginBottom: '20px' }}>
                 <div style={s.statCard} title="Submitted, approved and funded draws (draft and void excluded)"><div style={s.statLabel}>Requested</div><div style={s.statValue()}>${fmt(funding.requested)}</div></div>
-                <div style={s.statCard} title="Cash recorded as received"><div style={s.statLabel}>Funded (recorded)</div><div style={s.statValue('#15803d')}>${fmt(funding.fundedKnown)}</div>{funding.unknownFunded > 0 && <div style={{ fontSize: '11px', color: '#92400e' }}>{funding.unknownFunded} funded draw{funding.unknownFunded !== 1 ? 's' : ''}: amount unknown</div>}</div>
+                <div style={s.statCard} title="Cash recorded as received"><div style={s.statLabel}>Funded (recorded)</div><div style={s.statValue()}>${fmt(funding.fundedKnown)}</div>{funding.unknownFunded > 0 && <div style={{ fontSize: '11px', color: '#92400e' }}>{funding.unknownFunded} funded draw{funding.unknownFunded !== 1 ? 's' : ''}: amount unknown</div>}</div>
                 <div style={s.statCard} title="Requested minus received, on funded draws whose amount is known"><div style={s.statLabel}>Held back / variance</div><div style={s.statValue(funding.variance > 0 ? '#c2410c' : undefined)}>${fmt(funding.variance)}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>% Funded</div><div style={s.statValue()}>{fundedPct === null ? '—' : fundedPct.toFixed(1) + '%'}</div><div style={{ fontSize: '11px', color: '#6b7280' }}>{fundedPct === null ? (funding.unknownFunded ? 'unknown (legacy draw)' : 'no revised contract') : 'of revised $' + fmt(revisedContractTotal)}</div></div>
-                <div style={s.statCard} title="Billing → Draw Requests (internal packages)"><div style={s.statLabel}>Packaged Draws</div><div style={s.statValue('#7c3aed')}>${fmt(packagedAllTotal)}</div></div>
+                <div style={s.statCard} title="Billing → Draw Requests (internal packages)"><div style={s.statLabel}>Packaged Draws</div><div style={s.statValue()}>${fmt(packagedAllTotal)}</div></div>
               </div>
               {fundedVsPackaged && (
                 <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '13px', lineHeight: 1.5 }}>
@@ -3934,7 +3953,7 @@ function ResidentialJobDetailInner() {
                             <div style={{ fontSize: '18px', fontWeight: '800', fontFamily: 'monospace', color: '#111827' }}>${fmt(d.amount_requested)}</div>
                             {d.status === 'funded' && (received === null
                               ? <div style={{ fontSize: '11px', color: '#92400e' }}>Received: unknown (not recorded)</div>
-                              : <div style={{ fontSize: '11px', color: '#15803d' }}>Received ${fmt(received)}{amountsDiffer(received, d.amount_requested) ? ` · variance $${fmt(Number(d.amount_requested || 0) - received)}` : ''}</div>)}
+                              : <div style={{ fontSize: '11px', color: 'var(--nv-text-secondary)' }}>Received ${fmt(received)}{amountsDiffer(received, d.amount_requested) ? ` · variance $${fmt(Number(d.amount_requested || 0) - received)}` : ''}</div>)}
                           </div>
                           <span style={s.badge(drawStatusColor[d.status] || 'gray')}>{d.status}</span>
                         </div>
@@ -3998,9 +4017,9 @@ function ResidentialJobDetailInner() {
           return (
             <>
               <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '20px' }}>
-                <div style={s.statCard}><div style={s.statLabel}>Open</div><div style={s.statValue(count('open') ? '#e8590c' : undefined)}>{count('open')}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Open</div><div style={s.statValue(count('open') ? '#d97706' : undefined)}>{count('open')}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Sub says done</div><div style={s.statValue(count('sub_complete') ? '#a16207' : undefined)}>{count('sub_complete')}</div></div>
-                <div style={s.statCard}><div style={s.statLabel}>Approved</div><div style={s.statValue('#15803d')}>{count('approved')}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>Approved</div><div style={s.statValue()}>{count('approved')}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Rejected</div><div style={s.statValue(count('rejected') ? '#dc2626' : undefined)}>{count('rejected')}</div></div>
               </div>
               <div style={s.card}>
@@ -4077,7 +4096,7 @@ function ResidentialJobDetailInner() {
               <>
                 <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '20px' }}>
                   <div style={s.statCard}><div style={s.statLabel}>Daily reports</div><div style={s.statValue()}>{publishedReports(fieldData.reports).length}</div>{fieldData.reports.some(isDraftReport) && <div style={{ fontSize: '11px', color: '#92400e' }}>+ {fieldData.reports.filter(isDraftReport).length} draft</div>}</div>
-                  <div style={s.statCard}><div style={s.statLabel}>Open RFIs</div><div style={s.statValue(fieldData.rfis.some(r => r.status === 'open') ? '#e8590c' : undefined)}>{fieldData.rfis.filter(r => r.status === 'open').length}</div></div>
+                  <div style={s.statCard}><div style={s.statLabel}>Open RFIs</div><div style={s.statValue(fieldData.rfis.some(r => r.status === 'open') ? '#d97706' : undefined)}>{fieldData.rfis.filter(r => r.status === 'open').length}</div></div>
                   <div style={s.statCard}><div style={s.statLabel}>Deliveries pending</div><div style={s.statValue()}>{fieldData.deliveries.filter(d => !d.received_date).length}</div></div>
                 </div>
                 <div style={s.card}>

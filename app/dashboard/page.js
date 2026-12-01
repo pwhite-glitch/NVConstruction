@@ -1,5 +1,5 @@
 ﻿'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
 import { sendEmail, emailWrap, billingOpenEmail } from '../../lib/email'
@@ -29,7 +29,7 @@ import { formatDuePill } from '../../lib/meeting-parse'
 import { isConverted } from '../../lib/estimate-pipeline'
 import { calcTotal as estimateCalcTotal, estimateBreakdown, validateTaxRate, normalizeTaxRateInput, taxLabel, isMissingTaxRateColumn, DEFAULT_TAX_RATE, MAX_TAX_RATE, TAX_RATE_MIGRATION_MSG } from '../../lib/calc-total'
 import { estimateTotal, mapEstimateLinesToBudget } from '../../lib/estimate-to-job'
-import { inActiveJobList, inCompletedJobList, isActiveStatusJob } from '../../lib/job-lifecycle'
+import { inActiveJobList, inCompletedJobList, isActiveStatusJob, isPreviewJob } from '../../lib/job-lifecycle'
 import { isPrincipal, atLeastPM, isJobLimited, rolePill, roleLabel, accessibleJobIds, homePathForRole } from '../../lib/roles'
 import { resolveDashboardTab, tabFromSearch, dashboardUrlForTab } from '../../lib/dashboard-tabs'
 import { estimatorSubFromSearch, estimateHrefFromPipeline } from '../../lib/estimate-nav'
@@ -986,7 +986,8 @@ export default function Dashboard() {
   async function loadAll(jobIds = null) {
     const ids = jobIds !== undefined ? jobIds : assignedJobIds
     let billingQ = supabase.from('billing_submissions').select('*, jobs(job_number, project_name)').order('submitted_at', { ascending: false })
-    let jobsQ = supabase.from('jobs').select('*').order('project_name', { ascending: true })
+    // prompt115: role-preview seed jobs never load on the dashboard (column is NOT NULL DEFAULT false)
+    let jobsQ = supabase.from('jobs').select('*').eq('is_preview_data', false).order('project_name', { ascending: true })
     let asgnQ = supabase.from('job_assignments').select('*, jobs(job_number, project_name)').order('invited_at', { ascending: false })
     if (ids !== null && ids.length > 0) {
       billingQ = billingQ.in('job_id', ids)
@@ -3175,7 +3176,7 @@ ${planLinks.map(p => p.url
     const currentGoal = (res.goals || []).find(g => g.year === new Date().getFullYear())
     if (currentGoal) setBdGoalInput(String(currentGoal.revenue_goal))
     // Fetch forecast profit for all jobs
-    const jobIds = jobs.map(j => j.id)
+    const jobIds = nonPreviewJobs.map(j => j.id)
     if (jobIds.length > 0) {
       const pr = await authFetch('/api/job-profit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job_ids: jobIds }) })
       const pd = await pr.json()
@@ -3555,6 +3556,10 @@ ${planLinks.map(p => p.url
     router.push(`/jobdetail?id=${job.id}&tab=budget`)
   }
 
+  // prompt115: every dashboard job list / count / picker reads this, so a later setJobs can't
+  // bring the role-preview seed jobs back. Kept above the loading early return (hook order).
+  const nonPreviewJobs = useMemo(() => (jobs || []).filter(j => !isPreviewJob(j)), [jobs])
+
   if (loading) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f9fafb', color: '#6b7280' }}>Loading...</div>
 
   // "Possible duplicate" on the billing review list (same company + invoice #, or amount + period)
@@ -3596,7 +3601,7 @@ ${planLinks.map(p => p.url
     })).sort((a, b) => b._score - a._score))
   const duplicateNames = new Set(duplicateGroups.flatMap(g => g.map(e => e.company_name?.toLowerCase().trim())))
   const pendingApps = directory.filter(s => s.status === 'pending').length
-  const activeJobs = jobs.filter(isActiveStatusJob)
+  const activeJobs = nonPreviewJobs.filter(isActiveStatusJob)
   const billedByJob = submissions.reduce((map, sub) => {
     if (sub.status === 'approved') map[sub.job_id] = (map[sub.job_id] || 0) + (sub.amount_billed || 0)
     return map
@@ -3620,7 +3625,7 @@ ${planLinks.map(p => p.url
   const myWorkTotal = myWork ? ((myWork.salesTasks?.length || 0) + (myWork.rfis?.length || 0) + (myWork.billing?.length || 0) + (myWork.actionItems?.length || 0) + (myWork.milestones?.length || 0)) : null
   const myWorkBadge = myWorkTotal || null
   const notifBadge = pmNotifUnread || null
-  const visibleJobIds = new Set(jobs.map(j => j.id))
+  const visibleJobIds = new Set(nonPreviewJobs.map(j => j.id))
   const lookaheadsToReview = lookaheadReview.filter(l => visibleJobIds.has(l.job_id))
   const lookaheadBadge = lookaheadsToReview.length || null
   const canApproveDc = DC_APPROVER_ROLES.has(profile?.role)
@@ -4413,7 +4418,7 @@ ${planLinks.map(p => p.url
                   </select>
                   <select value={filterJob} onChange={e => { setFilterJob(e.target.value); setBillingPage(1) }} style={s.filterSelect}>
                     <option value="">All jobs</option>
-                    {jobs.map(j => <option key={j.id} value={j.job_number}>#{j.job_number} — {j.project_name}</option>)}
+                    {nonPreviewJobs.map(j => <option key={j.id} value={j.job_number}>#{j.job_number} — {j.project_name}</option>)}
                   </select>
                 </div>
                 {filtered.length === 0 ? (
@@ -5621,7 +5626,7 @@ ${planLinks.map(p => p.url
                 }
               }
 
-              const activeJobs = jobs.filter(isActiveStatusJob)
+              const activeJobs = nonPreviewJobs.filter(isActiveStatusJob)
               computeEvents(activeJobs, j => j.sub_billing_frequency, j => j.sub_billing_due, j => j.sub_billing_anchor, j => j.sub_billing_start, subByDay)
               computeEvents(activeJobs, j => j.owner_billing_frequency, j => j.owner_billing_due, j => j.owner_billing_anchor, j => j.owner_billing_start, ownerByDay)
 
@@ -5705,8 +5710,8 @@ ${planLinks.map(p => p.url
                 <div className="rx-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '8px' }}>
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                     <button onClick={() => { setShowCompletedJobs(false); setShowStarredJobs(false) }} style={{ padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${!showCompletedJobs && !showStarredJobs ? '#e8590c' : '#d1d5db'}`, background: !showCompletedJobs && !showStarredJobs ? '#fff7ed' : '#ffffff', color: !showCompletedJobs && !showStarredJobs ? '#e8590c' : '#555' }}>Active</button>
-                    <button onClick={() => { setShowCompletedJobs(false); setShowStarredJobs(true) }} style={{ padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${showStarredJobs ? '#d97706' : '#d1d5db'}`, background: showStarredJobs ? '#fefce8' : '#ffffff', color: showStarredJobs ? '#d97706' : '#555' }}>★ Starred ({[...starredJobIds].filter(sid => jobs.some(j => j.id === sid && !isResidentialJob(j))).length})</button>
-                    <button onClick={() => { setShowCompletedJobs(true); setShowStarredJobs(false) }} style={{ padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${showCompletedJobs ? '#16a34a' : '#d1d5db'}`, background: showCompletedJobs ? '#dcfce7' : '#ffffff', color: showCompletedJobs ? '#16a34a' : '#555' }}>Completed / Archived ({jobs.filter(j => !isResidentialJob(j) && inCompletedJobList(j)).length})</button>
+                    <button onClick={() => { setShowCompletedJobs(false); setShowStarredJobs(true) }} style={{ padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${showStarredJobs ? '#d97706' : '#d1d5db'}`, background: showStarredJobs ? '#fefce8' : '#ffffff', color: showStarredJobs ? '#d97706' : '#555' }}>★ Starred ({[...starredJobIds].filter(sid => nonPreviewJobs.some(j => j.id === sid && !isResidentialJob(j))).length})</button>
+                    <button onClick={() => { setShowCompletedJobs(true); setShowStarredJobs(false) }} style={{ padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${showCompletedJobs ? '#16a34a' : '#d1d5db'}`, background: showCompletedJobs ? '#dcfce7' : '#ffffff', color: showCompletedJobs ? '#16a34a' : '#555' }}>Completed / Archived ({nonPreviewJobs.filter(j => !isResidentialJob(j) && inCompletedJobList(j)).length})</button>
                   </div>
                   {!showCompletedJobs && <button style={s.btnSm('orange')} onClick={() => { const opening = !showNewJobForm; setShowNewJobForm(opening); setNewJob({ job_number: '', project_name: '', start_date: '', nv_role: 'gc', sub_billing_start: '', sub_billing_frequency: 'monthly', sub_billing_due: '', sub_billing_anchor: '', owner_billing_start: '', owner_billing_frequency: 'monthly', owner_billing_due: '', owner_billing_anchor: '' }); setJobMsg(''); if (opening) jobNums.seed('newJob', 'commercial', setNewJob) }}>
                     {showNewJobForm ? 'Cancel' : '+ New job'}
@@ -5804,7 +5809,7 @@ ${planLinks.map(p => p.url
                 )}
 
                 {!showCompletedJobs && !showStarredJobs && (() => {
-                  const activeCommercial = jobs.filter(j => !isResidentialJob(j) && inActiveJobList(j))
+                  const activeCommercial = nonPreviewJobs.filter(j => !isResidentialJob(j) && inActiveJobList(j))
                   const gcTotal = activeCommercial.filter(j => j.nv_role !== 'sub').reduce((a, j) => a + (parseFloat(j.adjusted_contract_value || j.contract_value) || 0), 0)
                   const subTotal = activeCommercial.filter(j => j.nv_role === 'sub').reduce((a, j) => a + (parseFloat(j.adjusted_contract_value || j.contract_value) || 0), 0)
                   const activeContractTotal = gcTotal + subTotal
@@ -5837,7 +5842,7 @@ ${planLinks.map(p => p.url
                 })()}
 
                 {(() => {
-                  const visibleJobs = jobs.filter(j => {
+                  const visibleJobs = nonPreviewJobs.filter(j => {
                     if (isResidentialJob(j)) return false
                     if (showStarredJobs) return starredJobIds.has(j.id)
                     if (!(showCompletedJobs ? inCompletedJobList(j) : inActiveJobList(j))) return false
@@ -6206,7 +6211,7 @@ ${planLinks.map(p => p.url
                         <label style={s.label}>Link to job (optional)</label>
                         <select style={s.input} value={bidForm.job_id} onChange={e => setBidForm(f => ({ ...f, job_id: e.target.value }))}>
                           <option value="">— No job linked —</option>
-                          {jobs.map(j => <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>)}
+                          {nonPreviewJobs.map(j => <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>)}
                         </select>
                       </div>
                       <div style={{ ...s.grid2, marginBottom: '12px' }} className="rx-grid-2">
@@ -7059,7 +7064,7 @@ ${planLinks.map(p => p.url
                                         onChange={e => setTeamAssignTarget(prev => ({ ...prev, [member.id]: e.target.value }))}
                                       >
                                         <option value="">Select a job...</option>
-                                        {jobs.filter(j => !memberAssigns.some(a => a.job_id === j.id)).map(j => (
+                                        {nonPreviewJobs.filter(j => !memberAssigns.some(a => a.job_id === j.id)).map(j => (
                                           <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>
                                         ))}
                                       </select>
@@ -7867,8 +7872,8 @@ ${planLinks.map(p => p.url
               // bid packages for selected year (shown as Bidding)
               const yearBids = bdBidPackages.filter(b => getYear(b.due_date || b.created_at) === bdYear)
               // jobs: active = all (ongoing), complete = filtered by year
-              const activeJobs = jobs.filter(isActiveStatusJob)
-              const completeJobs = jobs.filter(j => j.status === 'complete' && getYear(j.created_at) === bdYear)
+              const activeJobs = nonPreviewJobs.filter(isActiveStatusJob)
+              const completeJobs = nonPreviewJobs.filter(j => j.status === 'complete' && getYear(j.created_at) === bdYear)
 
               // Unified items
               const oppItems   = yearOpps.map(o => ({ ...o, _type: 'opp',  _stage: o.stage }))
@@ -8315,7 +8320,7 @@ ${planLinks.map(p => p.url
                                                         }
                                                       }} style={{ ...s.input, color: '#111827' }}>
                                                         <option value="">Select job…</option>
-                                                        {jobs.filter(j => j.status === 'active').map(j => (
+                                                        {nonPreviewJobs.filter(j => j.status === 'active').map(j => (
                                                           <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>
                                                         ))}
                                                       </select>
@@ -9018,7 +9023,7 @@ ${planLinks.map(p => p.url
                           <label style={s.label}>Job *</label>
                           <select value={newOrderForm.job_id} onChange={e => setNewOrderForm(f => ({ ...f, job_id: e.target.value }))} required style={{ ...s.input, color: '#111827' }}>
                             <option value="">Select job…</option>
-                            {jobs.map(j => <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>)}
+                            {nonPreviewJobs.map(j => <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>)}
                           </select>
                         </div>
                         <div>
@@ -9076,7 +9081,7 @@ ${planLinks.map(p => p.url
                   <div style={s.filterRow}>
                     <select value={ordersJobFilter} onChange={e => setOrdersJobFilter(e.target.value)} style={s.filterSelect}>
                       <option value="">All jobs</option>
-                      {jobs.map(j => <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>)}
+                      {nonPreviewJobs.map(j => <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>)}
                     </select>
                     <select value={ordersStatusFilter} onChange={e => setOrdersStatusFilter(e.target.value)} style={s.filterSelect}>
                       <option value="">All statuses</option>

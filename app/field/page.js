@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { isPreviewJob } from '../../lib/job-lifecycle'
 import { authFetch } from '../../lib/client-fetch'
 import { vehicleLogLabel } from '../../lib/vehicle-log-types'
 import { fieldTarget, fieldTabFromParam } from '../../lib/notification-labels'
@@ -295,12 +296,15 @@ export default function Field() {
       setProfile(devIsSuperOverride ? { ...prof, role: 'super' } : prof)
       let jobs
       if (devIsSuperOverride) {
-        const { data: allJobs } = await supabase.from('jobs').select('*').eq('status', 'active').order('project_name')
+        const { data: allJobs } = await supabase.from('jobs').select('*').eq('status', 'active').eq('is_preview_data', false).order('project_name')
         jobs = allJobs || []
       } else {
         const { data: assigns } = await supabase.from('pm_job_assignments').select('job_id, jobs(*)').eq('user_id', session.user.id)
         jobs = (assigns || []).map(a => a.jobs).filter(Boolean)
       }
+      // prompt115: role-preview seed jobs never appear in the Field job list (both load paths),
+      // and are gone before the ?job= / cover-url / auto-select logic below.
+      jobs = jobs.filter(j => !isPreviewJob(j))
       setAssignedJobs(jobs)
       loadCoverUrls(jobs)
       // Bookmarkable links: /field?job=<id>&tab=lookahead&week=YYYY-MM-DD
@@ -1302,6 +1306,8 @@ export default function Field() {
   }, [lightbox])
 
   const selectedJob = assignedJobs.find(j => j.id === selectedJobId)
+  // prompt115 belt-and-suspenders: the project picker/counts skip preview jobs even if a later setAssignedJobs adds one
+  const listedJobs = assignedJobs.filter(j => !isPreviewJob(j))
   const answeredRfis = rfis.filter(r => r.status === 'answered').length
   const totalGalleryPhotos = standalonePhotos.length + publishedReports(dailyReports).reduce((a, r) => a + (r.photos?.length || 0), 0)
 
@@ -1319,7 +1325,7 @@ export default function Field() {
             </div>
           </div>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginLeft: 'auto' }}>
-            {assignedJobs.length > 0 && (
+            {listedJobs.length > 0 && (
               <button onClick={openLookaheadNav} style={{ ...s.signOut, display: 'flex', alignItems: 'center', gap: '6px', color: activeTab === 'lookahead' ? '#e8590c' : '#374151', borderColor: activeTab === 'lookahead' ? '#fdba74' : '#e5e7eb', fontWeight: 600 }}>
                 <span style={{ display: 'flex', transform: 'scale(0.8)' }}>{IC.lookahead}</span>Lookahead
               </button>
@@ -1331,7 +1337,7 @@ export default function Field() {
       </header>
 
       <main style={s.main} className="rx-main">
-        {assignedJobs.length === 0 ? (
+        {listedJobs.length === 0 ? (
           <div style={s.empty}>You have not been assigned to any jobs yet.<br />Contact NV Construction to get started.</div>
         ) : (
           <>
@@ -1346,11 +1352,11 @@ export default function Field() {
                     </div>
                   )}
                 </div>
-                {assignedJobs.length > 1 && (
+                {listedJobs.length > 1 && (
                   <input type="search" placeholder="Search projects..." value={jobSearch} onChange={e => setJobSearch(e.target.value)} style={{ ...s.input, marginBottom: '1rem' }} />
                 )}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                  {assignedJobs
+                  {listedJobs
                     .filter(j => !jobSearch || j.project_name?.toLowerCase().includes(jobSearch.toLowerCase()) || String(j.job_number || '').includes(jobSearch))
                     .map(j => (
                       <div key={j.id} onClick={() => { setSelectedJobId(j.id); setJobSearch(''); if (pendingTab) { setActiveTab(pendingTab); setPendingTab('') } }} style={{ cursor: 'pointer', background: '#fff', border: '1px solid #e5e7eb', borderRadius: '10px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
@@ -1379,7 +1385,7 @@ export default function Field() {
               <>
                 {!activeTab && selectedJob && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1rem' }}>
-                    {assignedJobs.length > 1 && (
+                    {listedJobs.length > 1 && (
                       <button onClick={() => { setSelectedJobId(''); setActiveTab('') }} style={{ padding: '5px 12px', background: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: '7px', color: '#374151', fontSize: '13px', fontWeight: '600', cursor: 'pointer', flexShrink: 0 }}>← Projects</button>
                     )}
                     <div>

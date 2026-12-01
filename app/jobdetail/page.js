@@ -214,8 +214,8 @@ const s = {
   billingEntryExpanded: { borderTop: '1px solid var(--nv-border)', padding: '1rem 1.25rem', background: 'var(--nv-surface-alt)' },
 
   // ── Budget table ──
-  budgetTableHeader: { display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 60px 80px', gap: '12px', padding: '8px 12px 10px', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)', borderBottom: '1px solid var(--nv-border)', marginBottom: '4px', alignItems: 'center', background: 'var(--nv-surface-alt)' },
-  budgetTableRow: { display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 60px 80px', gap: '12px', padding: '12px', borderBottom: '1px solid var(--nv-border-dim)', alignItems: 'center' },
+  budgetTableHeader: { display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 72px 130px', gap: '12px', padding: '8px 12px 10px', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)', borderBottom: '1px solid var(--nv-border)', marginBottom: '4px', alignItems: 'center', background: 'var(--nv-surface-alt)' },
+  budgetTableRow: { display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 72px 130px', gap: '12px', padding: '12px', borderBottom: '1px solid var(--nv-border-dim)', alignItems: 'center' },
 
   // ── Misc ──
   emptyMsg: { fontSize: '13px', color: 'var(--nv-text-secondary)', textAlign: 'center', padding: '2rem 1rem' },
@@ -7634,7 +7634,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
   ]
 
   return (
-    <div style={s.page}>
+    <div style={s.page} className={aiOpen ? 'nv-ask-open' : undefined}>
       <header style={s.header} className="rx-safe-top">
         <div style={s.headerInner}>
           <div style={s.logoRow}>

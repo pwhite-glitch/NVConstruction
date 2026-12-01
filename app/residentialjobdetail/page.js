@@ -84,6 +84,9 @@ const filterChipStyle = (active) => ({
 const STAT_ALERT = ['#dc2626', '#b91c1c', '#ef4444']
 const STAT_WARNING = ['#d97706', '#a16207', '#c2410c']
 const statColor = (accent) => STAT_ALERT.includes(accent) ? 'var(--nv-red)' : STAT_WARNING.includes(accent) ? 'var(--nv-yellow)' : 'var(--nv-text-primary)'
+// Prompt 116d: flat Overview cell style (116c referenced FLAT without defining it, which
+// crashed the page). Same values commercial's ovCard inlines.
+const FLAT = { background: 'none', border: 'none', borderRadius: 0, boxShadow: 'none', padding: '1rem 0', margin: 0 }
 
 const s = {
   page: { minHeight: '100vh', background: 'var(--nv-page)', color: 'var(--nv-text-primary)', fontFamily: 'var(--nv-font)', fontSize: '14px' },
@@ -2109,7 +2112,7 @@ function ResidentialJobDetailInner() {
   const visibleTab = NAV_GROUPS.some(g => g.items.some(i => i.key === activeTab)) ? activeTab : 'overview'
 
   return (
-    <div style={s.page}>
+    <div style={s.page} className={aiOpen ? 'nv-ask-open' : undefined}>
       {/* STICKY HEADER */}
       <header style={s.header} className="rx-safe-top">
         <div style={s.headerInner}>

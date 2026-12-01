@@ -591,3 +591,8 @@ textarea:focus {
   .nv-ask-full { display: none; }
   .nv-ask-short { display: inline; }
 }
+/* Prompt 116d: on desktop, reserve a right gutter while the Ask panel is open so the fixed
+   panel no longer covers the right Overview column. Phones keep it as an overlay. */
+@media (min-width: 641px) {
+  .nv-ask-open { padding-right: calc(min(380px, calc(100vw - 32px)) + 24px); }
+}

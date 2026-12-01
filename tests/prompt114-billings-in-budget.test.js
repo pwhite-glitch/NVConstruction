@@ -317,8 +317,8 @@ describe('job page source', () => {
   test('table header and PDF have "Billed to date"; grid widened by one column', () => {
     expect(src).toMatch(/>Billed to date<\/span>/)
     expect(src).toMatch(/<th class="right">Billed to date<\/th>/)
-    expect(src).toMatch(/budgetTableHeader: \{ display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 60px 80px'/)
-    expect(src).toMatch(/budgetTableRow: \{ display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 60px 80px'/)
+    expect(src).toMatch(/budgetTableHeader: \{ display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 72px 130px'/)
+    expect(src).toMatch(/budgetTableRow: \{ display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 72px 130px'/)
   })
 
   test('red over-contract note, grey unplaced note, drill-down overage row, override note', () => {

@@ -50,6 +50,11 @@
   /* Shadows */
   --nv-shadow-sm:     0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
   --nv-shadow:        0 4px 6px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.04);
+
+  /* Type + shape (prompt116c). Inter is used only if installed; otherwise the OS UI font. */
+  --nv-font:          'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --nv-radius:        6px;
+  --nv-radius-card:   8px;
 }
 
 /* ── Base reset ───────────────────────────────────────────────────────────── */
@@ -136,6 +141,86 @@ textarea:focus {
   background: rgba(232,89,12,0.18);
   color: #fb923c;
   border-color: rgba(232,89,12,0.28);
+}
+
+/* ── Light, flush sidebar (job pages only, prompt116c) ───────────────────────
+   Modifier on top of .rx-sidebar. The dashboard keeps the navy rules above. */
+.rx-sidebar.rx-sidebar--light {
+  background: transparent !important;
+  border: none !important;
+  border-right: 1px solid var(--nv-border) !important;
+  border-radius: 0 !important;
+  padding: 4px 16px 4px 0 !important;
+  box-shadow: none !important;
+}
+.rx-sidebar--light .rx-sidebar-group {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--nv-text-tertiary);
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 0 8px;
+  margin-bottom: 4px;
+}
+.rx-sidebar--light .rx-sidebar-btn {
+  color: var(--nv-text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  border-radius: 6px;
+}
+.rx-sidebar--light .rx-sidebar-btn:hover {
+  background: var(--nv-surface-inset);
+  color: var(--nv-text-primary);
+}
+.rx-sidebar--light .rx-sidebar-btn:focus-visible {
+  outline: 2px solid var(--nv-orange);
+  outline-offset: -2px;
+}
+.rx-sidebar--light .rx-sidebar-btn.rx-active {
+  background: var(--nv-surface-inset);
+  border-left-color: var(--nv-orange);
+  color: var(--nv-text-primary);
+  font-weight: 600;
+}
+.rx-sidebar--light .rx-sidebar-badge,
+.rx-sidebar--light .rx-sidebar-badge-alert {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--nv-orange);
+  border: 1px solid var(--nv-orange-tint);
+  letter-spacing: 0;
+}
+
+/* Overview quick actions: borderless text buttons (prompt116c) */
+.nv-text-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 13px;
+  color: var(--nv-text-secondary);
+  cursor: pointer;
+  font-family: inherit;
+}
+.nv-text-btn:hover { text-decoration: underline; color: var(--nv-text-primary); }
+/* De-emphasized overview heading (Quick actions) */
+.nv-ov-muted > div { font-size: 12px !important; color: var(--nv-text-tertiary) !important; }
+.nv-text-btn:disabled { cursor: not-allowed; opacity: 0.5; text-decoration: none; }
+
+/* Overview: two flat columns with a hairline divider on desktop (prompt116c) */
+.nv-ov-sec { border-top: 1px solid var(--nv-border) !important; }
+.nv-ov-sec:first-child { border-top: none !important; padding-top: 0 !important; }
+.nv-ov-grid > * + * { border-left: 1px solid var(--nv-border); padding-left: 2rem; }
+/* Residential overview: 2-up grid of flat cells; hairline above every row but the first */
+.nv-ov-rgrid > .nv-ov-cell { border-top: 1px solid var(--nv-border) !important; }
+.nv-ov-rgrid > .nv-ov-cell:nth-child(-n+2) { border-top: none !important; padding-top: 0 !important; }
+@media (max-width: 640px) {
+  .nv-ov-rgrid > .nv-ov-cell:nth-child(2) { border-top: 1px solid var(--nv-border) !important; padding-top: 1rem !important; }
+  .nv-ov-grid { gap: 0 !important; }
+  .nv-ov-grid > * + * { border-left: none; padding-left: 0; }
+  .nv-ov-grid > * + * > .nv-ov-sec:first-child { border-top: 1px solid var(--nv-border) !important; padding-top: 1rem !important; }
 }
 
 /* Bottom nav ── hidden on desktop, shown on mobile */

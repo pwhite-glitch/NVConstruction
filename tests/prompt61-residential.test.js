@@ -395,11 +395,11 @@ describe('6) /api/res-inspections', () => {
     // last-draw half (including the "No owner/lender draws yet." fallback) is inside the gate
     expect(overview).toMatch(/\{showOwnerDraws && \(lastDraw \? \([\s\S]*?No owner\/lender draws yet\.<\/div>\)\}/)
     expect(overview).toMatch(/\{showOwnerDraws \? 'Punch & Last Draw' : 'Punch List'\}/)
-    expect(overview).toMatch(/\{showOwnerDraws && <button style=\{s\.btnSmGray\} onClick=\{\(\) => \{ setActiveTab\('ownerdraw'\); startDrawEdit\(null\) \}\}>\+ Owner draw<\/button>\}/)
+    expect(overview).toMatch(/\{showOwnerDraws && <button className="nv-text-btn" onClick=\{\(\) => \{ setActiveTab\('ownerdraw'\); startDrawEdit\(null\) \}\}>\+ Owner draw<\/button>\}/)
     // the open-punch count, Inspections card and '+ Inspection' action are NOT gated
     expect(overview).toMatch(/<strong>\{openPunch\.length\}<\/strong> open punch item/)
     expect(overview).not.toMatch(/showOwnerDraws[^\n]*openPunch/)
-    expect(overview).toMatch(/\n\s*<button style=\{s\.btnSmGray\} onClick=\{\(\) => \{ setActiveTab\('inspections'\); setShowAddInspection\(true\) \}\}>\+ Inspection<\/button>/)
+    expect(overview).toMatch(/\n\s*<button className="nv-text-btn" onClick=\{\(\) => \{ setActiveTab\('inspections'\); setShowAddInspection\(true\) \}\}>\+ Inspection<\/button>/)
     expect(overview).toMatch(/Upcoming inspections/)
     // no ungated jump to the owner-draw tab is left anywhere outside the tab itself
     const outsideTab = page.slice(0, page.indexOf("{visibleTab === 'ownerdraw' && ("))

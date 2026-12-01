@@ -218,7 +218,7 @@ describe('job page — contracts card source', () => {
       expect(card).not.toContain(bad)
     }
     expect(card).toContain("cardActions.primaryTone === 'brand' ? s.btnSmallPrimary : s.btnSmall")
-    expect(page).toMatch(/btnSmallPrimary: \{ padding: '5px 12px', background: '#e8590c', color: '#fff'/)
+    expect(page).toMatch(/btnSmallPrimary: \{ padding: '5px 12px', background: 'var\(--nv-orange\)', color: '#fff'/)
     expect(card).toContain('style={s.contractPill(cardStatus.tone)}')
     expect((card.match(/s\.contractPill\(/g) || []).length).toBe(1)
     expect(card).not.toContain('s.contractBadge(c.status)')

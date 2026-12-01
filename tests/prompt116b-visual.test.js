@@ -37,9 +37,9 @@ describe('prompt116b: neutral buttons', () => {
   })
 
   test('the primary buttons stay solid orange', () => {
-    expect(styleBlock(commercial)).toMatch(/\n  btn: \{ padding: '9px 20px', background: '#e8590c'/)
-    expect(styleBlock(commercial)).toMatch(/btnSmallPrimary: \{ padding: '5px 12px', background: '#e8590c'/)
-    expect(styleBlock(residential)).toMatch(/\n  btn: \{ padding: '9px 20px', background: '#e8590c'/)
+    expect(styleBlock(commercial)).toMatch(/\n  btn: \{ padding: '9px 20px', background: 'var\(--nv-orange\)'/)
+    expect(styleBlock(commercial)).toMatch(/btnSmallPrimary: \{ padding: '5px 12px', background: 'var\(--nv-orange\)'/)
+    expect(styleBlock(residential)).toMatch(/\n  btn: \{ padding: '9px 20px', background: 'var\(--nv-orange\)'/)
   })
 })
 

@@ -18,7 +18,7 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body style={{ backgroundColor: '#f4f6f8', fontFamily: "'Inter', system-ui, sans-serif", color: '#111827', margin: 0 }}>
+      <body style={{ backgroundColor: '#f4f6f8', fontFamily: 'var(--nv-font)', color: '#111827', margin: 0 }}>
         <PreviewBanner />
         {children}
         <DevRoleSwitcher />

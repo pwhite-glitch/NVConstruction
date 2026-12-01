@@ -400,7 +400,7 @@ describe('6) /api/res-inspections', () => {
     expect(overview).toMatch(/<strong>\{openPunch\.length\}<\/strong> open punch item/)
     expect(overview).not.toMatch(/showOwnerDraws[^\n]*openPunch/)
     expect(overview).toMatch(/\n\s*<button style=\{s\.btnSmGray\} onClick=\{\(\) => \{ setActiveTab\('inspections'\); setShowAddInspection\(true\) \}\}>\+ Inspection<\/button>/)
-    expect(overview).toMatch(/Upcoming Inspections/)
+    expect(overview).toMatch(/Upcoming inspections/)
     // no ungated jump to the owner-draw tab is left anywhere outside the tab itself
     const outsideTab = page.slice(0, page.indexOf("{visibleTab === 'ownerdraw' && ("))
     const jumps = [...outsideTab.matchAll(/setActiveTab\('ownerdraw'\)|tab: 'ownerdraw'/g)].map(m => outsideTab.slice(Math.max(0, m.index - 120), m.index))

@@ -442,7 +442,7 @@ describe('wiring', () => {
     expect(page).toMatch(/exhibitCheck\('send it for signature without it'\)/)
     expect(page).toMatch(/exhibits: check\.include/)
     expect(page).toMatch(/\/api\/subcontracts\/signed-upload/)
-    expect(page).toMatch(/Billing Schedule \(Exhibit B\)/)
+    expect(page).toMatch(/Billing schedule \(Exhibit B\)/)
     expect(page).toMatch(/signedMethodLabel\(c\.signed_method\)/)
   })
   test('signing request POST and sub-initiated signing attach exhibits; sign page shows them', () => {

@@ -92,7 +92,7 @@ describe('prompt 95 — "+ New draw request" requires a linked sub draw request'
   test('button and form are always the draw-request version', () => {
     expect(job).toContain('}}>+ New draw request</button>')
     expect(job).not.toContain("'+ New application'}")
-    expect(newForm).toContain('New Draw Request')
+    expect(newForm).toContain('New draw request')
     expect(newForm).not.toContain('New AIA Application')
   })
   test('form: link select + editable Period from/to defaulting to the Central month; no biweekly/month picker', () => {

@@ -401,7 +401,7 @@ describe('page / route wiring', () => {
   test('Cash Flow POs out card warns when POs could not load', () => {
     expect(page).toMatch(/setPoLoadError\(true\)/)
     const start = page.indexOf("{activeTab === 'cashflow' && (() => {")
-    expect(page.slice(start, start + 12000)).toMatch(/poLoadError && <div[^>]*>⚠ POs couldn't load/)
+    expect(page.slice(start, start + 12000)).toMatch(/poLoadError && <div[^>]*>POs couldn't load/)
   })
 
   test('cash outlook keeps only linked direct costs (filtered in JS: prompt51 test stub has no .not())', () => {

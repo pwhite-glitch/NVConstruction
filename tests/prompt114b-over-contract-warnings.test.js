@@ -219,7 +219,7 @@ describe('job page (commercial)', () => {
   })
   test('contract card note when billed past the revised value', () => {
     expect(src).toContain('{contractRemaining < -0.01 && (')
-    expect(src).toContain('⚠ Billed ${fmtCents(contractApproved)} — ${fmtCents(-contractRemaining)} over the ${fmtCents(c.adjusted_contract_value)} contract')
+    expect(src).toContain('Billed ${fmtCents(contractApproved)} — ${fmtCents(-contractRemaining)} over the ${fmtCents(c.adjusted_contract_value)} contract')
   })
 })
 
@@ -248,6 +248,7 @@ describe('residential budget tab', () => {
   test('red over-contract note above the budget table (114a text)', () => {
     expect(src).toContain('contractsBilledOver({ contracts, subCOs, billed: subBilled })')
     expect(src).toContain("billed $${fmtWhole(o.billed)} vs $${fmtWhole(o.revised)} contract (+$${fmtWhole(o.over)})")
-    expect(src.indexOf('⚠ {billedOverNoteText(o)}')).toBeLessThan(src.indexOf("['Description', 'Code', 'Cost', 'Bank', 'Committed', 'Spent', 'Variance', '']"))
+    expect(src.indexOf('{billedOverNoteText(o)}')).toBeGreaterThan(-1)
+    expect(src.indexOf('{billedOverNoteText(o)}')).toBeLessThan(src.indexOf("['Description', 'Code', 'Cost', 'Bank', 'Committed', 'Spent', 'Variance', '']"))
   })
 })

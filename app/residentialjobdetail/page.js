@@ -58,6 +58,13 @@ const supabase = createClient(
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const fmtDate = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString() : '—'
 
+// Prompt 116a: display-only label for raw data values (status/role/category) that used to be
+// shown through CSS uppercase. 'on_hold' -> 'On hold'. Never used for comparisons.
+const sentenceLabel = v => {
+  const t = String(v ?? '').replace(/_/g, ' ')
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : t
+}
+
 const s = {
   page: { minHeight: '100vh', background: '#f4f6f8', color: '#111827', fontFamily: "'Inter', sans-serif", fontSize: '14px' },
   header: { background: '#fff', borderBottom: '1px solid #e5e7eb', padding: '0 1.5rem', position: 'sticky', top: 0, zIndex: 10 },
@@ -65,15 +72,15 @@ const s = {
   logoRow: { display: 'flex', alignItems: 'center', gap: '10px' },
   logoImg: { width: '32px', height: '32px', objectFit: 'contain' },
   logoName: { fontWeight: '700', fontSize: '14px', color: '#111827', letterSpacing: '0.5px' },
-  logoSub: { fontSize: '11px', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' },
+  logoSub: { fontSize: '12px', color: '#6b7280', letterSpacing: '0', textTransform: 'none' },
   main: { maxWidth: '1320px', margin: '0 auto', padding: '2rem 1.5rem' },
   backBtn: { display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#6b7280', fontSize: '13px', cursor: 'pointer', background: 'none', border: 'none', padding: 0, marginBottom: '1.5rem' },
   jobTitle: { fontSize: '22px', fontWeight: '700', color: '#111827', margin: '0 0 4px' },
   jobMeta: { fontSize: '13px', color: '#6b7280', margin: '0 0 1.5rem' },
   body: { padding: '0' },
   card: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '20px', marginBottom: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' },
-  cardTitle: { fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', margin: '0 0 16px' },
-  label: { display: 'block', fontSize: '11px', fontWeight: '600', color: '#374151', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '6px' },
+  cardTitle: { fontSize: '12px', fontWeight: '600', color: '#6b7280', letterSpacing: '0', textTransform: 'none', margin: '0 0 16px' },
+  label: { display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', letterSpacing: '0', textTransform: 'none', marginBottom: '6px' },
   input: { width: '100%', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', padding: '9px 12px', color: '#111827', fontSize: '13px', outline: 'none', boxSizing: 'border-box' },
   select: { width: '100%', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', padding: '9px 12px', color: '#111827', fontSize: '13px', outline: 'none', boxSizing: 'border-box' },
   textarea: { width: '100%', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', padding: '9px 12px', color: '#111827', fontSize: '13px', outline: 'none', resize: 'vertical', boxSizing: 'border-box' },
@@ -94,10 +101,10 @@ const s = {
   badge: (color) => {
     const map = { orange: ['#fff7ed','#c2410c','#fed7aa'], green: ['#f0fdf4','#15803d','#bbf7d0'], red: ['#fef2f2','#dc2626','#fecaca'], blue: ['#eff6ff','#1d4ed8','#bfdbfe'], gray: ['#f9fafb','#6b7280','#e5e7eb'], amber: ['#fefce8','#a16207','#fde68a'] }
     const [bg, fg, border] = map[color] || map.gray
-    return { display: 'inline-block', padding: '2px 9px', borderRadius: '99px', fontSize: '10px', fontWeight: '700', letterSpacing: '0.5px', background: bg, color: fg, border: `1px solid ${border}` }
+    return { display: 'inline-block', padding: '2px 9px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: bg, color: fg, border: `1px solid ${border}` }
   },
   statCard: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '14px 16px', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' },
-  statLabel: { fontSize: '11px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' },
+  statLabel: { fontSize: '12px', color: '#6b7280', letterSpacing: '0', textTransform: 'none', marginBottom: '4px' },
   statValue: (color) => ({ fontSize: '20px', fontWeight: '700', color: color || '#111827', fontFamily: 'monospace' }),
   emptyMsg: { color: '#9ca3af', fontSize: '13px', textAlign: 'center', padding: '32px 0' },
   tableRow: { display: 'grid', gap: '12px', padding: '10px 0', borderBottom: '1px solid #f3f4f6', alignItems: 'center' },
@@ -128,7 +135,7 @@ function BillingScheduleFields({ title, prefix, form, setForm }) {
   const label = billingScheduleLabel({ ...form, [fk]: freq }, prefix)
   return (
     <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '12px' }}>
-      <p style={{ margin: '0 0 10px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>{title}</p>
+      <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: '#6b7280' }}>{title}</p>
       <div className="rx-grid-2" style={{ ...s.grid2, marginBottom: '6px' }}>
         <div>
           <label style={s.label}>Frequency</label>
@@ -2094,7 +2101,19 @@ function ResidentialJobDetailInner() {
               <div style={s.logoSub}>Residential</div>
             </div>
           </div>
-          <button style={{ padding: '7px 16px', background: 'transparent', border: '1px solid #d1d5db', borderRadius: '8px', color: '#6b7280', cursor: 'pointer', fontSize: '13px' }} onClick={async () => { await supabase.auth.signOut(); router.push('/login') }}>Sign out</button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              type="button"
+              className="nv-ask-btn nv-ask-header"
+              aria-expanded={aiOpen}
+              aria-label="Ask about this job"
+              onClick={() => setAiOpen(o => !o)}
+            >
+              <span className="nv-ask-full">Ask about this job</span>
+              <span className="nv-ask-short" aria-hidden="true">Ask</span>
+            </button>
+            <button style={{ padding: '7px 16px', background: 'transparent', border: '1px solid #d1d5db', borderRadius: '8px', color: '#6b7280', cursor: 'pointer', fontSize: '13px' }} onClick={async () => { await supabase.auth.signOut(); router.push('/login') }}>Sign out</button>
+          </div>
         </div>
       </header>
 
@@ -2122,14 +2141,14 @@ function ResidentialJobDetailInner() {
               {job.permit_number ? ' · Permit ' + job.permit_number : ''}
             </p>
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              <span style={s.badge(statusNorm === 'complete' ? 'gray' : statusNorm === 'on_hold' ? 'amber' : 'green')}>{statusNorm === 'complete' ? 'COMPLETE' : statusNorm === 'on_hold' ? 'ON HOLD' : 'ACTIVE'}</span>
-              {job.archived && <span style={s.badge('gray')}>ARCHIVED</span>}
+              <span style={s.badge(statusNorm === 'complete' ? 'gray' : statusNorm === 'on_hold' ? 'amber' : 'green')}>{statusNorm === 'complete' ? 'Complete' : statusNorm === 'on_hold' ? 'On hold' : 'Active'}</span>
+              {job.archived && <span style={s.badge('gray')}>Archived</span>}
             </div>
           </div>
           {canPM && !job.archived && (
             statusNorm !== 'complete'
-              ? <button style={{ ...s.btnGreen, padding: '9px 16px', textTransform: 'uppercase', letterSpacing: '1px', opacity: completing ? 0.6 : 1 }} disabled={completing} onClick={() => completeJob(true)}>{completing ? 'Working…' : '✓ Complete Job & Report'}</button>
-              : <button style={{ ...s.btnSmGray, padding: '9px 16px' }} disabled={completing} onClick={() => completeJob(false)}>{completing ? 'Working…' : 'Generate Report'}</button>
+              ? <button style={{ ...s.btnGreen, padding: '9px 16px', opacity: completing ? 0.6 : 1 }} disabled={completing} onClick={() => completeJob(true)}>{completing ? 'Working…' : 'Complete job and report'}</button>
+              : <button style={{ ...s.btnSmGray, padding: '9px 16px' }} disabled={completing} onClick={() => completeJob(false)}>{completing ? 'Working…' : 'Generate report'}</button>
           )}
         </div>
 
@@ -2185,7 +2204,7 @@ function ResidentialJobDetailInner() {
           <>
             <div className="rx-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
               <div style={s.card}>
-                <p style={s.cardTitle}>Financial Summary</p>
+                <p style={s.cardTitle}>Financial summary</p>
                 {[
                   ['Contract (base)', '$' + fmt(baseContract)],
                   ['Approved homeowner COs', '$' + fmt(approvedCOs)],
@@ -2203,10 +2222,10 @@ function ResidentialJobDetailInner() {
                     <span style={{ color: '#6b7280' }}>{k}</span><span style={{ fontFamily: 'monospace', color: '#111827', whiteSpace: 'nowrap' }}>{v}</span>
                   </div>
                 ))}
-                {unlinked.length > 0 && <div style={{ marginTop: '8px', fontSize: '12px', color: '#c2410c' }}>⚠ {unlinked.length} subcontract{unlinked.length !== 1 ? 's are' : ' is'} not linked to a budget line and not in Committed.</div>}
+                {unlinked.length > 0 && <div style={{ marginTop: '8px', fontSize: '12px', color: '#c2410c' }}>{unlinked.length} subcontract{unlinked.length !== 1 ? 's are' : ' is'} not linked to a budget line and not in Committed.</div>}
               </div>
               <div style={s.card}>
-                <p style={s.cardTitle}>Needs Attention</p>
+                <p style={s.cardTitle}>Needs attention</p>
                 {[
                   { n: pendingCosts.length, label: 'direct cost(s) waiting for approval', tab: 'costs' },
                   { n: pendingPrimeCOs.length, label: 'homeowner change order(s) pending', tab: 'changeorders' },
@@ -2222,7 +2241,7 @@ function ResidentialJobDetailInner() {
                 {pendingCosts.length + pendingPrimeCOs.length + pendingSubCOs.length + pendingBillings.length + unknownFundedShown + punchList.filter(p => p.status === 'sub_complete').length === 0 && <div style={{ fontSize: '13px', color: '#15803d' }}>Nothing waiting.</div>}
               </div>
               <div style={s.card}>
-                <p style={s.cardTitle}>Upcoming Inspections</p>
+                <p style={s.cardTitle}>Upcoming inspections</p>
                 {upcomingInspections.length === 0 ? <div style={{ fontSize: '13px', color: '#9ca3af' }}>None scheduled.</div> : upcomingInspections.slice(0, 5).map(i => (
                   <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f3f4f6', fontSize: '13px' }}>
                     <span>{i.inspection_type}</span><span style={{ color: '#6b7280' }}>{fmtDate(i.scheduled_date)}</span>
@@ -2241,14 +2260,14 @@ function ResidentialJobDetailInner() {
                 ) : <div style={{ fontSize: '13px', color: '#9ca3af' }}>No owner/lender draws yet.</div>)}
               </div>
               <div style={s.card}>
-                <p style={s.cardTitle}>Key Contacts</p>
+                <p style={s.cardTitle}>Key contacts</p>
                 {job.owner_name && <div style={{ fontSize: '13px', padding: '4px 0' }}><strong>{job.owner_name}</strong> <span style={{ color: '#6b7280' }}>· Homeowner{job.owner_phone ? ' · ' + job.owner_phone : ''}{job.owner_email ? ' · ' + job.owner_email : ''}</span></div>}
                 {job.pm_email && <div style={{ fontSize: '13px', padding: '4px 0' }}><strong>PM</strong> <span style={{ color: '#6b7280' }}>· {job.pm_email}</span></div>}
                 {contacts.slice(0, 4).map(c => <div key={c.id} style={{ fontSize: '13px', padding: '4px 0' }}><strong>{c.name}</strong> <span style={{ color: '#6b7280' }}>{c.role ? '· ' + c.role : ''}{c.phone ? ' · ' + c.phone : ''}</span></div>)}
                 {!job.owner_name && !job.pm_email && contacts.length === 0 && <div style={{ fontSize: '13px', color: '#9ca3af' }}>No contacts yet.</div>}
               </div>
               <div style={s.card}>
-                <p style={s.cardTitle}>Quick Actions</p>
+                <p style={s.cardTitle}>Quick actions</p>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <button style={s.btnSmGray} onClick={() => { setActiveTab('costs'); setShowDcForm(true) }}>+ Log cost</button>
                   <button style={s.btnSmGray} onClick={() => { setActiveTab('changeorders'); setShowAddCO(true) }}>+ Change order</button>
@@ -2266,7 +2285,7 @@ function ResidentialJobDetailInner() {
           <>
             <div style={s.card}>
               <div className="rx-stack-sm" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', gap: '8px' }}>
-                <p style={{ ...s.cardTitle, margin: 0 }}>Project Details</p>
+                <p style={{ ...s.cardTitle, margin: 0 }}>Project details</p>
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                   {detailsMsg && <span style={detailsMsg.startsWith('Error') ? s.errMsg : s.successMsg}>{detailsMsg}</span>}
                   {editingDetails
@@ -2349,7 +2368,7 @@ function ResidentialJobDetailInner() {
                     ['Notes', job.scope_notes],
                   ].map(([label, val]) => (
                     <div key={label}>
-                      <div style={{ fontSize: '11px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '3px' }}>{label}</div>
+                      <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '3px' }}>{label}</div>
                       <div style={{ fontSize: '14px', color: val ? '#111827' : '#9ca3af', whiteSpace: label === 'Notes' ? 'pre-wrap' : undefined, wordBreak: 'break-word' }}>{val || '—'}</div>
                     </div>
                   ))}
@@ -2371,7 +2390,7 @@ function ResidentialJobDetailInner() {
 
             {unlinked.length > 0 && (
               <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#c2410c', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '13px' }}>
-                ⚠ {unlinked.length} subcontract{unlinked.length !== 1 ? 's' : ''} not linked to any budget line and not counted in Committed: {unlinked.map(c => c.vendor_name || 'Unnamed').join(', ')}
+                {unlinked.length} subcontract{unlinked.length !== 1 ? 's' : ''} not linked to any budget line and not counted in Committed: {unlinked.map(c => c.vendor_name || 'Unnamed').join(', ')}
               </div>
             )}
             {amountsDiffer(dcTotal, dcOnLines) && (
@@ -2442,7 +2461,7 @@ function ResidentialJobDetailInner() {
                       </div>
                       <div style={{ maxHeight: '360px', overflowY: 'auto' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: '28px 3fr 1fr 1fr', gap: '10px', padding: '0 0 8px', borderBottom: '1px solid #e5e7eb', position: 'sticky', top: 0, background: '#f9fafb' }}>
-                          {['', 'Description', 'Section', 'Amount'].map(h => <div key={h} style={{ fontSize: '10px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: '700' }}>{h}</div>)}
+                          {['', 'Description', 'Section', 'Amount'].map(h => <div key={h} style={{ fontSize: '11px', color: '#6b7280', fontWeight: '700' }}>{h}</div>)}
                         </div>
                         {parsedItems.map((item, i) => (
                           <label key={i} style={{ display: 'grid', gridTemplateColumns: '28px 3fr 1fr 1fr', gap: '10px', padding: '8px 0', borderBottom: '1px solid #f3f4f6', alignItems: 'center', cursor: 'pointer' }}>
@@ -2460,7 +2479,7 @@ function ResidentialJobDetailInner() {
                         ))}
                         <div style={{ display: 'grid', gridTemplateColumns: '28px 3fr 1fr 1fr', gap: '10px', padding: '10px 0', marginTop: '4px', borderTop: '1px solid #e5e7eb' }}>
                           <span />
-                          <span style={{ fontSize: '12px', fontWeight: '700', color: '#6b7280', textTransform: 'uppercase' }}>Selected total</span>
+                          <span style={{ fontSize: '13px', fontWeight: '700', color: '#6b7280' }}>Selected total</span>
                           <span />
                           <span style={{ fontSize: '14px', fontWeight: '700', fontFamily: 'monospace' }}>
                             ${fmt(parsedItems.filter((_, i) => selectedImportIds.has(i)).reduce((a, x) => a + Number(x.amount || 0), 0))}
@@ -2493,15 +2512,15 @@ function ResidentialJobDetailInner() {
                   {(billedOverContracts.length > 0 || overageUnassigned.total > 0) && (
                     <div style={{ marginBottom: '12px' }}>
                       {billedOverContracts.map(o => (
-                        <div key={o.contract.id} style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>⚠ {billedOverNoteText(o)}</div>
+                        <div key={o.contract.id} style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>{billedOverNoteText(o)}</div>
                       ))}
                       {/* Prompt 114c: overage on no budget line — counted in Committed; the PM picks the line. */}
                       {overageUnassigned.total > 0 && (
-                        <div style={{ fontSize: '13px', color: '#dc2626', fontWeight: '700', marginBottom: '4px' }}>⚠ ${fmtWhole(overageUnassigned.total)} overage not on a budget line (counted in Committed)</div>
+                        <div style={{ fontSize: '13px', color: '#dc2626', fontWeight: '700', marginBottom: '4px' }}>${fmtWhole(overageUnassigned.total)} overage not on a budget line (counted in Committed)</div>
                       )}
                       {overageUnassigned.items.map(x => (
                         <div key={`un-${x.contract.id}`} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>
-                          <span>⚠ {overageContractName(x.contract)}: ${fmtWhole(x.over)} overage not on a budget line{x.reason === 'no_line' ? ' (the contract has no budget line)' : ''}</span>
+                          <span>{overageContractName(x.contract)}: ${fmtWhole(x.over)} overage not on a budget line{x.reason === 'no_line' ? ' (the contract has no budget line)' : ''}</span>
                           {x.reason === 'split' && (
                             <OverageLinePicker
                               contractId={x.contract.id}
@@ -2515,13 +2534,13 @@ function ResidentialJobDetailInner() {
                         </div>
                       ))}
                       {overageUnassigned.subs.map(u => (
-                        <div key={`unsub-${u.name}`} style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>⚠ {u.name} billed ${fmtWhole(u.billed)} vs ${fmtWhole(u.contractsTotal)} across its contracts (+${fmtWhole(u.over)}) — billings aren&apos;t tied to a contract — split them by contract / SOV to place them</div>
+                        <div key={`unsub-${u.name}`} style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>{u.name} billed ${fmtWhole(u.billed)} vs ${fmtWhole(u.contractsTotal)} across its contracts (+${fmtWhole(u.over)}) — billings aren&apos;t tied to a contract — split them by contract / SOV to place them</div>
                       ))}
                     </div>
                   )}
                   <div style={{ overflowX: 'auto' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: BUDGET_COLS, gap: '10px', padding: '0 0 8px', borderBottom: '1px solid #e5e7eb', minWidth: '800px' }}>
-                    {['Description', 'Code', 'Cost', 'Bank', 'Committed', 'Spent', 'Variance', ''].map(h => <div key={h} style={{ fontSize: '10px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: '700' }}>{h}</div>)}
+                    {['Description', 'Code', 'Cost', 'Bank', 'Committed', 'Spent', 'Variance', ''].map(h => <div key={h} style={{ fontSize: '11px', color: '#6b7280', fontWeight: '700' }}>{h}</div>)}
                   </div>
                   {budgetItems.map(item => {
                     const committed = committedOnLine(item.id, subBilled)
@@ -2562,7 +2581,7 @@ function ResidentialJobDetailInner() {
                     )
                   })}
                   <div style={{ display: 'grid', gridTemplateColumns: BUDGET_COLS, gap: '10px', padding: '10px 0', marginTop: '4px', borderTop: '1px solid #d1d5db', minWidth: '800px' }}>
-                    <span style={{ fontSize: '12px', fontWeight: '700', color: '#6b7280', textTransform: 'uppercase' }}>Total</span>
+                    <span style={{ fontSize: '13px', fontWeight: '700', color: '#6b7280' }}>Total</span>
                     <span />
                     <span style={{ fontSize: '14px', fontWeight: '700', fontFamily: 'monospace' }}>${fmt(budgetTotal)}</span>
                     <span style={{ fontSize: '14px', fontWeight: '700', fontFamily: 'monospace' }}>${fmt(bankTotal)}</span>
@@ -2717,7 +2736,7 @@ function ResidentialJobDetailInner() {
                             {c.receipt_url && (
                               <button style={s.btnSmGray} onClick={() => openDCReceipt(c.receipt_url)}>Receipt</button>
                             )}
-                            {dcBilledLockReason(c) && <span title={dcBilledLockReason(c) + (c.drawn_application_id ? ' Amount, status and budget line are locked until then.' : ' Amount and status are locked until then. The budget line can still be set.')} style={{ fontSize: '11px', color: '#6b7280', fontWeight: 600 }}>🔒 Billed</span>}
+                            {dcBilledLockReason(c) && <span title={dcBilledLockReason(c) + (c.drawn_application_id ? ' Amount, status and budget line are locked until then.' : ' Amount and status are locked until then. The budget line can still be set.')} style={{ fontSize: '11px', color: '#6b7280', fontWeight: 600 }}>Locked</span>}
                             <button style={{ ...s.btnSmGray, ...(dcBilledLockReason(c) ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }} disabled={!!dcBilledLockReason(c)} title={dcBilledLockReason(c) || undefined} onClick={() => { setEditingCostId(editingCostId === c.id ? null : c.id); setEditCostForm({ cost_date: c.cost_date || '', description: c.description || '', category: c.category || 'Materials', amount: c.amount || '', is_credit: !!c.is_credit, notes: c.notes || '', budget_item_id: c.budget_item_id || '' }); setEditCostErr('') }}>Edit</button>
                             {!c.budget_item_id && (
                               <select style={{ ...s.select, width: '160px', fontSize: '12px', padding: '4px 8px' }} defaultValue="" onChange={e => assignDCBudgetItem(c.id, e.target.value)}>
@@ -2845,7 +2864,7 @@ function ResidentialJobDetailInner() {
               </form>
             )}
 
-            {unlinked.length > 0 && <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#c2410c', borderRadius: '8px', padding: '8px 12px', marginBottom: '12px', fontSize: '12px' }}>⚠ Not linked to a budget line (not in Committed): {unlinked.map(c => c.vendor_name || 'Unnamed').join(', ')}</div>}
+            {unlinked.length > 0 && <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#c2410c', borderRadius: '8px', padding: '8px 12px', marginBottom: '12px', fontSize: '12px' }}>Not linked to a budget line (not in Committed): {unlinked.map(c => c.vendor_name || 'Unnamed').join(', ')}</div>}
             {contracts.length === 0 ? (
               <div style={s.emptyMsg}>No subcontractors yet. Add a sub to get started.</div>
             ) : contracts.map(c => {
@@ -2889,7 +2908,7 @@ function ResidentialJobDetailInner() {
                           <div style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{c.vendor_name || '—'}</div>
                           <div style={{ fontSize: '12px', color: '#6b7280' }}>{c.description || '—'}{lines.length ? ' · ' + lines.join(', ') : ' · no budget line'}</div>
                           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' }}>
-                            <span style={s.badge(signed ? 'green' : 'gray')}>{signed ? 'SIGNED' : (c.status || 'unsigned').toUpperCase()}</span>
+                            <span style={s.badge(signed ? 'green' : 'gray')}>{signed ? 'Signed' : sentenceLabel(c.status || 'unsigned')}</span>
                             {coi && <span style={s.badge(coi.c)}>{coi.t}</span>}
                             {waiversSigned > 0 && <span style={s.badge('green')}>{waiversSigned} waiver{waiversSigned !== 1 ? 's' : ''} signed</span>}
                             {waiversOut > 0 && <span style={s.badge('amber')}>{waiversOut} waiver{waiversOut !== 1 ? 's' : ''} outstanding</span>}
@@ -2913,7 +2932,7 @@ function ResidentialJobDetailInner() {
                           ['Retainage', (c.retainage_pct != null ? c.retainage_pct + '% · ' : '') + '$' + fmt(alloc.retainageApproved) + ' held'],
                         ].map(([k, v]) => (
                           <div key={k} style={{ background: '#f9fafb', border: '1px solid #f3f4f6', borderRadius: '6px', padding: '6px 8px' }}>
-                            <div style={{ fontSize: '10px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{k}</div>
+                            <div style={{ fontSize: '11px', color: '#6b7280' }}>{k}</div>
                             <div style={{ fontSize: '13px', fontFamily: 'monospace', color: k === 'Remaining' && revisedValue - billed < 0 ? '#dc2626' : '#111827' }}>{v}</div>
                           </div>
                         ))}
@@ -2964,7 +2983,7 @@ function ResidentialJobDetailInner() {
 
               <div style={s.card}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: showNewPO ? '16px' : 0 }}>
-                  <p style={{ ...s.cardTitle, margin: 0 }}>Purchase Orders</p>
+                  <p style={{ ...s.cardTitle, margin: 0 }}>Purchase orders</p>
                   <button style={s.btnSmallOrange} onClick={() => { setShowNewPO(v => !v); setEditingPOId(null) }}>{showNewPO ? 'Cancel' : '+ New PO'}</button>
                 </div>
                 {showNewPO && (
@@ -2998,7 +3017,7 @@ function ResidentialJobDetailInner() {
                             {po.description && <span style={{ fontSize: '12px', color: '#6b7280' }}>{po.description}</span>}
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px', flexWrap: 'wrap' }}>
-                            <span style={{ ...s.badge(PO_BADGE[po.status] || 'gray'), textTransform: 'uppercase' }}>{po.status}</span>
+                            <span style={{ ...s.badge(PO_BADGE[po.status] || 'gray') }}>{sentenceLabel(po.status)}</span>
                             {jobPOPayer(job) ? <POPayerTag po={po} job={job} /> : <span style={s.badge(po.payment_type === 'reimbursement' ? 'blue' : 'gray')}>{po.payment_type === 'reimbursement' ? 'Reimbursement' : 'Check to vendor'}</span>}
                             {!poInv.migrationMissing && poInv.loaded && <POPaymentBadge po={po} job={job} invoices={poInv.byPO[po.id]} />}
                             {bi ? <span style={{ fontSize: '11px', color: '#6b7280' }}>{bi.cost_code ? `${bi.cost_code} · ` : ''}{bi.description}</span> : <span style={{ fontSize: '11px', color: '#9ca3af' }}>No budget line</span>}
@@ -3241,12 +3260,12 @@ function ResidentialJobDetailInner() {
                             <div style={{ fontSize: '12px', color: '#6b7280' }}>{period}{b.work_description ? ' · ' + b.work_description : ''}</div>
                             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
                               {b.lien_waiver_signed_at
-                                ? <span style={s.badge('green')}>WAIVER SIGNED</span>
-                                : b.status === 'approved' && b.lien_waiver_sent_at ? <span style={s.badge('amber')}>WAIVER SENT</span>
-                                : b.status === 'approved' ? <span style={s.badge('gray')}>NO WAIVER YET</span> : null}
-                              {b.lien_waiver_received && <span style={s.badge('green')}>WAIVER RECEIVED</span>}
-                              {b.paid_at && <span style={s.badge('blue')}>PAID {new Date(b.paid_at).toLocaleDateString()}</span>}
-                              {!b.paid_at && billingPaymentSummary(b).partial && <span style={s.badge('amber')}>PARTIAL ${billingPaymentSummary(b).paid.toLocaleString()} · ${billingPaymentSummary(b).remaining.toLocaleString()} left</span>}
+                                ? <span style={s.badge('green')}>Waiver signed</span>
+                                : b.status === 'approved' && b.lien_waiver_sent_at ? <span style={s.badge('amber')}>Waiver sent</span>
+                                : b.status === 'approved' ? <span style={s.badge('gray')}>No waiver yet</span> : null}
+                              {b.lien_waiver_received && <span style={s.badge('green')}>Waiver received</span>}
+                              {b.paid_at && <span style={s.badge('blue')}>Paid {new Date(b.paid_at).toLocaleDateString()}</span>}
+                              {!b.paid_at && billingPaymentSummary(b).partial && <span style={s.badge('amber')}>Partial ${billingPaymentSummary(b).paid.toLocaleString()} · ${billingPaymentSummary(b).remaining.toLocaleString()} left</span>}
                             </div>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -3259,7 +3278,7 @@ function ResidentialJobDetailInner() {
                               <button onClick={() => updateBillingStatus(b.id, 'approved')} style={s.btnGreen}>Approve</button>
                               <button onClick={() => updateBillingStatus(b.id, 'rejected')} style={s.btnRed}>Reject</button>
                             </>)}
-                            {b.doc_url && <button style={s.btnSmGray} title="Open the sub's invoice" onClick={() => openStorageFile(supabase, 'billing-docs', b.doc_url, 3600).then(u => { if (!u) alert('Could not open the invoice.') })}>📎 Invoice</button>}
+                            {b.doc_url && <button style={s.btnSmGray} title="Open the sub's invoice" onClick={() => openStorageFile(supabase, 'billing-docs', b.doc_url, 3600).then(u => { if (!u) alert('Could not open the invoice.') })}>Invoice</button>}
                             {b.lien_waiver_signed_at && <button style={s.btnSmGray} onClick={() => viewBillingWaiver(b)}>View Waiver</button>}
                             {canPM && !billingDeleteBlock(b) && <button title="Delete this billing" onClick={() => deleteBilling(b.id)} style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', fontSize: '18px', lineHeight: 1, padding: '0 2px' }}>×</button>}
                           </div>
@@ -3315,7 +3334,7 @@ function ResidentialJobDetailInner() {
                             {ownerDraw && (
                               <div style={{ fontSize: '12px', color: ownerMismatch ? '#92400e' : '#6b7280', marginTop: '2px' }}>
                                 Owner/Lender Draw #{ownerDraw.draw_number} · ${fmt(ownerDraw.amount_requested)} · {ownerDraw.status}
-                                {ownerMismatch && <> — ⚠ differs from packaged total by ${fmt(Math.abs(Number(ownerDraw.amount_requested || 0) - drTotal))}</>}
+                                {ownerMismatch && <> — differs from packaged total by ${fmt(Math.abs(Number(ownerDraw.amount_requested || 0) - drTotal))}</>}
                               </div>
                             )}
                           </div>
@@ -3336,7 +3355,7 @@ function ResidentialJobDetailInner() {
 
                         {isExpanded && (
                           <div style={{ padding: '0 14px 14px', borderTop: '1px solid #e5e7eb' }}>
-                            <p style={{ ...s.cardTitle, marginTop: '12px' }}>Direct Costs</p>
+                            <p style={{ ...s.cardTitle, marginTop: '12px' }}>Direct costs</p>
                             {drCosts.length === 0 ? <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '10px' }}>No costs added to this draw.</div> : drCosts.map(c => (
                               <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #f3f4f6' }}>
                                 <span style={{ fontSize: '13px', color: '#6b7280' }}>{c.description}</span>
@@ -3368,7 +3387,7 @@ function ResidentialJobDetailInner() {
                               </>
                             )}
 
-                            <p style={{ ...s.cardTitle, marginTop: '16px' }}>Sub Billings</p>
+                            <p style={{ ...s.cardTitle, marginTop: '16px' }}>Sub billings</p>
                             {drBillings.length === 0 ? <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '10px' }}>No sub billings added to this draw.</div> : drBillings.map(b => (
                               <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #f3f4f6' }}>
                                 <div>
@@ -3442,7 +3461,7 @@ function ResidentialJobDetailInner() {
             ) : (
               <div className="rx-scroll-x">
                 <div style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 100px', gap: '10px', padding: '0 0 8px', borderBottom: '1px solid #e5e7eb', minWidth: '560px' }}>
-                  {['Milestone', 'Due date', 'Completed', 'Status', ''].map(h => <div key={h} style={{ fontSize: '10px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: '700' }}>{h}</div>)}
+                  {['Milestone', 'Due date', 'Completed', 'Status', ''].map(h => <div key={h} style={{ fontSize: '11px', color: '#6b7280', fontWeight: '700' }}>{h}</div>)}
                 </div>
                 {milestones.map(m => (
                   <div key={m.id} style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 100px', gap: '10px', padding: '10px 0', borderBottom: '1px solid #e5e7eb', alignItems: 'center', minWidth: '560px' }}>
@@ -3487,7 +3506,7 @@ function ResidentialJobDetailInner() {
                   return (
                     <button key={p.key} onClick={() => setLightbox(i)} style={{ borderRadius: '8px', overflow: 'hidden', border: '1px solid #e5e7eb', padding: 0, background: '#f9fafb', cursor: 'pointer', textAlign: 'left' }}>
                       {thumb ? <img src={thumb} alt={p.caption || p.name || 'Photo'} loading="lazy" style={{ width: '100%', height: '130px', objectFit: 'cover', display: 'block' }} /> : <div style={{ height: '130px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', color: '#9ca3af' }}>Unavailable</div>}
-                      <div style={{ padding: '6px 8px', fontSize: '11px', color: '#6b7280' }}>{p.internal_only && <span title="Hidden from the owner portal" style={{ background: '#111827', color: '#fde68a', fontSize: '9px', fontWeight: '800', textTransform: 'uppercase', padding: '1px 5px', borderRadius: '3px', marginRight: '4px' }}>Internal</span>}{p.date ? fmtDate(p.date) : ''}{p.fromReport ? ' · Daily report' : ''}{p.caption ? ' · ' + p.caption : ''}{p.companycam && <div style={{ fontSize: '10px', color: '#9ca3af', marginTop: '2px' }}>CompanyCam{p.by ? ` · ${p.by}` : ''}{p.ccTags?.length ? ` · ${p.ccTags.join(', ')}` : ''}</div>}</div>
+                      <div style={{ padding: '6px 8px', fontSize: '11px', color: '#6b7280' }}>{p.internal_only && <span title="Hidden from the owner portal" style={{ background: '#111827', color: '#fde68a', fontSize: '9px', fontWeight: '800', padding: '1px 5px', borderRadius: '3px', marginRight: '4px' }}>Internal</span>}{p.date ? fmtDate(p.date) : ''}{p.fromReport ? ' · Daily report' : ''}{p.caption ? ' · ' + p.caption : ''}{p.companycam && <div style={{ fontSize: '10px', color: '#9ca3af', marginTop: '2px' }}>CompanyCam{p.by ? ` · ${p.by}` : ''}{p.ccTags?.length ? ` · ${p.ccTags.join(', ')}` : ''}</div>}</div>
                     </button>
                   )
                 })}
@@ -3504,7 +3523,7 @@ function ResidentialJobDetailInner() {
                     <button style={s.btnSmGray} disabled={lightbox === 0} onClick={() => setLightbox(lightbox - 1)}>‹ Prev</button>
                     <span style={{ color: '#e5e7eb', fontSize: '12px' }}>{lightbox + 1} / {photos.length}{p.caption ? ' · ' + p.caption : ''}</span>
                     <button style={s.btnSmGray} disabled={lightbox === photos.length - 1} onClick={() => setLightbox(lightbox + 1)}>Next ›</button>
-                    {p.internal_only && <span style={{ background: '#111827', color: '#fde68a', fontSize: '10px', fontWeight: '800', textTransform: 'uppercase', padding: '3px 8px', borderRadius: '4px' }}>Internal</span>}
+                    {p.internal_only && <span style={{ background: '#111827', color: '#fde68a', fontSize: '11px', fontWeight: '800', padding: '3px 8px', borderRadius: '4px' }}>Internal</span>}
                     {canTogglePhoto && <button style={s.btnSmGray} disabled={togglingPhoto === p.path} onClick={() => togglePhotoVisibility(p)}>{togglingPhoto === p.path ? 'Saving…' : p.internal_only ? 'Show to owner' : 'Hide from owner'}</button>}
                     {['principal', 'pm', 'admin'].includes(userRole) && <button style={s.btnRed} disabled={deletingPhoto === p.path} onClick={() => deletePhoto(p)}>{deletingPhoto === p.path ? 'Deleting…' : 'Delete'}</button>}
                     <button style={s.btnSmGray} onClick={() => setLightbox(null)}>Close</button>
@@ -3690,8 +3709,8 @@ function ResidentialJobDetailInner() {
                       <div style={{ fontSize: '12px', color: '#6b7280' }}>${fmt(b.amount_billed)}{b.billing_period ? ' · ' + new Date(b.billing_period + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''}{b.lien_waiver_signed_at ? ` · signed ${new Date(b.lien_waiver_signed_at).toLocaleDateString()}${b.lien_waiver_signer_name ? ' by ' + b.lien_waiver_signer_name : ''}` : b.lien_waiver_sent_at ? ` · sent ${new Date(b.lien_waiver_sent_at).toLocaleDateString()}` : ''}</div>
                     </div>
                     <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                      {b.lien_waiver_signed_at ? <span style={s.badge('green')}>E-SIGNED</span> : b.lien_waiver_sent_at ? <span style={s.badge('amber')}>SENT</span> : <span style={s.badge('gray')}>NOT SENT</span>}
-                      {b.lien_waiver_received && <span style={s.badge('green')}>RECEIVED</span>}
+                      {b.lien_waiver_signed_at ? <span style={s.badge('green')}>E-signed</span> : b.lien_waiver_sent_at ? <span style={s.badge('amber')}>Sent</span> : <span style={s.badge('gray')}>Not sent</span>}
+                      {b.lien_waiver_received && <span style={s.badge('green')}>Received</span>}
                       {b.lien_waiver_signed_at && <button style={s.btnSmGray} onClick={() => viewBillingWaiver(b)}>View</button>}
                       {!b.lien_waiver_signed_at && isOffice && (
                         <button style={s.btnSm} disabled={!!sendingWaiverId} onClick={() => sendWaiver(b)}>
@@ -3759,7 +3778,7 @@ function ResidentialJobDetailInner() {
                 ) : (
                   <div className="rx-scroll-x">
                     <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr 100px', gap: '10px', padding: '0 0 8px', borderBottom: '1px solid #e5e7eb', minWidth: '620px' }}>
-                      {['Company', 'Type', 'Amount', 'Paid', 'Received', ''].map(h => <div key={h} style={{ fontSize: '10px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: '700' }}>{h}</div>)}
+                      {['Company', 'Type', 'Amount', 'Paid', 'Received', ''].map(h => <div key={h} style={{ fontSize: '11px', color: '#6b7280', fontWeight: '700' }}>{h}</div>)}
                     </div>
                     {lienWaivers.map(w => (
                       <div key={w.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr 100px', gap: '10px', padding: '10px 0', borderBottom: '1px solid #e5e7eb', alignItems: 'center', background: w.status === 'pending' ? '#fffbeb' : 'transparent', minWidth: '620px' }}>
@@ -3845,7 +3864,7 @@ function ResidentialJobDetailInner() {
                       <div className="rx-scroll-x" style={{ marginBottom: '10px' }}>
                         <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '6px' }}>Bank schedule — fill "This draw" per line (optional). The amount requested becomes the line total.</div>
                         <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', fontSize: '12px' }}>
-                          <thead><tr>{['Line', 'Scheduled', 'Previous', 'This draw', 'Total', '%', 'Balance'].map(h => <th key={h} style={{ textAlign: h === 'Line' ? 'left' : 'right', padding: '6px', borderBottom: '1px solid #e5e7eb', color: '#6b7280', fontSize: '10px', textTransform: 'uppercase' }}>{h}</th>)}</tr></thead>
+                          <thead><tr>{['Line', 'Scheduled', 'Previous', 'This draw', 'Total', '%', 'Balance'].map(h => <th key={h} style={{ textAlign: h === 'Line' ? 'left' : 'right', padding: '6px', borderBottom: '1px solid #e5e7eb', color: '#6b7280', fontSize: '11px' }}>{h}</th>)}</tr></thead>
                           <tbody>
                             {editSchedule.rows.map(r => (
                               <tr key={r.budget_item_id}>
@@ -3935,7 +3954,7 @@ function ResidentialJobDetailInner() {
                       )}
                       {attachments.length > 0 && (
                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-                          {attachments.map(att => <button key={att.path} style={{ ...s.btnSmGray, fontSize: '11px' }} onClick={() => openJobDoc(att.path)}>📎 {att.name || 'Attachment'}</button>)}
+                          {attachments.map(att => <button key={att.path} style={{ ...s.btnSmGray, fontSize: '11px' }} onClick={() => openJobDoc(att.path)}>{att.name || 'Attachment'}</button>)}
                         </div>
                       )}
                       {isFunding && (
@@ -3956,7 +3975,7 @@ function ResidentialJobDetailInner() {
                           {(d.status === 'submitted' || d.status === 'approved') && <button style={s.btnGreen} onClick={() => setFundingDraw({ id: d.id, amount_funded: String(d.amount_requested ?? ''), funded_date: todayCentral() })}>Record Funding</button>}
                           {d.status === 'funded' && received === null && <button style={s.btnSmGray} onClick={() => setFundingDraw({ id: d.id, amount_funded: '', funded_date: d.funded_date || todayCentral() })}>Record amount received</button>}
                           <label style={{ ...s.btnSmGray, display: 'inline-flex', alignItems: 'center', cursor: drawBusy ? 'wait' : 'pointer' }}>
-                            📎 Attach
+                            Attach
                             <input type="file" style={{ display: 'none' }} disabled={drawBusy} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; attachToDraw(d, f) }} />
                           </label>
                           {d.status === 'draft' && <button style={{ ...s.btnSmGray, color: '#dc2626' }} onClick={() => deleteOwnerDraw(d)}>Delete</button>}
@@ -4062,7 +4081,7 @@ function ResidentialJobDetailInner() {
                   <div style={s.statCard}><div style={s.statLabel}>Deliveries pending</div><div style={s.statValue()}>{fieldData.deliveries.filter(d => !d.received_date).length}</div></div>
                 </div>
                 <div style={s.card}>
-                  <p style={s.cardTitle}>Daily Reports</p>
+                  <p style={s.cardTitle}>Daily reports</p>
                   {isOffice && !showNewDailyReport && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
                       <button type="button" style={{ ...s.btnGreen, opacity: inPreview ? 0.5 : 1 }} disabled={inPreview} title={inPreview ? 'Disabled in role preview' : undefined} onClick={() => { setDailyReportSaved(false); setEditingDailyReport(null); setShowNewDailyReport(true) }}>+ New daily report</button>
@@ -4205,7 +4224,7 @@ function ResidentialJobDetailInner() {
             ) : (
               <div className="rx-scroll-x">
                 <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 40px', gap: '10px', padding: '0 0 8px', borderBottom: '1px solid #e5e7eb', minWidth: '560px' }}>
-                  {['Name', 'Role', 'Phone', 'Email', ''].map(h => <div key={h} style={{ fontSize: '10px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: '700' }}>{h}</div>)}
+                  {['Name', 'Role', 'Phone', 'Email', ''].map(h => <div key={h} style={{ fontSize: '11px', color: '#6b7280', fontWeight: '700' }}>{h}</div>)}
                 </div>
                 {contacts.map(c => (
                   <div key={c.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 40px', gap: '10px', padding: '10px 0', borderBottom: '1px solid #e5e7eb', alignItems: 'center', minWidth: '560px' }}>
@@ -4228,80 +4247,85 @@ function ResidentialJobDetailInner() {
         </div>{/* /sidebar+content row */}
       </main>
 
-      {/* ── AI Job Assistant ─────────────────────────────────────────────── */}
-      <button
-        onClick={() => setAiOpen(o => !o)}
-        title="AI Job Assistant"
-        style={{
-          position: 'fixed', bottom: 'calc(24px + env(safe-area-inset-bottom))', right: '24px', zIndex: 1100,
-          width: '52px', height: '52px', borderRadius: '50%',
-          background: aiOpen ? '#1a1a2e' : '#e8590c', border: 'none', cursor: 'pointer',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.35)', transition: 'background 0.2s',
-          color: '#fff', fontSize: '22px',
-        }}
-      >
-        {aiOpen ? '✕' : '✦'}
-      </button>
-
+      {/* ── Ask about this job (opened from the header control) ───────────── */}
       {aiOpen && (
-        <div style={{
-          position: 'fixed', bottom: 'calc(88px + env(safe-area-inset-bottom))', right: '24px', zIndex: 1099,
-          width: 'min(360px, calc(100vw - 32px))', maxHeight: '520px',
-          background: '#0f0f1a', border: '1px solid #2a2a3e', borderRadius: '16px',
-          display: 'flex', flexDirection: 'column', overflow: 'hidden',
-          boxShadow: '0 8px 40px rgba(0,0,0,0.55)',
-        }}>
-          <div style={{ padding: '14px 16px', borderBottom: '1px solid #2a2a3e', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ color: '#e8590c', fontSize: '16px' }}>✦</span>
-            <div>
-              <div style={{ color: '#f1f1f1', fontWeight: 700, fontSize: '13px', lineHeight: 1 }}>AI Job Assistant</div>
-              <div style={{ color: '#6b7280', fontSize: '11px', marginTop: '2px' }}>Powered by Gemini</div>
-            </div>
-            {aiMessages.length > 0 && (
-              <button onClick={() => setAiMessages([])} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: '#4b5563', fontSize: '11px', cursor: 'pointer', padding: '2px 6px', borderRadius: '4px' }}>
-                Clear
+        <div
+          role="dialog"
+          aria-label="Ask about this job"
+          style={{
+            position: 'fixed', top: 'calc(64px + env(safe-area-inset-top))', right: '24px', zIndex: 1099,
+            width: 'min(380px, calc(100vw - 32px))', maxHeight: 'min(560px, calc(100vh - 88px))',
+            background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px',
+            display: 'flex', flexDirection: 'column', overflow: 'hidden',
+            boxShadow: 'var(--nv-shadow)',
+          }}>
+          {/* Header */}
+          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--nv-border)', display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ color: 'var(--nv-text-primary)', fontWeight: 600, fontSize: '14px', lineHeight: 1.3 }}>Ask about this job</div>
+            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '12px' }}>
+              {aiMessages.length > 0 && (
+                <button type="button" className="nv-ask-btn" onClick={() => setAiMessages([])}>
+                  Clear
+                </button>
+              )}
+              <button type="button" className="nv-ask-btn" onClick={() => setAiOpen(false)}>
+                Close
               </button>
-            )}
+            </div>
           </div>
 
-          <div style={{ flex: 1, overflowY: 'auto', padding: '14px 14px 8px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          {/* Message list */}
+          <div style={{ flex: 1, overflowY: 'auto', padding: '14px 16px 8px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {aiMessages.length === 0 && (
-              <div style={{ color: '#4b5563', fontSize: '12px', textAlign: 'center', paddingTop: '20px', lineHeight: 1.6 }}>
+              <div style={{ color: 'var(--nv-text-secondary)', fontSize: '13px', textAlign: 'left', lineHeight: 1.6 }}>
                 Ask anything about this job — budget, costs, billing, subcontracts, or profitability.
               </div>
             )}
             {aiMessages.map((m, i) => (
-              <div key={i} style={{
-                alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
+              <div key={i} style={m.role === 'user' ? {
+                alignSelf: 'flex-end',
                 maxWidth: '88%',
-                background: m.role === 'user' ? '#e8590c' : '#1e1e30',
-                color: m.role === 'user' ? '#fff' : '#d1d5db',
-                borderRadius: m.role === 'user' ? '12px 12px 2px 12px' : '12px 12px 12px 2px',
-                padding: '9px 12px', fontSize: '13px', lineHeight: 1.55, whiteSpace: 'pre-wrap',
+                background: 'var(--nv-surface-inset)',
+                color: 'var(--nv-text-primary)',
+                borderRadius: '8px',
+                padding: '8px 12px',
+                fontSize: '13px',
+                lineHeight: 1.55,
+                whiteSpace: 'pre-wrap',
+              } : {
+                alignSelf: 'flex-start',
+                maxWidth: '88%',
+                background: 'none',
+                color: 'var(--nv-text-primary)',
+                borderLeft: '1px solid var(--nv-border)',
+                padding: '2px 0 2px 12px',
+                fontSize: '13px',
+                lineHeight: 1.55,
+                whiteSpace: 'pre-wrap',
               }}>
                 {m.content}
               </div>
             ))}
             {aiLoading && (
-              <div style={{ alignSelf: 'flex-start', background: '#1e1e30', borderRadius: '12px 12px 12px 2px', padding: '9px 14px', color: '#6b7280', fontSize: '13px' }}>
+              <div style={{ alignSelf: 'flex-start', padding: '2px 0 2px 12px', borderLeft: '1px solid var(--nv-border)', color: 'var(--nv-text-secondary)', fontSize: '13px' }}>
                 Thinking…
               </div>
             )}
           </div>
 
+          {/* Starter prompts — only shown when chat is empty */}
           {aiMessages.length === 0 && (
-            <div style={{ display: 'flex', gap: '6px', padding: '0 14px 8px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '6px', padding: '0 16px 12px' }}>
               {['What\'s the budget status?', 'Any pending costs?', 'How much have we billed?'].map(q => (
-                <button key={q} onClick={() => sendAiMessage(q)}
-                  style={{ background: '#1e1e30', border: '1px solid #2a2a3e', color: '#9ca3af', borderRadius: '20px', padding: '4px 10px', fontSize: '11px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                <button key={q} type="button" className="nv-ask-starter" onClick={() => sendAiMessage(q)}>
                   {q}
                 </button>
               ))}
             </div>
           )}
 
-          <div style={{ padding: '10px 12px', borderTop: '1px solid #2a2a3e', display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
+          {/* Input */}
+          <div style={{ padding: '10px 12px', borderTop: '1px solid var(--nv-border)', display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
             <textarea
               value={aiInput}
               onChange={e => setAiInput(e.target.value)}
@@ -4309,22 +4333,22 @@ function ResidentialJobDetailInner() {
               placeholder="Ask about this job…"
               rows={1}
               style={{
-                flex: 1, background: '#1e1e30', border: '1px solid #2a2a3e', borderRadius: '10px',
-                color: '#f1f1f1', fontSize: '13px', padding: '8px 10px', resize: 'none',
-                lineHeight: 1.4, maxHeight: '80px', overflowY: 'auto', outline: 'none',
+                flex: 1, minWidth: 0, background: '#ffffff', border: '1px solid var(--nv-border-strong)', borderRadius: '6px',
+                color: 'var(--nv-text-primary)', fontSize: '13px', padding: '7px 10px', resize: 'none',
+                lineHeight: 1.4, maxHeight: '80px', overflowY: 'auto', fontFamily: 'inherit',
               }}
             />
             <button
+              type="button"
               onClick={() => sendAiMessage()}
               disabled={!aiInput.trim() || aiLoading}
               style={{
-                background: !aiInput.trim() || aiLoading ? '#2a2a3e' : '#e8590c',
-                border: 'none', borderRadius: '10px', color: '#fff',
-                cursor: !aiInput.trim() || aiLoading ? 'default' : 'pointer',
-                padding: '8px 12px', fontSize: '16px', transition: 'background 0.15s', flexShrink: 0,
+                background: 'var(--nv-orange)', opacity: !aiInput.trim() || aiLoading ? 0.5 : 1,
+                border: 'none', borderRadius: '6px', color: '#fff', cursor: !aiInput.trim() || aiLoading ? 'default' : 'pointer',
+                padding: '7px 12px', fontSize: '13px', fontWeight: 600, flexShrink: 0,
               }}
             >
-              ↑
+              Send
             </button>
           </div>
         </div>

@@ -449,7 +449,7 @@ describe('page sources', () => {
 
   test('commercial: picker on the contract card (with "Counted on" for single lines) and in the budget notes', () => {
     expect(job).toContain("import OverageLinePicker from '../components/OverageLinePicker'")
-    const card = job.slice(job.indexOf('⚠ Billed ${fmtCents(contractApproved)}'), job.indexOf('⚠ Billed ${fmtCents(contractApproved)}') + 2500)
+    const card = job.slice(job.indexOf('Billed ${fmtCents(contractApproved)} — ${fmtCents(-contractRemaining)}'), job.indexOf('Billed ${fmtCents(contractApproved)} — ${fmtCents(-contractRemaining)}') + 2500)
     expect(card).toContain('<OverageLinePicker')
     expect(card).toContain('Counted on {budgetLineLabel(overLine)}')
     const notes = job.slice(job.indexOf('overage not on a budget line (counted in the totals)'), job.indexOf('overage not on a budget line (counted in the totals)') + 2500)

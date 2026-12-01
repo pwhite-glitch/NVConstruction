@@ -147,15 +147,16 @@ describe('links on the named dashboard surfaces (item 3)', () => {
 })
 
 describe('DEV badge vs Ask AI (item 7)', () => {
-  test('badge bottom-left, lifted above the phone bottom nav; Ask AI still bottom-right with auth header', () => {
+  test('badge bottom-left, lifted above the phone bottom nav; Ask AI (prompt116a: header text control, panel under the header) with auth header', () => {
     const sw = src('app/components/DevRoleSwitcher.js')
     expect(sw).toMatch(/className="nv-dev-badge" style=\{\{ position: 'fixed', bottom: [^}]*left: '16px'/)
     expect(sw).not.toMatch(/right: '20px'/)
     expect(src('app/globals.css')).toMatch(/\.nv-dev-badge \{ bottom: calc\(72px/)
     for (const f of ['app/residentialjobdetail/page.js', 'app/jobdetail/page.js']) {
       const p = src(f)
-      // prompt87 B4: FAB lifted by the home-indicator inset
-      expect(p).toMatch(/position: 'fixed', bottom: 'calc\(24px \+ env\(safe-area-inset-bottom\)\)', right: '24px', zIndex: 1100/)
+      // prompt116a: the bottom-right FAB is gone; the panel opens under the sticky header (clear of the bottom nav)
+      expect(p).not.toMatch(/position: 'fixed', bottom: 'calc\(24px \+ env\(safe-area-inset-bottom\)\)', right: '24px', zIndex: 1100/)
+      expect(p).toMatch(/position: 'fixed', top: 'calc\(64px \+ env\(safe-area-inset-top\)\)', right: '24px', zIndex: 1099/)
       expect(p).toContain("'/api/ask-ai'")
     }
   })

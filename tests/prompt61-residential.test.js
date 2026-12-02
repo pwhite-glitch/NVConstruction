@@ -404,7 +404,8 @@ describe('6) /api/res-inspections', () => {
     // no ungated jump to the owner-draw tab is left anywhere outside the tab itself
     const outsideTab = page.slice(0, page.indexOf("{visibleTab === 'ownerdraw' && ("))
     const jumps = [...outsideTab.matchAll(/setActiveTab\('ownerdraw'\)|tab: 'ownerdraw'/g)].map(m => outsideTab.slice(Math.max(0, m.index - 120), m.index))
-    expect(jumps.length).toBe(2)
+    // prompt 118 adds the third: openOwnerDrawFromPackage (Billing → "Create Owner/Lender Draw"), gated too
+    expect(jumps.length).toBe(3)
     for (const before of jumps) expect(before).toMatch(/showOwnerDraws/)
     // and owner draws are still never loaded for supers
     expect(page).toMatch(/if \(!canUseOwnerDraws\(role\)\) \{ setOwnerDraws\(\[\]\); return \}/)

@@ -13,7 +13,7 @@ import { coNumberLabel, coNumberMissingMessage } from '../../lib/co-number'
 import { isPreviewActive } from '../../lib/prime-co-review'
 import RfiCommentThread from '../components/RfiCommentThread'
 import CompanyCamLinkBar from '../components/CompanyCamLinkBar'
-import { amountsDiffer, packagedDrawTotal, drawAwaitingBillings, approvedCOTotal, revisedContract, bankAmount, coBudgetDeltas, budgetContractCheck, signedDcAmount, approvedDcTotal, contractCommittedForItem, unlinkedContracts, contractRevisedValue } from '../../lib/residential-money'
+import { amountsDiffer, packagedDrawTotal, packagedDrawToLenderLines, drawAwaitingBillings, approvedCOTotal, revisedContract, bankAmount, coBudgetDeltas, budgetContractCheck, signedDcAmount, approvedDcTotal, contractCommittedForItem, unlinkedContracts, contractRevisedValue } from '../../lib/residential-money'
 import { ownerDrawFunding, pctFunded, priorDrawnByLine, buildDrawSchedule, drawFundedAmount, isDrawEditable, round2, canUseOwnerDraws } from '../../lib/owner-draws'
 import ExpectedPayDateEditor from '../components/ExpectedPayDateEditor'
 import { buildDrawPackageHtml, buildOwnerDrawHtml, buildChangeOrderHtml, buildBillingWaiverHtml, buildCompletionReportHtml } from '../../lib/residential-print'
@@ -223,7 +223,9 @@ function ResidentialJobDetailInner() {
   const [legacyPunch, setLegacyPunch] = useState([]) // res_punch_list (read-only; empty live)
   const [punchBusyId, setPunchBusyId] = useState(null)
   const [ownerDrawsMigrated, setOwnerDrawsMigrated] = useState(null) // migration 046 present?
-  const [drawEdit, setDrawEdit] = useState(null) // { id|null, title, period_start, period_end, notes, amount_requested, lines: {budget_item_id: amount} }
+  const [drawEdit, setDrawEdit] = useState(null) // { id|null, title, period_start, period_end, notes, amount_requested, lines: {budget_item_id: amount}, link_draw_request_id?, pkg_unassigned? }
+  const autoDrawTitleRef = useRef('') // prompt 118: last title auto-filled from a packaged Draw Request
+  const [highlightOwnerDrawId, setHighlightOwnerDrawId] = useState(null)
   const [drawBusy, setDrawBusy] = useState(false)
   const [drawMsg, setDrawMsg] = useState('')
   const [fundingDraw, setFundingDraw] = useState(null) // { id, amount_funded, funded_date }
@@ -1744,7 +1746,9 @@ function ResidentialJobDetailInner() {
   // ── Owner / Lender Draw ── all writes through /api/res-owner-draws (job-checked).
   function startDrawEdit(d = null) {
     setDrawMsg('')
+    setHighlightOwnerDrawId(null)
     if (!d) {
+      autoDrawTitleRef.current = ''
       setDrawEdit({ id: null, title: '', period_start: '', period_end: '', notes: '', amount_requested: '', link_draw_request_id: '', lines: {} })
       return
     }
@@ -1753,11 +1757,66 @@ function ResidentialJobDetailInner() {
     setDrawEdit({ id: d.id, title: d.title || '', period_start: d.period_start || '', period_end: d.period_end || '', notes: d.notes || '', amount_requested: String(d.amount_requested ?? ''), lines })
   }
 
+  // Prompt 118: fill a NEW (unsaved) draw from a packaged Draw Request: link, title (unless
+  // typed by hand), Bank "This draw" lines and the amount requested (packaged total).
+  // "" (Not linked) only clears the link. Never used on a saved draw (Edit keeps its lines).
+  function applyPackagedDrawToEdit(drawRequestId) {
+    if (!drawRequestId) {
+      setDrawEdit(x => (x ? { ...x, link_draw_request_id: '' } : x))
+      return
+    }
+    const dr = drawRequests.find(d => d.id === drawRequestId)
+    if (!dr) return
+    const pkg = packagedDrawToLenderLines(drawRequestId, { directCosts, billingSubmissions, contracts, billingLines, alloc: billingAlloc })
+    const prevAuto = autoDrawTitleRef.current
+    const nextTitle = dr.title || ''
+    setDrawEdit(x => {
+      const base = x || { id: null, title: '', period_start: '', period_end: '', notes: '', amount_requested: '', link_draw_request_id: '', lines: {} }
+      if (base.id) return base
+      const keepTitle = base.title !== '' && base.title !== prevAuto
+      return {
+        ...base,
+        link_draw_request_id: drawRequestId,
+        title: keepTitle ? base.title : nextTitle,
+        lines: Object.fromEntries(Object.entries(pkg.lines).map(([k, v]) => [k, String(v)])),
+        amount_requested: String(pkg.total),
+        // Packaged dollars that could not go on a Bank line: the amount stays the full
+        // package and the lines are not sent until they add up to it.
+        pkg_unassigned: pkg.unassigned,
+      }
+    })
+    autoDrawTitleRef.current = nextTitle
+    setDrawMsg('')
+  }
+
+  // Prompt 118: Billing → Draw Requests "Create Owner/Lender Draw".
+  function openOwnerDrawFromPackage(dr) {
+    const same = dr.draw_number != null ? ownerDraws.filter(d => d.draw_number === dr.draw_number && d.status !== 'void') : []
+    if (!showOwnerDraws) return // same gate as the Owner Draw tab
+    setActiveTab('ownerdraw')
+    const draft = same.find(d => d.status === 'draft')
+    if (draft) { startDrawEdit(draft); return }
+    if (same.length) {
+      // Submitted / approved / funded already: show it, never create another here.
+      const target = same[0]
+      setHighlightOwnerDrawId(target.id)
+      setDrawMsg(`Owner/Lender Draw #${target.draw_number} already exists (${target.status}).`)
+      setTimeout(() => document.getElementById(`owner-draw-${target.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
+      return
+    }
+    autoDrawTitleRef.current = ''
+    startDrawEdit(null)
+    applyPackagedDrawToEdit(dr.id)
+  }
+
   async function saveDraw() {
     if (!drawEdit) return
     const lineEntries = Object.entries(drawEdit.lines || {}).filter(([, v]) => v !== '' && v !== null && v !== undefined)
-    const hasLines = lineEntries.length > 0
     const linesTotal = round2(lineEntries.reduce((a, [, v]) => a + Number(v || 0), 0))
+    // Prompt 118: with packaged dollars left off the Bank lines, the amount stays the typed
+    // (full packaged) amount and schedule_lines are held back until the lines add up to it.
+    const holdLines = !drawEdit.id && Number(drawEdit.pkg_unassigned || 0) !== 0 && lineEntries.length > 0 && amountsDiffer(linesTotal, drawEdit.amount_requested)
+    const hasLines = lineEntries.length > 0 && !holdLines
     const amount = hasLines ? linesTotal : Number(drawEdit.amount_requested)
     if (!Number.isFinite(amount) || (drawEdit.amount_requested === '' && !hasLines)) { setDrawMsg('Error: enter the amount requested or fill in the Bank lines.'); return }
     if (lineEntries.some(([, v]) => !Number.isFinite(Number(v)))) { setDrawMsg('Error: every line amount must be a number.'); return }
@@ -3360,8 +3419,9 @@ function ResidentialJobDetailInner() {
                               </div>
                             )}
                           </div>
-                          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                             <span style={s.badge(dr.status === 'open' ? 'orange' : 'gray')}>{dr.status}</span>
+                            {showOwnerDraws && <button style={s.btnSmGray} onClick={e => { e.stopPropagation(); openOwnerDrawFromPackage(dr) }}>Create Owner/Lender Draw</button>}
                             <button style={s.btnSmGray} onClick={e => { e.stopPropagation(); printDraw(dr) }}>Download</button>
                             {atLeastPM(profile?.role) && (
                               <>
@@ -3832,6 +3892,11 @@ function ResidentialJobDetailInner() {
           const editSchedule = editing && !hideBudget ? buildDrawSchedule(budgetItems, priorDrawnByLine(ownerDraws, { excludeId: editing.id, drawNumber: editingRow?.draw_number ?? null }), Object.fromEntries(Object.entries(editing.lines || {}).map(([k, v]) => [k, Number(v) || 0]))) : null
           const linesEntered = editing && Object.values(editing.lines || {}).some(v => v !== '' && v !== null && v !== undefined)
           const linkedPick = editing && !editing.id && editing.link_draw_request_id ? drawRequests.find(d => d.id === editing.link_draw_request_id) : null
+          const linkedPkg = linkedPick ? packagedDrawToLenderLines(linkedPick.id, { directCosts, billingSubmissions, contracts, billingLines, alloc: billingAlloc }) : null
+          // Prompt 118: packaged dollars off the Bank lines keep Amount Requested editable (full total).
+          const amountFree = !!editing && !editing.id && Number(editing.pkg_unassigned || 0) !== 0
+          const editLinesTotal = editing ? round2(Object.values(editing.lines || {}).reduce((a, v) => a + (Number(v) || 0), 0)) : 0
+          const linesHeld = amountFree && linesEntered && amountsDiffer(editLinesTotal, editing.amount_requested)
           return (
             <>
               {ownerDrawsMigrated === false && (
@@ -3862,19 +3927,27 @@ function ResidentialJobDetailInner() {
                   <div style={{ ...s.inlineForm, marginBottom: '16px' }}>
                     <p style={{ ...s.cardTitle, marginBottom: '10px' }}>{editing.id ? `Edit draft Draw #${editingRow?.draw_number ?? ''}` : 'New draw (draft)'}</p>
                     <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '8px 12px', marginBottom: '12px', fontSize: '12px', color: '#374151' }}>
-                      For reference — approved sub billing <strong>${fmt(approvedBillingTotal)}</strong> · approved direct costs <strong>${fmt(dcTotal)}</strong>. The owner/lender request is set by you (or the Bank lines below), not copied from internal costs.
+                      For reference — approved sub billing <strong>${fmt(approvedBillingTotal)}</strong> · approved direct costs <strong>${fmt(dcTotal)}</strong>. Picking a packaged Draw Request fills the Bank lines and the amount requested from that package. You can still edit them before you save.
                     </div>
                     {!editing.id && drawRequests.length > 0 && (
                       <div style={{ marginBottom: '10px' }}>
                         <label style={s.label}>Use the number of a packaged Draw Request (optional)</label>
-                        <select style={s.select} value={editing.link_draw_request_id || ''} onChange={e => setDrawEdit(x => ({ ...x, link_draw_request_id: e.target.value }))}>
+                        <select style={s.select} value={editing.link_draw_request_id || ''} onChange={e => applyPackagedDrawToEdit(e.target.value)}>
                           <option value="">— Not linked (next draw number) —</option>
                           {drawRequests.map(dr => {
                             const taken = ownerDraws.some(d => d.draw_number === dr.draw_number && d.status !== 'void')
                             return <option key={dr.id} value={dr.id}>#{dr.draw_number} · {dr.title} · packaged ${fmt(packagedDrawTotal(dr.id, directCosts, billingSubmissions))}{taken ? ' (already has an owner draw)' : ''}</option>
                           })}
                         </select>
-                        {linkedPick && <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>Packaged total ${fmt(packagedDrawTotal(linkedPick.id, directCosts, billingSubmissions))} — shown for comparison only.</div>}
+                        {linkedPkg && (linkedPkg.unassigned === 0
+                          ? <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>Filled from packaged Draw Request #{linkedPick.draw_number} — ${fmt(linkedPkg.total)}.</div>
+                          : <div style={{ fontSize: '12px', color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '6px', padding: '6px 10px', marginTop: '6px' }}>
+                              ${fmt(linkedPkg.unassigned)} of the packaged total could not be placed on a Bank line:
+                              <ul style={{ margin: '4px 0 0', paddingLeft: '18px' }}>
+                                {linkedPkg.unassignedItems.map(i => <li key={`${i.kind}-${i.id}`}>{i.kind === 'cost' ? 'Direct cost' : 'Sub billing'}: {i.label} · ${fmt(i.amount)}</li>)}
+                              </ul>
+                              The amount requested stays the full packaged total; the Bank lines are saved once they add up to the amount requested.
+                            </div>)}
                       </div>
                     )}
                     <div className="rx-grid-3" style={{ ...s.grid3, marginBottom: '10px' }}>
@@ -3915,9 +3988,10 @@ function ResidentialJobDetailInner() {
                     <div className="rx-grid-2" style={{ ...s.grid2, marginBottom: '10px' }}>
                       <div>
                         <label style={s.label}>Amount Requested ($) *</label>
-                        {linesEntered
+                        {linesEntered && !amountFree
                           ? <div style={{ ...s.input, background: '#f3f4f6', fontVariantNumeric: 'tabular-nums' }}>${fmt(editSchedule?.totals.this_period || 0)} (line total)</div>
                           : <input type="number" step="0.01" style={s.input} placeholder="0.00" value={editing.amount_requested} onChange={e => setDrawEdit(x => ({ ...x, amount_requested: e.target.value }))} />}
+                        {linesHeld && <div style={{ fontSize: '11px', color: '#92400e', marginTop: '4px' }}>Bank lines total ${fmt(editLinesTotal)}; they are not saved with this draw until they match the amount requested.</div>}
                       </div>
                       <div><label style={s.label}>Notes</label><input style={s.input} value={editing.notes} onChange={e => setDrawEdit(x => ({ ...x, notes: e.target.value }))} placeholder="Bank loan #, inspector contact..." /></div>
                     </div>
@@ -3939,7 +4013,7 @@ function ResidentialJobDetailInner() {
                     const isFunding = fundingDraw?.id === d.id
                     const attachments = Array.isArray(d.attachments) ? d.attachments : []
                     return (
-                    <div key={d.id} style={{ border: `1px solid ${d.status === 'funded' ? '#bbf7d0' : d.status === 'submitted' ? '#fed7aa' : d.status === 'void' ? '#fecaca' : '#e5e7eb'}`, borderRadius: '8px', padding: '14px 16px', marginBottom: '10px', opacity: d.status === 'void' ? 0.7 : 1 }}>
+                    <div key={d.id} id={`owner-draw-${d.id}`} style={{ border: `1px solid ${d.status === 'funded' ? '#bbf7d0' : d.status === 'submitted' ? '#fed7aa' : d.status === 'void' ? '#fecaca' : '#e5e7eb'}`, borderRadius: '8px', padding: '14px 16px', marginBottom: '10px', opacity: d.status === 'void' ? 0.7 : 1, boxShadow: highlightOwnerDrawId === d.id ? '0 0 0 2px #e8590c' : undefined }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontSize: '15px', fontWeight: '700', color: '#111827', marginBottom: '4px', textDecoration: d.status === 'void' ? 'line-through' : 'none' }}>Draw #{d.draw_number} — {d.title}</div>

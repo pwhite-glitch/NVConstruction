@@ -58,20 +58,27 @@ describe('prompt116c: flat Overview', () => {
     expect(commercial).toMatch(/ct\.daysLeft <= 14 \? 'var\(--nv-yellow\)' : 'var\(--nv-text-primary\)'/)
   })
 
-  test('residential overview widgets are flat cells; s.card itself is unchanged in shape', () => {
+  test('residential overview widgets are flat cells; s.card is the Prompt 125 panel', () => {
     const start = residential.indexOf("{visibleTab === 'overview' && (")
     const ov = residential.slice(start, residential.indexOf("{visibleTab === 'details' && (", start))
     expect(ov).not.toMatch(/<div style=\{s\.card\}>/)
     expect((ov.match(/className="nv-ov-cell"/g) || []).length).toBe(6)
     expect(ov).not.toContain('s.btnSmGray')
-    expect(styleBlock(residential)).toMatch(/\n  card: \{ background: 'var\(--nv-surface\)', border: '1px solid var\(--nv-border\)', borderRadius: '8px'/)
+    expect(styleBlock(residential)).toMatch(/\n  card: PANEL,/)
+    expect(residential).toMatch(/const PANEL = \{ background: 'var\(--nv-surface\)', border: '1px solid var\(--nv-border\)', borderRadius: 'var\(--nv-radius-panel\)', padding: '20px 22px', marginBottom: '24px', boxShadow: 'var\(--nv-shadow-panel\)' \}/)
   })
 })
 
 describe('prompt116c: one type and color system', () => {
   test('layout + both pages use var(--nv-font)', () => {
     expect(layout).toContain("fontFamily: 'var(--nv-font)'")
-    expect(layout).not.toContain('next/font')
+    // Prompt 125: Inter is loaded with next/font/google as the --font-inter variable only; it is
+    // applied through the .nv-job --nv-font override, never through inter.className.
+    expect(layout).toContain("import { Inter } from 'next/font/google'")
+    expect(layout).toMatch(/variable: '--font-inter'/)
+    expect(layout).toContain('<html lang="en" className={inter.variable}>')
+    expect(layout).not.toContain('inter.className')
+    expect(css).toMatch(/\.nv-job \{[^}]*--nv-font:\s+var\(--font-inter\),/)
     expect(styleBlock(residential)).toMatch(/\n  page: \{[^}]*fontFamily: 'var\(--nv-font\)', fontSize: '14px'/)
     expect(styleBlock(commercial)).toMatch(/\n  page: \{[^}]*fontFamily: 'var\(--nv-font\)' \}/)
     expect(styleBlock(commercial)).not.toMatch(/\n  page: \{[^}]*fontSize/)
@@ -86,10 +93,12 @@ describe('prompt116c: one type and color system', () => {
 
   test('small/normal buttons share paddings and weights across both s objects', () => {
     const r = styleBlock(residential)
-    expect(r).toMatch(/btnSm: \{ padding: '5px 12px'[^}]*fontWeight: '600'/)
-    expect(r).toMatch(/btnSmGray: \{ padding: '5px 12px'[^}]*fontWeight: '500'/)
+    // Prompt 125: small buttons are 4px 11px / 13px on both pages.
+    expect(r).toMatch(/btnSm: \{ padding: '4px 11px'[^}]*fontSize: '13px'[^}]*fontWeight: '600'/)
+    expect(r).toMatch(/btnSmGray: \{ padding: '4px 11px'[^}]*fontSize: '13px'[^}]*fontWeight: '500'/)
     expect(r).toMatch(/btnGray: \{ padding: '9px 20px'[^}]*fontWeight: '500'/)
-    expect(residential).toMatch(/const NEUTRAL_BTN_SM = \{ padding: '5px 12px'/)
+    expect(residential).toMatch(/const NEUTRAL_BTN_SM = \{ padding: '4px 11px'[^}]*fontSize: '13px'/)
+    expect(commercial).toMatch(/const NEUTRAL_BTN_SMALL = \{ padding: '4px 11px'[^}]*fontSize: '13px'/)
     for (const k of ['input', 'select', 'textarea']) expect(r).toMatch(new RegExp(`\\n  ${k}: \\{[^}]*padding: '9px 12px'[^}]*fontSize: '14px'`))
   })
 

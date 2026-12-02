@@ -38,7 +38,7 @@ describe('prompt116b: neutral buttons', () => {
 
   test('the primary buttons stay solid orange', () => {
     expect(styleBlock(commercial)).toMatch(/\n  btn: \{ padding: '9px 20px', background: 'var\(--nv-orange\)'/)
-    expect(styleBlock(commercial)).toMatch(/btnSmallPrimary: \{ padding: '5px 12px', background: 'var\(--nv-orange\)'/)
+    expect(styleBlock(commercial)).toMatch(/btnSmallPrimary: \{ padding: '4px 11px', background: 'var\(--nv-orange\)'/) // Prompt 125 row-button size
     expect(styleBlock(residential)).toMatch(/\n  btn: \{ padding: '9px 20px', background: 'var\(--nv-orange\)'/)
   })
 })
@@ -67,7 +67,7 @@ describe('prompt116b: chips', () => {
   test('both pages share the outline chip shape', () => {
     for (const src of [commercial, residential]) {
       expect(src).toContain("const CHIP_RADIUS = '4px'")
-      expect(src).toMatch(/const chipStyle = \(tone\) => \(\{\s*display: 'inline-block', padding: '2px 8px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: '500', letterSpacing: 0, background: 'transparent'/)
+      expect(src).toMatch(/const chipStyle = \(tone\) => \(\{\s*display: 'inline-block', padding: '2px 8px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: '500', letterSpacing: 0, background: '#fff'/) // Prompt 125: white chip fill
     }
     expect(residential).toContain("badge: (color) => chipStyle(color === 'red' ? 'alert' : color === 'amber' ? 'warning' : 'neutral')")
   })
@@ -89,7 +89,8 @@ describe('prompt116b: one accent color', () => {
     for (const src of [commercial, residential]) {
       expect(src).toContain("const STAT_ALERT = ['#dc2626', '#b91c1c', '#ef4444']")
       expect(src).toContain("const STAT_WARNING = ['#d97706', '#a16207', '#c2410c']")
-      expect(src).toMatch(/statValue: \((accent|color)\) => \(\{ fontSize: '20px', fontWeight: '600', fontFamily: 'inherit', fontVariantNumeric: 'tabular-nums', color: statColor\((accent|color)\), margin: 0 \}\)/)
+      // Prompt 125: 22px with -0.01em tracking.
+      expect(src).toMatch(/statValue: \((accent|color)\) => \(\{ fontSize: '22px', fontWeight: '600', fontFamily: 'inherit', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em', color: statColor\((accent|color)\), margin: 0 \}\)/)
     }
   })
 

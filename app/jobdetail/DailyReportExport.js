@@ -12,9 +12,9 @@ import {
 } from '../../lib/daily-report-export'
 import { fetchReportsPdf, emailReports, fetchReportSends, preOpenTab, saveBlob } from '../../lib/daily-report-export-client'
 
-const btn = { minHeight: '36px', padding: '0 12px', fontSize: '12px', fontWeight: 700, border: '1px solid #d1d5db', background: '#fff', color: '#111827', borderRadius: '8px', cursor: 'pointer', whiteSpace: 'nowrap' }
+const btn = { minHeight: '36px', padding: '0 12px', fontSize: '12px', fontWeight: 700, border: '1px solid var(--nv-border-strong)', background: '#fff', color: 'var(--nv-text-primary)', borderRadius: '8px', cursor: 'pointer', whiteSpace: 'nowrap' }
 const btnPrimary = { ...btn, background: '#111827', color: '#fff', border: '1px solid #111827' }
-const errText = { fontSize: '12px', color: '#b91c1c', margin: '6px 0 0' }
+const errText = { fontSize: '12px', color: 'var(--nv-red)', margin: '6px 0 0' }
 
 // Latest "Sent to …" per report. Errors → {} (no line shown).
 export function useReportSends(fetchFn, jobId, enabled = true) {
@@ -30,7 +30,7 @@ export function useReportSends(fetchFn, jobId, enabled = true) {
 export function ReportSentLine({ send }) {
   const label = sentLabel(send)
   if (!label) return null
-  return <span style={{ fontSize: '11px', color: '#15803d', fontWeight: 600 }} title={Array.isArray(send?.to) ? send.to.join(', ') : undefined}>{label}</span>
+  return <span style={{ fontSize: '12px', color: '#15803d', fontWeight: 600 }} title={Array.isArray(send?.to) ? send.to.join(', ') : undefined}>{label}</span>
 }
 
 async function downloadPdf(fetchFn, payload) {
@@ -70,14 +70,14 @@ export function ReportRangeExport({ jobId, fetchFn, onEmail }) {
     setError(v.ok ? '' : v.error)
     return v.ok
   }
-  const input = { fontSize: '16px', padding: '4px 8px', border: '1px solid #d1d5db', borderRadius: '8px', minHeight: '36px', background: '#fff', color: '#111827' }
+  const input = { fontSize: '16px', padding: '4px 8px', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', minHeight: '36px', background: '#fff', color: 'var(--nv-text-primary)' }
   return (
-    <div className="drx-range" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '8px', padding: '10px 12px', border: '1px solid #e5e7eb', borderRadius: '10px', background: '#f9fafb', margin: '0 0 12px' }}>
-      <div style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.6px', textTransform: 'uppercase', color: '#6b7280', width: '100%' }}>Export range (final reports, up to {MAX_RANGE_DAYS} days)</div>
-      <label style={{ display: 'flex', flexDirection: 'column', fontSize: '11px', color: '#6b7280', gap: '2px' }}>From
+    <div className="drx-range" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '8px', padding: '10px 12px', border: '1px solid var(--nv-border)', borderRadius: '10px', background: 'var(--nv-surface-alt)', margin: '0 0 12px' }}>
+      <div style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.6px', textTransform: 'uppercase', color: 'var(--nv-text-secondary)', width: '100%' }}>Export range (final reports, up to {MAX_RANGE_DAYS} days)</div>
+      <label style={{ display: 'flex', flexDirection: 'column', fontSize: '12px', color: 'var(--nv-text-secondary)', gap: '2px' }}>From
         <input type="date" style={input} value={range.from} max={range.to || undefined} onChange={e => setRange(r => ({ ...r, from: e.target.value }))} />
       </label>
-      <label style={{ display: 'flex', flexDirection: 'column', fontSize: '11px', color: '#6b7280', gap: '2px' }}>To
+      <label style={{ display: 'flex', flexDirection: 'column', fontSize: '12px', color: 'var(--nv-text-secondary)', gap: '2px' }}>To
         <input type="date" style={input} value={range.to} min={range.from || undefined} onChange={e => setRange(r => ({ ...r, to: e.target.value }))} />
       </label>
       <button type="button" style={btn} onClick={() => { setRange(thisWeekCentral()); setError('') }}>This week</button>
@@ -117,8 +117,8 @@ export function EmailReportsModal({ target, job, fetchFn, onClose, onSent }) {
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
 
-  const label = { display: 'block', fontSize: '11px', fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', margin: '12px 0 4px' }
-  const field = { width: '100%', boxSizing: 'border-box', fontSize: '16px', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: '8px', fontFamily: 'inherit', color: '#111827', background: '#fff' }
+  const label = { display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--nv-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', margin: '12px 0 4px' }
+  const field = { width: '100%', boxSizing: 'border-box', fontSize: '16px', padding: '8px 10px', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontFamily: 'inherit', color: 'var(--nv-text-primary)', background: '#fff' }
 
   const send = async () => {
     const rv = validateRecipients(to)
@@ -141,14 +141,14 @@ export function EmailReportsModal({ target, job, fetchFn, onClose, onSent }) {
     <div className="drx-overlay" onClick={() => { if (!sending) onClose() }}>
       <style>{MODAL_CSS}</style>
       <div className="drx-modal" role="dialog" aria-modal="true" aria-label="Email daily report to owner" onClick={e => e.stopPropagation()}>
-        <div style={{ fontSize: '16px', fontWeight: 800, color: '#111827' }}>Email to owner</div>
-        <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>The PDF is attached. Internal-only photos are left out.</div>
+        <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--nv-text-primary)' }}>Email to owner</div>
+        <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>The PDF is attached. Internal-only photos are left out.</div>
 
         <label style={label} htmlFor="drx-to">To</label>
         <textarea id="drx-to" style={{ ...field, minHeight: '44px' }} rows={2} value={to} disabled={sending} placeholder="owner@example.com, another@example.com"
           onChange={e => setTo(e.target.value)} />
-        <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '3px' }}>Separate addresses with commas or new lines (up to 20).</div>
-        {ownerEmpty && <div style={{ fontSize: '12px', color: '#92400e', marginTop: '4px' }}>{OWNER_EMAIL_NOTE}</div>}
+        <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '3px' }}>Separate addresses with commas or new lines (up to 20).</div>
+        {ownerEmpty && <div style={{ fontSize: '13px', color: '#92400e', marginTop: '4px' }}>{OWNER_EMAIL_NOTE}</div>}
 
         <label style={label} htmlFor="drx-subject">Subject</label>
         <input id="drx-subject" style={field} value={subject} maxLength={SUBJECT_MAX} disabled={sending} onChange={e => setSubject(e.target.value)} />
@@ -158,8 +158,8 @@ export function EmailReportsModal({ target, job, fetchFn, onClose, onSent }) {
 
         {preview && (
           <div style={{ marginTop: '12px' }}>
-            <iframe title="PDF preview" src={preview} style={{ width: '100%', height: '50vh', border: '1px solid #e5e7eb', borderRadius: '8px' }} />
-            <a href={preview} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: '#2563eb' }}>Open the PDF in a new tab</a>
+            <iframe title="PDF preview" src={preview} style={{ width: '100%', height: '50vh', border: '1px solid var(--nv-border)', borderRadius: '8px' }} />
+            <a href={preview} target="_blank" rel="noopener noreferrer" style={{ fontSize: '13px', color: '#2563eb' }}>Open the PDF in a new tab</a>
           </div>
         )}
 

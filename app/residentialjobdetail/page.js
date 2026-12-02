@@ -69,10 +69,11 @@ const sentenceLabel = v => {
 
 // Prompt 116b: one neutral small button, one outline chip, and one number color rule.
 // Colors are only for real problems (red) or warnings (amber); everything else is neutral.
-const NEUTRAL_BTN_SM = { padding: '5px 12px', background: 'var(--nv-surface)', color: '#374151', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '12px', fontWeight: '500', cursor: 'pointer' }
+// Prompt 125: row buttons are 13px, 4px 11px, warm strong border (tokens restyle under .nv-job).
+const NEUTRAL_BTN_SM = { padding: '4px 11px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' }
 const CHIP_RADIUS = '4px'
 const chipStyle = (tone) => ({
-  display: 'inline-block', padding: '2px 8px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: '500', letterSpacing: 0, background: 'transparent',
+  display: 'inline-block', padding: '2px 8px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: '500', letterSpacing: 0, background: '#fff',
   color: tone === 'alert' ? 'var(--nv-red)' : tone === 'warning' ? 'var(--nv-yellow)' : 'var(--nv-text-secondary)',
   border: `1px solid ${tone === 'alert' ? 'var(--nv-red-border)' : tone === 'warning' ? 'var(--nv-yellow-border)' : 'var(--nv-border-strong)'}`,
 })
@@ -86,9 +87,15 @@ const filterChipStyle = (active) => ({
 const STAT_ALERT = ['#dc2626', '#b91c1c', '#ef4444']
 const STAT_WARNING = ['#d97706', '#a16207', '#c2410c']
 const statColor = (accent) => STAT_ALERT.includes(accent) ? 'var(--nv-red)' : STAT_WARNING.includes(accent) ? 'var(--nv-yellow)' : 'var(--nv-text-primary)'
+// Prompt 125: "Needs attention" banner rows keep their exact text; the dollar amounts are bold
+// (a "(+$N)" difference stays regular weight).
+const MONEY_SPLIT = /((?<!\(\+?)\$[\d,]+(?:\.\d+)?)/
+const BoldMoney = ({ text }) => String(text ?? '').split(MONEY_SPLIT).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
 // Prompt 116d: flat Overview cell style (116c referenced FLAT without defining it, which
 // crashed the page). Same values commercial's ovCard inlines.
 const FLAT = { background: 'none', border: 'none', borderRadius: 0, boxShadow: 'none', padding: '1rem 0', margin: 0 }
+// Prompt 125: the shared Direction A panel (same recipe as the commercial page's PANEL).
+const PANEL = { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '20px 22px', marginBottom: '24px', boxShadow: 'var(--nv-shadow-panel)' }
 
 const s = {
   page: { minHeight: '100vh', background: 'var(--nv-page)', color: 'var(--nv-text-primary)', fontFamily: 'var(--nv-font)', fontSize: '14px' },
@@ -103,18 +110,19 @@ const s = {
   jobTitle: { fontSize: '24px', fontWeight: '600', color: 'var(--nv-text-primary)', letterSpacing: 'normal', margin: '0 0 4px' },
   jobMeta: { fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 1.5rem' },
   body: { padding: '0' },
-  card: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '20px', marginBottom: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' },
-  cardTitle: { fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)', letterSpacing: '0', textTransform: 'none', margin: '0 0 16px' },
-  label: { display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', letterSpacing: '0', textTransform: 'none', marginBottom: '6px' },
+  // Prompt 125: Direction A panel (warm hairline, 10px radius, 1px shadow).
+  card: PANEL,
+  cardTitle: { fontSize: '15px', fontWeight: '600', color: 'var(--nv-text-primary)', letterSpacing: '0', textTransform: 'none', margin: '0 0 16px' },
+  label: { display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--nv-text-secondary)', letterSpacing: '0', textTransform: 'none', marginBottom: '6px' },
   input: { width: '100%', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', padding: '9px 12px', color: 'var(--nv-text-primary)', fontSize: '14px', outline: 'none', boxSizing: 'border-box' },
   select: { width: '100%', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', padding: '9px 12px', color: 'var(--nv-text-primary)', fontSize: '14px', outline: 'none', boxSizing: 'border-box' },
   textarea: { width: '100%', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', padding: '9px 12px', color: 'var(--nv-text-primary)', fontSize: '14px', outline: 'none', resize: 'vertical', boxSizing: 'border-box' },
   grid2: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' },
   grid3: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' },
   btn: { padding: '9px 20px', background: 'var(--nv-orange)', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
-  btnSm: { padding: '5px 12px', background: 'var(--nv-orange)', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
-  btnGray: { padding: '9px 20px', background: 'var(--nv-surface)', color: '#374151', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' },
-  btnSmGray: { padding: '5px 12px', background: 'var(--nv-surface)', color: '#374151', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '12px', fontWeight: '500', cursor: 'pointer' },
+  btnSm: { padding: '4px 11px', background: 'var(--nv-orange)', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
+  btnGray: { padding: '9px 20px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' },
+  btnSmGray: { padding: '4px 11px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' },
   // Prompt 116b: green/orange action buttons are the neutral button; red is neutral with red text.
   btnGreen: NEUTRAL_BTN_SM,
   btnRed: { ...NEUTRAL_BTN_SM, color: 'var(--nv-red)' },
@@ -123,17 +131,19 @@ const s = {
   btnSmallOrange: NEUTRAL_BTN_SM,
   btnSmallGreen: NEUTRAL_BTN_SM,
   btnSmallRed: { ...NEUTRAL_BTN_SM, color: 'var(--nv-red)' },
+  // Prompt 125: row "Del" buttons are neutral (secondary ink) and turn red on hover via className="nv-del".
+  btnSmDel: { ...NEUTRAL_BTN_SM, color: 'var(--nv-text-secondary)' },
   inlineForm: { background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '16px', marginBottom: '16px' },
   // Prompt 116b: outline chips. red -> alert, amber -> warning, everything else neutral.
   badge: (color) => chipStyle(color === 'red' ? 'alert' : color === 'amber' ? 'warning' : 'neutral'),
   // Prompt 116b: KPIs are type on the page, no card chrome.
   statCard: { background: 'transparent', border: 'none', borderRadius: 0, padding: '0', boxShadow: 'none' },
-  statLabel: { fontSize: '12px', fontWeight: '500', color: 'var(--nv-text-secondary)', letterSpacing: '0', textTransform: 'none', marginBottom: '2px' },
-  statValue: (color) => ({ fontSize: '20px', fontWeight: '600', fontFamily: 'inherit', fontVariantNumeric: 'tabular-nums', color: statColor(color), margin: 0 }),
-  emptyMsg: { color: 'var(--nv-text-tertiary)', fontSize: '13px', textAlign: 'center', padding: '32px 0' },
-  tableRow: { display: 'grid', gap: '12px', padding: '10px 0', borderBottom: '1px solid var(--nv-border-dim)', alignItems: 'center' },
-  successMsg: { color: 'var(--nv-green)', fontSize: '13px' },
-  errMsg: { color: 'var(--nv-red)', fontSize: '13px' },
+  statLabel: { fontSize: '13px', fontWeight: '500', color: 'var(--nv-text-secondary)', letterSpacing: '0', textTransform: 'none', marginBottom: '2px' },
+  statValue: (color) => ({ fontSize: '22px', fontWeight: '600', fontFamily: 'inherit', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em', color: statColor(color), margin: 0 }),
+  emptyMsg: { color: 'var(--nv-text-tertiary)', fontSize: '14px', textAlign: 'center', padding: '32px 0' },
+  tableRow: { display: 'grid', gap: '12px', padding: '14px 0', borderBottom: '1px solid var(--nv-border-dim)', alignItems: 'center' },
+  successMsg: { color: 'var(--nv-green)', fontSize: '14px' },
+  errMsg: { color: 'var(--nv-red)', fontSize: '14px' },
 }
 
 const statusColor = { pending: 'orange', approved: 'green', rejected: 'red', active: 'green', complete: 'gray', open: 'orange', closed: 'gray', planned: 'blue', 'in-progress': 'orange', done: 'green' }
@@ -158,8 +168,8 @@ function BillingScheduleFields({ title, prefix, form, setForm }) {
   const freq = form[fk] || 'monthly'
   const label = billingScheduleLabel({ ...form, [fk]: freq }, prefix)
   return (
-    <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '12px' }}>
-      <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: '#6b7280' }}>{title}</p>
+    <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '12px' }}>
+      <p style={{ margin: '0 0 10px', fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>{title}</p>
       <div className="rx-grid-2" style={{ ...s.grid2, marginBottom: '6px' }}>
         <div>
           <label style={s.label}>Frequency</label>
@@ -179,7 +189,7 @@ function BillingScheduleFields({ title, prefix, form, setForm }) {
           }} />
         </div>
       </div>
-      <p style={{ fontSize: '12px', color: '#4b5563', margin: 0 }}>{label || 'No schedule set.'}</p>
+      <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: 0 }}>{label || 'No schedule set.'}</p>
     </div>
   )
 }
@@ -1320,7 +1330,7 @@ function ResidentialJobDetailInner() {
   const dcLineChip = (dc, extra) => {
     const d = dcBudgetLineDisplay(dc?.budget_item_id ? budgetItems.find(b => b.id === dc.budget_item_id) : null)
     return (
-      <span title={d.title} style={{ ...chipStyle('neutral'), ...budgetTagStyle, fontSize: '11px', padding: '1px 7px', whiteSpace: 'nowrap', ...extra }}>
+      <span title={d.title} style={{ ...chipStyle('neutral'), ...budgetTagStyle, fontSize: '12px', padding: '1px 7px', whiteSpace: 'nowrap', ...extra }}>
         <span style={budgetTagTextStyle}>{d.text}</span>
       </span>
     )
@@ -2083,23 +2093,23 @@ function ResidentialJobDetailInner() {
     }
   }
 
-  if (loading) return <div style={{ ...s.page, display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}><div style={{ color: '#6b7280' }}>Loading...</div></div>
+  if (loading) return <div className="nv-job" style={{ ...s.page, display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}><div style={{ color: 'var(--nv-text-secondary)' }}>Loading...</div></div>
   if (jobErrMsg && !job) return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f9fafb', gap: '1rem' }}>
-      <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '16px 24px', borderRadius: '8px', fontSize: '13px', maxWidth: '500px', textAlign: 'center' }}>{jobErrMsg}</div>
-      <button onClick={() => router.push('/dashboard')} style={{ padding: '10px 24px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '8px', color: '#6b7280', cursor: 'pointer', fontSize: '13px' }}>← Back to dashboard</button>
+    <div className="nv-job" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--nv-page)', gap: '1rem' }}>
+      <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: 'var(--nv-red)', padding: '16px 24px', borderRadius: '8px', fontSize: '14px', maxWidth: '500px', textAlign: 'center' }}>{jobErrMsg}</div>
+      <button onClick={() => router.push('/dashboard')} style={{ padding: '10px 24px', background: '#fff', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', color: 'var(--nv-text-secondary)', cursor: 'pointer', fontSize: '13px' }}>← Back to dashboard</button>
     </div>
   )
   if (notAssigned) return (
-    <div style={{ ...s.page, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: '1rem', padding: '0 16px' }}>
+    <div className="nv-job" style={{ ...s.page, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: '1rem', padding: '0 16px' }}>
       <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', padding: '20px 24px', borderRadius: '8px', fontSize: '14px', maxWidth: '460px', textAlign: 'center', lineHeight: 1.5 }}>
         <div style={{ fontWeight: 700, fontSize: '16px', marginBottom: '6px' }}>{NOT_ASSIGNED_MESSAGE}</div>
         Only the PM/APM assigned to this job (or listed as its PM) can open it. Ask an Owner to assign you if you need access.
       </div>
-      <button onClick={() => router.push('/dashboard')} style={{ padding: '10px 24px', background: '#f0f0f0', border: '1px solid #d1d5db', borderRadius: '8px', color: '#6b7280', cursor: 'pointer', fontSize: '13px' }}>← Back to dashboard</button>
+      <button onClick={() => router.push('/dashboard')} style={{ padding: '10px 24px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', color: 'var(--nv-text-secondary)', cursor: 'pointer', fontSize: '13px' }}>← Back to dashboard</button>
     </div>
   )
-  if (!job) return <div style={{ ...s.page, display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}><div style={{ color: '#6b7280' }}>Project not found.</div></div>
+  if (!job) return <div className="nv-job" style={{ ...s.page, display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}><div style={{ color: 'var(--nv-text-secondary)' }}>Project not found.</div></div>
 
   // ── Shared figures (Overview, header KPIs, tabs and the completion report use the same ones) ──
   const approvedCOs = approvedCOTotal(changeOrders)
@@ -2200,7 +2210,7 @@ function ResidentialJobDetailInner() {
   const visibleTab = NAV_GROUPS.some(g => g.items.some(i => i.key === activeTab)) ? activeTab : 'overview'
 
   return (
-    <div style={s.page} className={aiOpen ? 'nv-ask-open' : undefined}>
+    <div style={s.page} className={'nv-job' + (aiOpen ? ' nv-ask-open' : '')}>
       {/* STICKY HEADER */}
       <header style={s.header} className="rx-safe-top">
         <div style={s.headerInner}>
@@ -2222,7 +2232,7 @@ function ResidentialJobDetailInner() {
               <span className="nv-ask-full">Ask about this job</span>
               <span className="nv-ask-short" aria-hidden="true">Ask</span>
             </button>
-            <button style={{ padding: '7px 16px', background: 'transparent', border: '1px solid #d1d5db', borderRadius: '8px', color: '#6b7280', cursor: 'pointer', fontSize: '13px' }} onClick={async () => { await supabase.auth.signOut(); router.push('/login') }}>Sign out</button>
+            <button style={{ padding: '7px 16px', background: 'transparent', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', color: 'var(--nv-text-secondary)', cursor: 'pointer', fontSize: '13px' }} onClick={async () => { await supabase.auth.signOut(); router.push('/login') }}>Sign out</button>
           </div>
         </div>
       </header>
@@ -2231,13 +2241,13 @@ function ResidentialJobDetailInner() {
         <button style={s.backBtn} onClick={() => router.push('/dashboard?tab=residential')}>← Back to Residential</button>
         {profileLoadError && <div style={{ ...s.errMsg, marginBottom: '10px' }}>Could not load your profile — please refresh the page.</div>}
         {toast && (
-          <div role="status" style={{ background: toast.ok ? '#f0fdf4' : '#fef2f2', border: `1px solid ${toast.ok ? '#bbf7d0' : '#fecaca'}`, color: toast.ok ? '#15803d' : '#dc2626', borderRadius: '8px', padding: '10px 14px', marginBottom: '14px', fontSize: '13px', display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
+          <div role="status" style={{ background: toast.ok ? '#f0fdf4' : '#fef2f2', border: `1px solid ${toast.ok ? '#bbf7d0' : '#fecaca'}`, color: toast.ok ? '#15803d' : 'var(--nv-red)', borderRadius: '8px', padding: '10px 14px', marginBottom: '14px', fontSize: '14px', display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
             <span>{toast.text}</span>
             <button onClick={() => setToast(null)} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '16px', lineHeight: 1, padding: 0 }}>×</button>
           </div>
         )}
         {Object.keys(loadErrors).length > 0 && (
-          <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', borderRadius: '8px', padding: '10px 14px', marginBottom: '14px', fontSize: '13px', lineHeight: 1.5 }}>
+          <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', borderRadius: '8px', padding: '10px 14px', marginBottom: '14px', fontSize: '14px', lineHeight: 1.5 }}>
             <strong>Some data didn't load</strong>, so those tabs may look empty: {Object.entries(loadErrors).map(([k, v]) => `${k} (${v})`).join(' · ')}
           </div>
         )}
@@ -2265,12 +2275,12 @@ function ResidentialJobDetailInner() {
         {/* Header KPIs — Contract is the base; Revised adds approved prime (homeowner) COs only. */}
         <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem 1.5rem', padding: '0.75rem 0 1rem', borderTop: '1px solid var(--nv-border)', borderBottom: '1px solid var(--nv-border)', marginBottom: '1.5rem' }}>
           <div style={s.statCard}><div style={s.statLabel}>Contract (base)</div><div style={s.statValue()}>${fmt(baseContract)}</div></div>
-          <div style={s.statCard} title="Base contract + approved homeowner change orders"><div style={s.statLabel}>Revised</div><div style={s.statValue()}>${fmt(revisedContractTotal)}</div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{changeOrders.filter(c => c.status === 'approved').length} approved CO{changeOrders.filter(c => c.status === 'approved').length !== 1 ? 's' : ''}</div></div>
+          <div style={s.statCard} title="Base contract + approved homeowner change orders"><div style={s.statLabel}>Revised</div><div style={s.statValue()}>${fmt(revisedContractTotal)}</div><div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{changeOrders.filter(c => c.status === 'approved').length} approved CO{changeOrders.filter(c => c.status === 'approved').length !== 1 ? 's' : ''}</div></div>
           {!hideBudget && <div style={s.statCard} title="Sum of Bank amounts on the budget lines"><div style={s.statLabel}>Bank</div><div style={s.statValue()}>${fmt(bankTotal)}</div></div>}
           {showOwnerDraws && <>
           <div style={s.statCard} title="Owner/lender draws submitted, approved or funded (void and draft excluded)"><div style={s.statLabel}>Requested</div><div style={s.statValue()}>${fmt(funding.requested)}</div></div>
-          <div style={s.statCard} title="Cash actually recorded as received on funded draws"><div style={s.statLabel}>Funded</div><div style={s.statValue()}>${fmt(funding.fundedKnown)}</div>{funding.unknownFunded > 0 && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>+ {funding.unknownFunded} funded, amount unknown</div>}</div>
-          <div style={s.statCard} title="Funded cash ÷ revised contract"><div style={s.statLabel}>% Funded</div><div style={s.statValue()}>{fundedPct === null ? '—' : fundedPct.toFixed(1) + '%'}</div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{fundedPct === null ? (funding.unknownFunded > 0 ? 'unknown (legacy draw)' : 'no revised contract') : 'of revised contract'}</div></div>
+          <div style={s.statCard} title="Cash actually recorded as received on funded draws"><div style={s.statLabel}>Funded</div><div style={s.statValue()}>${fmt(funding.fundedKnown)}</div>{funding.unknownFunded > 0 && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>+ {funding.unknownFunded} funded, amount unknown</div>}</div>
+          <div style={s.statCard} title="Funded cash ÷ revised contract"><div style={s.statLabel}>% Funded</div><div style={s.statValue()}>{fundedPct === null ? '—' : fundedPct.toFixed(1) + '%'}</div><div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{fundedPct === null ? (funding.unknownFunded > 0 ? 'unknown (legacy draw)' : 'no revised contract') : 'of revised contract'}</div></div>
           </>}
         </div>
 
@@ -2298,7 +2308,7 @@ function ResidentialJobDetailInner() {
           {/* Main content */}
           <div style={{ flex: 1, minWidth: 0 }}>
             {/* Mobile nav */}
-            <select className="rx-mobile-nav-select" value={visibleTab} onChange={e => setActiveTab(e.target.value)} style={{ width: '100%', padding: '11px 14px', background: '#ffffff', border: '1px solid #d1d5db', borderRadius: '8px', color: '#111827', fontSize: '16px', marginBottom: '1.25rem' }}>
+            <select className="rx-mobile-nav-select" value={visibleTab} onChange={e => setActiveTab(e.target.value)} style={{ width: '100%', padding: '11px 14px', background: '#ffffff', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', color: 'var(--nv-text-primary)', fontSize: '16px', marginBottom: '1.25rem' }}>
               {NAV_GROUPS.map(({ group, items }) => (
                 <optgroup key={group} label={group}>
                   {items.map(({ key, label, badge, alert }) => <option key={key} value={key}>{label}{badge && alert ? ` (${badge})` : ''}</option>)}
@@ -2328,11 +2338,11 @@ function ResidentialJobDetailInner() {
                     ['Owner draws funded (recorded)', '$' + fmt(funding.fundedKnown) + (funding.unknownFunded ? ` + ${funding.unknownFunded} unknown` : '')],
                   ] : []),
                 ].map(([k, v]) => (
-                  <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '6px 0', borderBottom: '1px solid var(--nv-border-dim)', fontSize: '13px' }}>
-                    <span style={{ color: 'var(--nv-text-secondary)' }}>{k}</span><span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--nv-text-primary)', whiteSpace: 'nowrap' }}>{v}</span>
+                  <div key={k} className="nv-row" style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '12px 14px', borderBottom: '1px solid var(--nv-border-dim)', fontSize: '14px' }}>
+                    <span style={{ color: 'var(--nv-text-primary)' }}>{k}</span><span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: '500', color: 'var(--nv-text-primary)', whiteSpace: 'nowrap' }}>{v}</span>
                   </div>
                 ))}
-                {unlinked.length > 0 && <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--nv-yellow)' }}>{unlinked.length} subcontract{unlinked.length !== 1 ? 's are' : ' is'} not linked to a budget line and not in Committed.</div>}
+                {unlinked.length > 0 && <div style={{ marginTop: '8px', fontSize: '13px', color: 'var(--nv-yellow)' }}>{unlinked.length} subcontract{unlinked.length !== 1 ? 's are' : ' is'} not linked to a budget line and not in Committed.</div>}
               </div>
               <div className="nv-ov-cell" style={FLAT}>
                 <p style={s.cardTitle}>Needs attention</p>
@@ -2348,36 +2358,36 @@ function ResidentialJobDetailInner() {
                     <span><strong style={{ color: 'var(--nv-orange)', fontWeight: 600 }}>{x.n}</strong> {x.label}</span><span style={{ color: 'var(--nv-text-tertiary)' }}>›</span>
                   </button>
                 ))}
-                {pendingCosts.length + pendingPrimeCOs.length + pendingSubCOs.length + pendingBillings.length + unknownFundedShown + punchList.filter(p => p.status === 'sub_complete').length === 0 && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Nothing waiting.</div>}
+                {pendingCosts.length + pendingPrimeCOs.length + pendingSubCOs.length + pendingBillings.length + unknownFundedShown + punchList.filter(p => p.status === 'sub_complete').length === 0 && <div style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>Nothing waiting.</div>}
               </div>
               <div className="nv-ov-cell" style={FLAT}>
                 <p style={s.cardTitle}>Upcoming inspections</p>
-                {upcomingInspections.length === 0 ? <div style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>None scheduled.</div> : upcomingInspections.slice(0, 5).map(i => (
-                  <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--nv-border-dim)', fontSize: '13px' }}>
+                {upcomingInspections.length === 0 ? <div style={{ fontSize: '14px', color: 'var(--nv-text-tertiary)' }}>None scheduled.</div> : upcomingInspections.slice(0, 5).map(i => (
+                  <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--nv-border-dim)', fontSize: '14px' }}>
                     <span>{i.inspection_type}</span><span style={{ color: 'var(--nv-text-secondary)' }}>{fmtDate(i.scheduled_date)}</span>
                   </div>
                 ))}
-                {job.permit_number && <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Permit {job.permit_number}{job.permit_date ? ' · ' + fmtDate(job.permit_date) : ''}</div>}
+                {job.permit_number && <div style={{ marginTop: '8px', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Permit {job.permit_number}{job.permit_date ? ' · ' + fmtDate(job.permit_date) : ''}</div>}
               </div>
               <div className="nv-ov-cell" style={FLAT}>
                 <p style={s.cardTitle}>{showOwnerDraws ? 'Punch & Last Draw' : 'Punch List'}</p>
-                <div style={{ fontSize: '13px', marginBottom: '10px' }}><strong>{openPunch.length}</strong> open punch item{openPunch.length !== 1 ? 's' : ''}{punchList.length ? ` of ${punchList.length}` : ''}</div>
+                <div style={{ fontSize: '14px', marginBottom: '10px' }}><strong>{openPunch.length}</strong> open punch item{openPunch.length !== 1 ? 's' : ''}{punchList.length ? ` of ${punchList.length}` : ''}</div>
                 {showOwnerDraws && (lastDraw ? (
-                  <div style={{ fontSize: '13px' }}>
+                  <div style={{ fontSize: '14px' }}>
                     Draw #{lastDraw.draw_number} — {lastDraw.title} · ${fmt(lastDraw.amount_requested)} · <span style={s.badge(lastDraw.status === 'funded' ? 'green' : lastDraw.status === 'draft' ? 'gray' : 'orange')}>{lastDraw.status}</span>
-                    {lastDraw.status === 'funded' && <div style={{ fontSize: '12px', color: drawFundedAmount(lastDraw) === null ? 'var(--nv-yellow)' : 'var(--nv-text-secondary)', marginTop: '4px' }}>{drawFundedAmount(lastDraw) === null ? 'Funded amount not recorded (legacy)' : `Received $${fmt(lastDraw.amount_funded)}`}</div>}
+                    {lastDraw.status === 'funded' && <div style={{ fontSize: '13px', color: drawFundedAmount(lastDraw) === null ? 'var(--nv-yellow)' : 'var(--nv-text-secondary)', marginTop: '4px' }}>{drawFundedAmount(lastDraw) === null ? 'Funded amount not recorded (legacy)' : `Received $${fmt(lastDraw.amount_funded)}`}</div>}
                   </div>
-                ) : <div style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>No owner/lender draws yet.</div>)}
+                ) : <div style={{ fontSize: '14px', color: 'var(--nv-text-tertiary)' }}>No owner/lender draws yet.</div>)}
               </div>
               <div className="nv-ov-cell" style={FLAT}>
                 <p style={s.cardTitle}>Key contacts</p>
-                {job.owner_name && <div style={{ fontSize: '13px', padding: '4px 0' }}><strong>{job.owner_name}</strong> <span style={{ color: 'var(--nv-text-secondary)' }}>· Homeowner{job.owner_phone ? ' · ' + job.owner_phone : ''}{job.owner_email ? ' · ' + job.owner_email : ''}</span></div>}
-                {job.pm_email && <div style={{ fontSize: '13px', padding: '4px 0' }}><strong>PM</strong> <span style={{ color: 'var(--nv-text-secondary)' }}>· {job.pm_email}</span></div>}
-                {contacts.slice(0, 4).map(c => <div key={c.id} style={{ fontSize: '13px', padding: '4px 0' }}><strong>{c.name}</strong> <span style={{ color: 'var(--nv-text-secondary)' }}>{c.role ? '· ' + c.role : ''}{c.phone ? ' · ' + c.phone : ''}</span></div>)}
-                {!job.owner_name && !job.pm_email && contacts.length === 0 && <div style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>No contacts yet.</div>}
+                {job.owner_name && <div style={{ fontSize: '14px', padding: '4px 0' }}><strong>{job.owner_name}</strong> <span style={{ color: 'var(--nv-text-secondary)' }}>· Homeowner{job.owner_phone ? ' · ' + job.owner_phone : ''}{job.owner_email ? ' · ' + job.owner_email : ''}</span></div>}
+                {job.pm_email && <div style={{ fontSize: '14px', padding: '4px 0' }}><strong>PM</strong> <span style={{ color: 'var(--nv-text-secondary)' }}>· {job.pm_email}</span></div>}
+                {contacts.slice(0, 4).map(c => <div key={c.id} style={{ fontSize: '14px', padding: '4px 0' }}><strong>{c.name}</strong> <span style={{ color: 'var(--nv-text-secondary)' }}>{c.role ? '· ' + c.role : ''}{c.phone ? ' · ' + c.phone : ''}</span></div>)}
+                {!job.owner_name && !job.pm_email && contacts.length === 0 && <div style={{ fontSize: '14px', color: 'var(--nv-text-tertiary)' }}>No contacts yet.</div>}
               </div>
               <div className="nv-ov-cell" style={FLAT}>
-                <p style={{ ...s.cardTitle, fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>Quick actions</p>
+                <p style={{ ...s.cardTitle, fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>Quick actions</p>
                 <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
                   <button className="nv-text-btn" onClick={() => { setActiveTab('costs'); setShowDcForm(true) }}>+ Log cost</button>
                   <button className="nv-text-btn" onClick={() => { setActiveTab('changeorders'); setShowAddCO(true) }}>+ Change order</button>
@@ -2422,7 +2432,7 @@ function ResidentialJobDetailInner() {
                         <option value="complete">Complete</option>
                         <option value="on_hold">On Hold</option>
                       </select>
-                      {job.archived && <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>{isOwnerRole ? 'Archived. Setting Status to Active unarchives it.' : 'Archived. Only an Owner can change its status.'}</div>}
+                      {job.archived && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '4px' }}>{isOwnerRole ? 'Archived. Setting Status to Active unarchives it.' : 'Archived. Only an Owner can change its status.'}</div>}
                     </div>
                   </div>
                   <div style={{ ...s.grid2, marginBottom: '12px' }} className="rx-grid-2">
@@ -2478,8 +2488,8 @@ function ResidentialJobDetailInner() {
                     ['Notes', job.scope_notes],
                   ].map(([label, val]) => (
                     <div key={label}>
-                      <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '3px' }}>{label}</div>
-                      <div style={{ fontSize: '14px', color: val ? '#111827' : '#9ca3af', whiteSpace: label === 'Notes' ? 'pre-wrap' : undefined, wordBreak: 'break-word' }}>{val || '—'}</div>
+                      <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '3px' }}>{label}</div>
+                      <div style={{ fontSize: '14px', color: val ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)', whiteSpace: label === 'Notes' ? 'pre-wrap' : undefined, wordBreak: 'break-word' }}>{val || '—'}</div>
                     </div>
                   ))}
                 </div>
@@ -2491,7 +2501,7 @@ function ResidentialJobDetailInner() {
         {/* ── BUDGET ── */}
         {visibleTab === 'budget' && !hideBudget && (
           <>
-            <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+            <div className="rx-stats" style={{ ...PANEL, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem 1.5rem' }}>
               <div style={s.statCard}><div style={s.statLabel}>Cost Total</div><div style={s.statValue()}>${fmt(budgetTotal)}</div></div>
               <div style={s.statCard}><div style={s.statLabel}>Bank Total</div><div style={s.statValue()}>${fmt(bankTotal)}</div></div>
               <div style={s.statCard} title="Subcontracts (split by allocation) + approved sub change orders"><div style={s.statLabel}>Sub Committed</div><div style={s.statValue()}>${fmt(committedTotal)}</div></div>
@@ -2499,18 +2509,18 @@ function ResidentialJobDetailInner() {
             </div>
 
             {unlinked.length > 0 && (
-              <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#c2410c', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '13px' }}>
+              <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#c2410c', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '14px' }}>
                 {unlinked.length} subcontract{unlinked.length !== 1 ? 's' : ''} not linked to any budget line and not counted in Committed: {unlinked.map(c => c.vendor_name || 'Unnamed').join(', ')}
               </div>
             )}
             {amountsDiffer(dcTotal, dcOnLines) && (
-              <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '13px' }}>
+              <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '14px' }}>
                 ${fmt(dcTotal - dcOnLines)} of approved direct costs is not on a budget line, so it is in the card total but not in Spent below.
               </div>
             )}
 
             {(costVsContract || bankVsContract) && (
-              <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '13px', lineHeight: 1.5 }}>
+              <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '14px', lineHeight: 1.5 }}>
                 <strong>Budget doesn't match the {hasApprovedCOs ? 'revised ' : ''}contract.</strong>
                 {' '}{hasApprovedCOs ? <>Revised contract is ${fmt(budgetCheck.revised)} (base ${fmt(baseContract)} + approved COs ${fmt(approvedCOs)}).</> : <>Contract value is ${fmt(baseContract)}.</>}
                 {bankVsContract && <> Bank total is ${fmt(bankTotal)} ({bankTotal - budgetCheck.revised > 0 ? '+' : '−'}${fmt(Math.abs(bankTotal - budgetCheck.revised))}).</>}
@@ -2521,9 +2531,9 @@ function ResidentialJobDetailInner() {
             )}
 
             {budgetError && (
-              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '13px', whiteSpace: 'pre-wrap', display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: 'var(--nv-red)', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '14px', whiteSpace: 'pre-wrap', display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
                 <span>{budgetError}</span>
-                <button onClick={() => setBudgetError('')} style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '16px', lineHeight: 1, padding: 0 }}>×</button>
+                <button onClick={() => setBudgetError('')} style={{ background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '16px', lineHeight: 1, padding: 0 }}>×</button>
               </div>
             )}
 
@@ -2543,7 +2553,7 @@ function ResidentialJobDetailInner() {
                 <div style={{ ...s.inlineForm, marginBottom: '16px' }}>
                   {parsedItems.length === 0 ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'flex-start' }}>
-                      <p style={{ margin: 0, fontSize: '13px', color: '#6b7280', lineHeight: '1.5' }}>
+                      <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)', lineHeight: '1.5' }}>
                         Upload your PDF estimate sheet and AI will extract all line items for you to review before importing.
                       </p>
                       <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
@@ -2557,7 +2567,7 @@ function ResidentialJobDetailInner() {
                     <>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                          <span style={{ fontSize: '13px', color: '#6b7280' }}>{selectedImportIds.size} of {parsedItems.length} selected</span>
+                          <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{selectedImportIds.size} of {parsedItems.length} selected</span>
                           <button style={s.btnSmGray} onClick={() => setSelectedImportIds(new Set(parsedItems.map((_, i) => i)))}>All</button>
                           <button style={s.btnSmGray} onClick={() => setSelectedImportIds(new Set())}>None</button>
                         </div>
@@ -2570,11 +2580,11 @@ function ResidentialJobDetailInner() {
                         </div>
                       </div>
                       <div style={{ maxHeight: '360px', overflowY: 'auto' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '28px 3fr 1fr 1fr', gap: '10px', padding: '0 0 8px', borderBottom: '1px solid #e5e7eb', position: 'sticky', top: 0, background: '#f9fafb' }}>
-                          {['', 'Description', 'Section', 'Amount'].map(h => <div key={h} style={{ fontSize: '11px', color: '#6b7280', fontWeight: '700' }}>{h}</div>)}
+                        <div style={{ display: 'grid', gridTemplateColumns: '28px 3fr 1fr 1fr', gap: '10px', padding: '0 0 8px', borderBottom: '1px solid var(--nv-border)', position: 'sticky', top: 0, background: 'var(--nv-surface-alt)' }}>
+                          {['', 'Description', 'Section', 'Amount'].map(h => <div key={h} style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontWeight: '700' }}>{h}</div>)}
                         </div>
                         {parsedItems.map((item, i) => (
-                          <label key={i} style={{ display: 'grid', gridTemplateColumns: '28px 3fr 1fr 1fr', gap: '10px', padding: '8px 0', borderBottom: '1px solid #f3f4f6', alignItems: 'center', cursor: 'pointer' }}>
+                          <label key={i} style={{ display: 'grid', gridTemplateColumns: '28px 3fr 1fr 1fr', gap: '10px', padding: '8px 0', borderBottom: '1px solid var(--nv-border-dim)', alignItems: 'center', cursor: 'pointer' }}>
                             <input type="checkbox" checked={selectedImportIds.has(i)} onChange={e => {
                               setSelectedImportIds(prev => {
                                 const next = new Set(prev)
@@ -2582,14 +2592,14 @@ function ResidentialJobDetailInner() {
                                 return next
                               })
                             }} />
-                            <span style={{ fontSize: '13px', color: '#111827' }}>{item.description}</span>
-                            <span style={{ fontSize: '11px', color: '#6b7280' }}>{item.section || '—'}</span>
-                            <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}>${fmt(item.amount)}</span>
+                            <span style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{item.description}</span>
+                            <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{item.section || '—'}</span>
+                            <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums' }}>${fmt(item.amount)}</span>
                           </label>
                         ))}
-                        <div style={{ display: 'grid', gridTemplateColumns: '28px 3fr 1fr 1fr', gap: '10px', padding: '10px 0', marginTop: '4px', borderTop: '1px solid #e5e7eb' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '28px 3fr 1fr 1fr', gap: '10px', padding: '10px 0', marginTop: '4px', borderTop: '1px solid var(--nv-border)' }}>
                           <span />
-                          <span style={{ fontSize: '13px', fontWeight: '700', color: '#6b7280' }}>Selected total</span>
+                          <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Selected total</span>
                           <span />
                           <span style={{ fontSize: '14px', fontWeight: '700', fontVariantNumeric: 'tabular-nums' }}>
                             ${fmt(parsedItems.filter((_, i) => selectedImportIds.has(i)).reduce((a, x) => a + Number(x.amount || 0), 0))}
@@ -2609,7 +2619,7 @@ function ResidentialJobDetailInner() {
                     <div><label style={s.label}>Bank</label><input style={s.input} type="number" placeholder="Same as Cost" value={newBudget.owner_amount} onChange={e => setNewBudget(f => ({ ...f, owner_amount: e.target.value }))} /></div>
                     <div><label style={s.label}>Cost Code</label><input style={s.input} placeholder="03-000 (optional)" value={newBudget.cost_code} onChange={e => setNewBudget(f => ({ ...f, cost_code: e.target.value }))} /></div>
                   </div>
-                  <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '10px' }}>Cost is the internal budget. Bank is the owner/lender SOV amount; leave it blank to use the Cost amount.</div>
+                  <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '10px' }}>Cost is the internal budget. Bank is the owner/lender SOV amount; leave it blank to use the Cost amount.</div>
                   <button style={s.btn} onClick={addBudgetItem} disabled={addingBudget || !newBudget.description || newBudget.budget_amount === ''}>{addingBudget ? 'Adding...' : 'Add Budget Line'}</button>
                 </div>
               )}
@@ -2619,18 +2629,23 @@ function ResidentialJobDetailInner() {
               ) : (
                 <>
                   {/* Prompt 114b: contracts billed past their value (approved sub billings, gross). */}
+                  {/* Prompt 125: one calm "Needs attention" banner instead of stacked red paragraphs (same messages). */}
                   {(billedOverContracts.length > 0 || overageUnassigned.total > 0) && (
-                    <div style={{ marginBottom: '12px' }}>
+                    <div className="nv-attention" role="status">
+                      {(() => {
+                        const n = billedOverContracts.length + (overageUnassigned.total > 0 ? 1 : 0) + overageUnassigned.items.length + overageUnassigned.subs.length
+                        return <div className="nv-attention-head">Needs attention · {n} {n === 1 ? 'item' : 'items'}</div>
+                      })()}
                       {billedOverContracts.map(o => (
-                        <div key={o.contract.id} style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>{billedOverNoteText(o)}</div>
+                        <div key={o.contract.id} className="nv-attention-row"><BoldMoney text={billedOverNoteText(o)} /></div>
                       ))}
                       {/* Prompt 114c: overage on no budget line — counted in Committed; the PM picks the line. */}
                       {overageUnassigned.total > 0 && (
-                        <div style={{ fontSize: '13px', color: '#dc2626', fontWeight: '700', marginBottom: '4px' }}>${fmtWhole(overageUnassigned.total)} overage not on a budget line (counted in Committed)</div>
+                        <div className="nv-attention-row"><strong>${fmtWhole(overageUnassigned.total)}</strong> overage not on a budget line (counted in Committed)</div>
                       )}
                       {overageUnassigned.items.map(x => (
-                        <div key={`un-${x.contract.id}`} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>
-                          <span>{overageContractName(x.contract)}: ${fmtWhole(x.over)} overage not on a budget line{x.reason === 'no_line' ? ' (the contract has no budget line)' : ''}</span>
+                        <div key={`un-${x.contract.id}`} className="nv-attention-row" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                          <span>{overageContractName(x.contract)}: <strong>${fmtWhole(x.over)}</strong> overage not on a budget line{x.reason === 'no_line' ? ' (the contract has no budget line)' : ''}</span>
                           {x.reason === 'split' && (
                             <OverageLinePicker
                               contractId={x.contract.id}
@@ -2644,13 +2659,13 @@ function ResidentialJobDetailInner() {
                         </div>
                       ))}
                       {overageUnassigned.subs.map(u => (
-                        <div key={`unsub-${u.name}`} style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600', marginBottom: '4px', overflowWrap: 'anywhere' }}>{u.name} billed ${fmtWhole(u.billed)} vs ${fmtWhole(u.contractsTotal)} across its contracts (+${fmtWhole(u.over)}) — billings aren&apos;t tied to a contract — split them by contract / SOV to place them</div>
+                        <div key={`unsub-${u.name}`} className="nv-attention-row">{u.name} billed <strong>${fmtWhole(u.billed)}</strong> vs <strong>${fmtWhole(u.contractsTotal)}</strong> across its contracts (+${fmtWhole(u.over)}) — billings aren&apos;t tied to a contract — split them by contract / SOV to place them</div>
                       ))}
                     </div>
                   )}
                   <div style={{ overflowX: 'auto' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: BUDGET_COLS, gap: '10px', padding: '0 0 8px', borderBottom: '1px solid #e5e7eb', minWidth: '800px' }}>
-                    {['Description', 'Code', 'Cost', 'Bank', 'Committed', 'Spent', 'Variance', ''].map(h => <div key={h} style={{ fontSize: '11px', color: '#6b7280', fontWeight: '700' }}>{h}</div>)}
+                  <div style={{ display: 'grid', gridTemplateColumns: BUDGET_COLS, gap: '10px', padding: '0 0 8px', borderBottom: '1px solid var(--nv-border)', minWidth: '800px' }}>
+                    {['Description', 'Code', 'Cost', 'Bank', 'Committed', 'Spent', 'Variance', ''].map(h => <div key={h} style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontWeight: '700' }}>{h}</div>)}
                   </div>
                   {budgetItems.map(item => {
                     const committed = committedOnLine(item.id, subBilled)
@@ -2659,46 +2674,46 @@ function ResidentialJobDetailInner() {
                     const variance = budgeted - committed - spent
                     const over = variance < 0
                     return editingBudgetId === item.id ? (
-                      <div key={item.id} style={{ display: 'grid', gridTemplateColumns: BUDGET_COLS, gap: '10px', padding: '8px 0', borderBottom: '1px solid #e5e7eb', alignItems: 'center', minWidth: '800px' }}>
-                        <input style={{ ...s.input, fontSize: '12px' }} value={editBudgetForm.description || ''} onChange={e => setEditBudgetForm(f => ({ ...f, description: e.target.value }))} />
-                        <input style={{ ...s.input, fontSize: '12px' }} value={editBudgetForm.cost_code || ''} onChange={e => setEditBudgetForm(f => ({ ...f, cost_code: e.target.value }))} />
-                        <input style={{ ...s.input, fontSize: '12px' }} type="number" title="Cost" value={editBudgetForm.budget_amount ?? ''} onChange={e => setEditBudgetForm(f => ({ ...f, budget_amount: e.target.value }))} />
-                        <input style={{ ...s.input, fontSize: '12px' }} type="number" title="Bank (blank = same as Cost)" placeholder="= Cost" value={editBudgetForm.owner_amount ?? ''} onChange={e => setEditBudgetForm(f => ({ ...f, owner_amount: e.target.value }))} />
-                        <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums', color: 'var(--nv-text-primary)' }}>${fmt(committed)}</span>
-                        <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums', color: 'var(--nv-text-primary)' }}>${fmt(spent)}</span>
-                        <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums', color: over ? '#dc2626' : 'var(--nv-text-primary)' }}>{over ? '-' : ''}${fmt(Math.abs(variance))}</span>
+                      <div key={item.id} style={{ display: 'grid', gridTemplateColumns: BUDGET_COLS, gap: '10px', padding: '8px 0', borderBottom: '1px solid var(--nv-border)', alignItems: 'center', minWidth: '800px' }}>
+                        <input style={{ ...s.input, fontSize: '13px' }} value={editBudgetForm.description || ''} onChange={e => setEditBudgetForm(f => ({ ...f, description: e.target.value }))} />
+                        <input style={{ ...s.input, fontSize: '13px' }} value={editBudgetForm.cost_code || ''} onChange={e => setEditBudgetForm(f => ({ ...f, cost_code: e.target.value }))} />
+                        <input style={{ ...s.input, fontSize: '13px' }} type="number" title="Cost" value={editBudgetForm.budget_amount ?? ''} onChange={e => setEditBudgetForm(f => ({ ...f, budget_amount: e.target.value }))} />
+                        <input style={{ ...s.input, fontSize: '13px' }} type="number" title="Bank (blank = same as Cost)" placeholder="= Cost" value={editBudgetForm.owner_amount ?? ''} onChange={e => setEditBudgetForm(f => ({ ...f, owner_amount: e.target.value }))} />
+                        <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums', color: 'var(--nv-text-primary)' }}>${fmt(committed)}</span>
+                        <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums', color: 'var(--nv-text-primary)' }}>${fmt(spent)}</span>
+                        <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums', color: over ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>{over ? '-' : ''}${fmt(Math.abs(variance))}</span>
                         <div style={{ display: 'flex', gap: '6px' }}>
                           <button style={s.btnGreen} onClick={() => saveBudgetEdit(item.id)}>Save</button>
                           <button style={s.btnSmGray} onClick={() => setEditingBudgetId(null)}>×</button>
                         </div>
                       </div>
                     ) : (
-                      <div key={item.id} style={{ display: 'grid', gridTemplateColumns: BUDGET_COLS, gap: '10px', padding: '10px 0', borderBottom: '1px solid #e5e7eb', alignItems: 'center', minWidth: '800px', background: over ? '#fef2f2' : 'transparent' }}>
-                        <span style={{ fontSize: '13px', color: '#111827' }}>{item.description}</span>
-                        <span style={{ fontSize: '12px', color: '#6b7280', fontFamily: 'monospace' }}>{item.cost_code || '—'}</span>
-                        <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}>${fmt(item.budget_amount)}</span>
-                        <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums', color: item.owner_amount == null ? '#9ca3af' : '#111827' }} title={item.owner_amount == null ? 'Same as Cost' : undefined}>${fmt(bankAmount(item))}</span>
-                        <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums', color: committed > 0 ? 'var(--nv-text-primary)' : '#9ca3af' }}>${fmt(committed)}</span>
-                        <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums', color: spent > 0 ? 'var(--nv-text-primary)' : spent < 0 ? '#dc2626' : '#9ca3af' }}>{spent < 0 ? '−' : ''}${fmt(Math.abs(spent))}</span>
-                        <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums', fontWeight: '700', color: over ? '#dc2626' : variance < budgeted * 0.1 ? '#f59e0b' : 'var(--nv-text-primary)' }}>
+                      <div key={item.id} style={{ display: 'grid', gridTemplateColumns: BUDGET_COLS, gap: '10px', padding: '10px 0', borderBottom: '1px solid var(--nv-border)', alignItems: 'center', minWidth: '800px', background: over ? '#fef2f2' : 'transparent' }}>
+                        <span style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{item.description}</span>
+                        <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', fontFamily: 'monospace' }}>{item.cost_code || '—'}</span>
+                        <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums' }}>${fmt(item.budget_amount)}</span>
+                        <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums', color: item.owner_amount == null ? 'var(--nv-text-tertiary)' : 'var(--nv-text-primary)' }} title={item.owner_amount == null ? 'Same as Cost' : undefined}>${fmt(bankAmount(item))}</span>
+                        <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums', color: committed > 0 ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)' }}>${fmt(committed)}</span>
+                        <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums', color: spent > 0 ? 'var(--nv-text-primary)' : spent < 0 ? 'var(--nv-red)' : 'var(--nv-text-tertiary)' }}>{spent < 0 ? '−' : ''}${fmt(Math.abs(spent))}</span>
+                        <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums', fontWeight: '700', color: over ? 'var(--nv-red)' : variance < budgeted * 0.1 ? '#f59e0b' : 'var(--nv-text-primary)' }}>
                           {over ? '-' : ''}${fmt(Math.abs(variance))}
                         </span>
                         <div style={{ display: 'flex', gap: '6px' }}>
                           <button style={s.btnSmGray} onClick={() => { setEditingBudgetId(item.id); setEditBudgetForm(item) }}>Edit</button>
-                          <button style={{ ...s.btnSmGray, color: '#dc2626' }} onClick={() => deleteBudgetItem(item.id)}>×</button>
+                          <button style={s.btnSmDel} className="nv-del" onClick={() => deleteBudgetItem(item.id)}>×</button>
                         </div>
                       </div>
                     )
                   })}
-                  <div style={{ display: 'grid', gridTemplateColumns: BUDGET_COLS, gap: '10px', padding: '10px 0', marginTop: '4px', borderTop: '1px solid #d1d5db', minWidth: '800px' }}>
-                    <span style={{ fontSize: '13px', fontWeight: '700', color: '#6b7280' }}>Total</span>
+                  <div style={{ display: 'grid', gridTemplateColumns: BUDGET_COLS, gap: '10px', padding: '10px 0', marginTop: '4px', borderTop: '1px solid var(--nv-border-strong)', minWidth: '800px' }}>
+                    <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Total</span>
                     <span />
                     <span style={{ fontSize: '14px', fontWeight: '700', fontVariantNumeric: 'tabular-nums' }}>${fmt(budgetTotal)}</span>
                     <span style={{ fontSize: '14px', fontWeight: '700', fontVariantNumeric: 'tabular-nums' }}>${fmt(bankTotal)}</span>
                     <span style={{ fontSize: '14px', fontWeight: '700', fontVariantNumeric: 'tabular-nums', color: 'var(--nv-text-primary)' }}>${fmt(committedTotal)}</span>
                     {(() => { const spentTotal = dcOnLines; const v = budgetTotal - committedTotal - spentTotal; return (<>
                       <span style={{ fontSize: '14px', fontWeight: '700', fontVariantNumeric: 'tabular-nums', color: 'var(--nv-text-primary)' }}>${fmt(spentTotal)}</span>
-                      <span style={{ fontSize: '14px', fontWeight: '700', fontVariantNumeric: 'tabular-nums', color: v < 0 ? '#dc2626' : 'var(--nv-text-primary)' }}>{v < 0 ? '-' : ''}${fmt(Math.abs(v))}</span>
+                      <span style={{ fontSize: '14px', fontWeight: '700', fontVariantNumeric: 'tabular-nums', color: v < 0 ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>{v < 0 ? '-' : ''}${fmt(Math.abs(v))}</span>
                     </>) })()}
                     <span />
                   </div>
@@ -2725,7 +2740,7 @@ function ResidentialJobDetailInner() {
           })
           return (
             <>
-              <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: `repeat(${approvedCredits > 0 ? 4 : 3}, 1fr)`, gap: '12px', marginBottom: '20px' }}>
+              <div className="rx-stats" style={{ ...PANEL, display: 'grid', gridTemplateColumns: `repeat(${approvedCredits > 0 ? 4 : 3}, 1fr)`, gap: '1rem 1.5rem' }}>
                 <div style={s.statCard}><div style={s.statLabel}>Net Approved</div><div style={s.statValue()}>${fmt(approvedTotal)}</div></div>
                 {approvedCredits > 0 && <div style={s.statCard}><div style={s.statLabel}>Credits Applied</div><div style={s.statValue('#dc2626')}>−${fmt(approvedCredits)}</div></div>}
                 <div style={s.statCard}><div style={s.statLabel}>Pending Approval</div><div style={s.statValue(pendingCount > 0 ? '#d97706' : undefined)}>{pendingCount}</div></div>
@@ -2763,8 +2778,8 @@ function ResidentialJobDetailInner() {
                         <div>
                           <label style={s.label}>Amount ($) *</label>
                           <input type="number" step="0.01" inputMode="decimal" style={s.input} required placeholder="Use − for a return" value={dcForm.amount} onChange={e => { const v = e.target.value; setDcAmountErr(''); setDcForm(f => dcAmountInputState(f, v)) }} />
-                          {dcReturnHint(dcForm.amount) && <div style={{ fontSize: '12px', color: '#dc2626', fontWeight: '600', marginTop: '4px' }}>{dcReturnHint(dcForm.amount)}</div>}
-                          {dcAmountErr && <div style={{ fontSize: '12px', color: '#dc2626', marginTop: '4px' }}>{dcAmountErr}</div>}
+                          {dcReturnHint(dcForm.amount) && <div style={{ fontSize: '13px', color: 'var(--nv-red)', fontWeight: '600', marginTop: '4px' }}>{dcReturnHint(dcForm.amount)}</div>}
+                          {dcAmountErr && <div style={{ fontSize: '13px', color: 'var(--nv-red)', marginTop: '4px' }}>{dcAmountErr}</div>}
                         </div>
                       </div>
                       <div className="rx-grid-2" style={{ ...s.grid2, marginBottom: '12px' }}>
@@ -2793,7 +2808,7 @@ function ResidentialJobDetailInner() {
                       <div style={{ marginBottom: '12px' }}>
                         <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                           <input type="checkbox" checked={!!dcForm.is_credit || isNegativeDcInput(dcForm.amount)} disabled={isNegativeDcInput(dcForm.amount)} onChange={e => { const checked = e.target.checked; setDcAmountErr(''); setDcForm(f => dcCreditInputState(f, checked)) }} />
-                          <span style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600' }}>This is a return / credit (reduces job cost total)</span>
+                          <span style={{ fontSize: '14px', color: 'var(--nv-red)', fontWeight: '600' }}>This is a return / credit (reduces job cost total)</span>
                         </label>
                       </div>
                       <button type="submit" style={s.btn} disabled={submittingDc}>{submittingDc ? 'Saving…' : 'Save Cost'}</button>
@@ -2808,7 +2823,7 @@ function ResidentialJobDetailInner() {
                       {label} ({count})
                     </button>
                   ))}
-                  <input style={{ ...s.input, width: '180px', padding: '4px 10px', fontSize: '12px', marginLeft: 'auto' }} placeholder="Search..." value={dcSearch} onChange={e => setDcSearch(e.target.value)} />
+                  <input style={{ ...s.input, width: '180px', padding: '4px 10px', fontSize: '13px', marginLeft: 'auto' }} placeholder="Search..." value={dcSearch} onChange={e => setDcSearch(e.target.value)} />
                 </div>
                 {/* Type filter */}
                 <div style={{ display: 'flex', gap: '6px', marginBottom: '14px', flexWrap: 'wrap' }}>
@@ -2825,37 +2840,37 @@ function ResidentialJobDetailInner() {
                   visible.map(c => {
                     const isRejecting = rejectingCostId === c.id
                     return (
-                      <div key={c.id} style={{ border: `1px solid ${c.is_credit ? '#fecdd3' : c.status === 'approved' ? '#bbf7d0' : c.status === 'rejected' ? '#fecaca' : '#e5e7eb'}`, borderRadius: '8px', padding: '12px 14px', marginBottom: '10px' }}>
+                      <div key={c.id} style={{ border: `1px solid ${c.is_credit ? '#fecdd3' : c.status === 'approved' ? '#bbf7d0' : c.status === 'rejected' ? '#fecaca' : 'var(--nv-border)'}`, borderRadius: '8px', padding: '12px 14px', marginBottom: '10px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
                           <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                              <span style={{ fontSize: '14px', fontWeight: '600', color: '#111827' }}>{c.description}</span>
+                              <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{c.description}</span>
                               <span style={s.badge('gray')}>{c.category}</span>
                               <span style={s.badge(c.status === 'approved' ? 'green' : c.status === 'rejected' ? 'red' : 'orange')}>{c.status}</span>
                               {c.is_credit && <span style={chipStyle('neutral')}>Return / Credit</span>}
                               {dcLineChip(c)}
                             </div>
-                            <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                            <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                               {c.cost_date ? new Date(c.cost_date + 'T12:00:00').toLocaleDateString() : ''}
                               {c.notes && ` · ${c.notes}`}
                             </div>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '16px', fontWeight: '800', fontVariantNumeric: 'tabular-nums', color: c.is_credit ? '#dc2626' : undefined }}>{c.is_credit ? '−' : ''}${fmt(c.amount)}</span>
+                            <span style={{ fontSize: '16px', fontWeight: '800', fontVariantNumeric: 'tabular-nums', color: c.is_credit ? 'var(--nv-red)' : undefined }}>{c.is_credit ? '−' : ''}${fmt(c.amount)}</span>
                             {c.receipt_url && (
                               <button style={s.btnSmGray} onClick={() => openDCReceipt(c.receipt_url)}>Receipt</button>
                             )}
-                            {dcBilledLockReason(c) && <span title={dcBilledLockReason(c) + (c.drawn_application_id ? ' Amount, status and budget line are locked until then.' : ' Amount and status are locked until then. The budget line can still be set.')} style={{ fontSize: '11px', color: '#6b7280', fontWeight: 600 }}>Locked</span>}
+                            {dcBilledLockReason(c) && <span title={dcBilledLockReason(c) + (c.drawn_application_id ? ' Amount, status and budget line are locked until then.' : ' Amount and status are locked until then. The budget line can still be set.')} style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontWeight: 600 }}>Locked</span>}
                             <button style={{ ...s.btnSmGray, ...(dcBilledLockReason(c) ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }} disabled={!!dcBilledLockReason(c)} title={dcBilledLockReason(c) || undefined} onClick={() => { setEditingCostId(editingCostId === c.id ? null : c.id); setEditCostForm({ cost_date: c.cost_date || '', description: c.description || '', category: c.category || 'Materials', amount: c.amount || '', is_credit: !!c.is_credit, notes: c.notes || '', budget_item_id: c.budget_item_id || '' }); setEditCostErr('') }}>Edit</button>
                             {!c.budget_item_id && (
-                              <select style={{ ...s.select, width: '160px', fontSize: '12px', padding: '4px 8px' }} defaultValue="" onChange={e => assignDCBudgetItem(c.id, e.target.value)}>
+                              <select style={{ ...s.select, width: '160px', fontSize: '13px', padding: '4px 8px' }} defaultValue="" onChange={e => assignDCBudgetItem(c.id, e.target.value)}>
                                 <option value="">Assign budget line</option>
                                 {budgetItems.map(b => <option key={b.id} value={b.id}>{b.description}</option>)}
                               </select>
                             )}
                             {c.status === 'pending' && (
                               <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                                {!c.receipt_url && <span style={{ fontSize: '11px', color: '#f59e0b', fontWeight: '700' }}>No receipt</span>}
+                                {!c.receipt_url && <span style={{ fontSize: '12px', color: '#f59e0b', fontWeight: '700' }}>No receipt</span>}
                                 <button style={s.btnGreen} disabled={updatingCostId === c.id} onClick={() => {
                                   if (!c.budget_item_id) { alert('Assign a budget line before approving.'); return }
                                   if (!c.receipt_url && !window.confirm('This cost has no receipt attached. Approve without one?')) return
@@ -2865,7 +2880,7 @@ function ResidentialJobDetailInner() {
                               </div>
                             )}
                             {c.status === 'approved' && atLeastPM(profile?.role) && (
-                              <button style={{ ...s.btnSmGray, color: '#dc2626', ...(dcBilledLockReason(c) ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }} disabled={updatingCostId === c.id || !!dcBilledLockReason(c)} title={dcBilledLockReason(c) || undefined} onClick={() => unapproveCost(c.id)}>Unapprove</button>
+                              <button style={{ ...s.btnSmGray, color: 'var(--nv-red)', ...(dcBilledLockReason(c) ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }} disabled={updatingCostId === c.id || !!dcBilledLockReason(c)} title={dcBilledLockReason(c) || undefined} onClick={() => unapproveCost(c.id)}>Unapprove</button>
                             )}
                             {c.status === 'rejected' && ['principal', 'pm', 'apm', 'admin'].includes(profile?.role) && (
                               <button style={{ ...s.btnSmGray, color: '#92400e', background: '#fffbeb', border: '1px solid #fcd34d', ...(dcBilledLockReason(c) ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }} disabled={updatingCostId === c.id || !!dcBilledLockReason(c)} title={dcBilledLockReason(c) || undefined} onClick={() => unrejectCost(c.id)}>
@@ -2873,32 +2888,32 @@ function ResidentialJobDetailInner() {
                               </button>
                             )}
                             {atLeastPM(profile?.role) && (
-                              <button style={{ ...s.btnSmGray, color: '#dc2626', ...(dcBilledLockReason(c) ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }} disabled={updatingCostId === c.id || !!dcBilledLockReason(c)} title={dcBilledLockReason(c) || undefined} onClick={() => { if (confirm('Delete this cost?')) deleteCost(c.id) }}>Delete</button>
+                              <button style={{ ...s.btnSmGray, color: 'var(--nv-red)', ...(dcBilledLockReason(c) ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }} disabled={updatingCostId === c.id || !!dcBilledLockReason(c)} title={dcBilledLockReason(c) || undefined} onClick={() => { if (confirm('Delete this cost?')) deleteCost(c.id) }}>Delete</button>
                             )}
                           </div>
                         </div>
                         {isRejecting && (
                           <div style={{ marginTop: '10px', display: 'flex', gap: '8px', alignItems: 'center' }}>
-                            <input style={{ ...s.input, flex: 1, fontSize: '12px' }} placeholder="Rejection reason (required)" value={costRejectNote} onChange={e => setCostRejectNote(e.target.value)} autoFocus />
+                            <input style={{ ...s.input, flex: 1, fontSize: '13px' }} placeholder="Rejection reason (required)" value={costRejectNote} onChange={e => setCostRejectNote(e.target.value)} autoFocus />
                             <button style={s.btnRed} disabled={updatingCostId === c.id || !costRejectNote.trim()} onClick={() => rejectCost(c.id)}>Confirm Reject</button>
                           </div>
                         )}
                         {editingCostId === c.id && (
-                          <div style={{ marginTop: '12px', padding: '14px', background: '#f9fafb', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+                          <div style={{ marginTop: '12px', padding: '14px', background: 'var(--nv-surface-alt)', borderRadius: '8px', border: '1px solid var(--nv-border)' }}>
                             <div className="rx-grid-3" style={{ ...s.grid3, marginBottom: '10px' }}>
                               <div><label style={s.label}>Date</label><input type="date" style={s.input} value={editCostForm.cost_date} onChange={e => setEditCostForm(f => ({ ...f, cost_date: e.target.value }))} /></div>
                               <div><label style={s.label}>Category</label><select style={s.select} value={editCostForm.category} onChange={e => setEditCostForm(f => ({ ...f, category: e.target.value }))}>{['Materials','Labor','Equipment','Subcontractor','Permits','Fees','Meals/Entertainment','Other'].map(cat => <option key={cat} value={cat}>{cat}</option>)}</select></div>
                               <div>
                                 <label style={s.label}>Amount ($)</label>
                                 <input type="number" step="0.01" inputMode="decimal" style={s.input} placeholder="Use − for a return" value={editCostForm.amount} onChange={e => { const v = e.target.value; setEditCostErr(''); setEditCostForm(f => dcAmountInputState(f, v)) }} />
-                                {dcReturnHint(editCostForm.amount) && <div style={{ fontSize: '12px', color: '#dc2626', fontWeight: '600', marginTop: '4px' }}>{dcReturnHint(editCostForm.amount)}</div>}
-                                {editCostErr && <div style={{ fontSize: '12px', color: '#dc2626', marginTop: '4px' }}>{editCostErr}</div>}
+                                {dcReturnHint(editCostForm.amount) && <div style={{ fontSize: '13px', color: 'var(--nv-red)', fontWeight: '600', marginTop: '4px' }}>{dcReturnHint(editCostForm.amount)}</div>}
+                                {editCostErr && <div style={{ fontSize: '13px', color: 'var(--nv-red)', marginTop: '4px' }}>{editCostErr}</div>}
                               </div>
                             </div>
                             <div style={{ marginBottom: '10px' }}>
                               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                                 <input type="checkbox" checked={!!editCostForm.is_credit || isNegativeDcInput(editCostForm.amount)} disabled={isNegativeDcInput(editCostForm.amount)} onChange={e => { const checked = e.target.checked; setEditCostErr(''); setEditCostForm(f => dcCreditInputState(f, checked)) }} />
-                                <span style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600' }}>This is a return / credit (reduces job cost total)</span>
+                                <span style={{ fontSize: '14px', color: 'var(--nv-red)', fontWeight: '600' }}>This is a return / credit (reduces job cost total)</span>
                               </label>
                             </div>
                             <div className="rx-grid-2" style={{ ...s.grid2, marginBottom: '10px' }}>
@@ -2973,7 +2988,7 @@ function ResidentialJobDetailInner() {
               </form>
             )}
 
-            {unlinked.length > 0 && <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#c2410c', borderRadius: '8px', padding: '8px 12px', marginBottom: '12px', fontSize: '12px' }}>Not linked to a budget line (not in Committed): {unlinked.map(c => c.vendor_name || 'Unnamed').join(', ')}</div>}
+            {unlinked.length > 0 && <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#c2410c', borderRadius: '8px', padding: '8px 12px', marginBottom: '12px', fontSize: '13px' }}>Not linked to a budget line (not in Committed): {unlinked.map(c => c.vendor_name || 'Unnamed').join(', ')}</div>}
             {contracts.length === 0 ? (
               <div style={s.emptyMsg}>No subcontractors yet. Add a sub to get started.</div>
             ) : contracts.map(c => {
@@ -2995,16 +3010,16 @@ function ResidentialJobDetailInner() {
               const waiversOut = subBillings.filter(b => b.status === 'approved' && !b.lien_waiver_signed_at).length
               const sov = contractSov[c.id] || []
               return (
-                <div key={c.id} style={{ border: '1px solid #e5e7eb', borderRadius: '8px', padding: '12px 14px', marginBottom: '10px' }}>
+                <div key={c.id} style={{ border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '12px 14px', marginBottom: '10px' }}>
                   {isEditing ? (
                     <div className="rx-grid-2" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: '10px', alignItems: 'center' }}>
-                      <input style={{ ...s.input, fontSize: '12px' }} value={editSubForm.vendor_name || ''} onChange={e => setEditSubForm(f => ({ ...f, vendor_name: e.target.value }))} />
-                      <input style={{ ...s.input, fontSize: '12px' }} placeholder="Trade / scope" value={editSubForm.description || ''} onChange={e => setEditSubForm(f => ({ ...f, description: e.target.value }))} />
-                      <select style={{ ...s.select, fontSize: '12px' }} value={editSubForm.budget_item_id || ''} disabled={!!(c.budget_allocations && c.budget_allocations.length)} title={c.budget_allocations?.length ? 'Split across several lines (budget_allocations)' : undefined} onChange={e => setEditSubForm(f => ({ ...f, budget_item_id: e.target.value }))}>
+                      <input style={{ ...s.input, fontSize: '13px' }} value={editSubForm.vendor_name || ''} onChange={e => setEditSubForm(f => ({ ...f, vendor_name: e.target.value }))} />
+                      <input style={{ ...s.input, fontSize: '13px' }} placeholder="Trade / scope" value={editSubForm.description || ''} onChange={e => setEditSubForm(f => ({ ...f, description: e.target.value }))} />
+                      <select style={{ ...s.select, fontSize: '13px' }} value={editSubForm.budget_item_id || ''} disabled={!!(c.budget_allocations && c.budget_allocations.length)} title={c.budget_allocations?.length ? 'Split across several lines (budget_allocations)' : undefined} onChange={e => setEditSubForm(f => ({ ...f, budget_item_id: e.target.value }))}>
                         <option value="">— None —</option>
                         {budgetItems.map(b => <option key={b.id} value={b.id}>{b.description}</option>)}
                       </select>
-                      <input style={{ ...s.input, fontSize: '12px' }} type="number" disabled={signed} title={signed ? 'Signed contract: amount is locked' : undefined} value={editSubForm.contract_value ?? ''} onChange={e => setEditSubForm(f => ({ ...f, contract_value: e.target.value }))} />
+                      <input style={{ ...s.input, fontSize: '13px' }} type="number" disabled={signed} title={signed ? 'Signed contract: amount is locked' : undefined} value={editSubForm.contract_value ?? ''} onChange={e => setEditSubForm(f => ({ ...f, contract_value: e.target.value }))} />
                       <div style={{ display: 'flex', gap: '6px' }}>
                         <button style={s.btnGreen} onClick={() => saveSubEdit(c.id)}>Save</button>
                         <button style={s.btnSmGray} onClick={() => setEditingSubId(null)}>×</button>
@@ -3014,8 +3029,8 @@ function ResidentialJobDetailInner() {
                     <>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap' }}>
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{c.vendor_name || '—'}</div>
-                          <div style={{ fontSize: '12px', color: '#6b7280' }}>{c.description || '—'}{lines.length ? ' · ' + lines.join(', ') : ' · no budget line'}</div>
+                          <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{c.vendor_name || '—'}</div>
+                          <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{c.description || '—'}{lines.length ? ' · ' + lines.join(', ') : ' · no budget line'}</div>
                           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' }}>
                             <span style={s.badge(signed ? 'green' : 'gray')}>{signed ? 'Signed' : sentenceLabel(c.status || 'unsigned')}</span>
                             {coi && <span style={s.badge(coi.c)}>{coi.t}</span>}
@@ -3027,7 +3042,7 @@ function ResidentialJobDetailInner() {
                         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                           {c.company_id && <button style={s.btnSmGray} onClick={() => setOpenCompanyId(openCompanyId === c.id ? null : c.id)}>{openCompanyId === c.id ? 'Hide people' : 'People & access'}</button>}
                           {canPM && <button style={s.btnSmGray} onClick={() => { setEditingSubId(c.id); setEditSubForm(c) }}>Edit</button>}
-                          {canPM && <button style={{ ...s.btnSmGray, color: '#dc2626', ...(signed ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }} disabled={signed} title={signed ? 'Signed contracts can’t be removed' : 'Remove (refused if anything was billed or signed)'} onClick={() => deleteSubcontract(c.id)}>Remove</button>}
+                          {canPM && <button style={{ ...s.btnSmGray, color: 'var(--nv-red)', ...(signed ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }} disabled={signed} title={signed ? 'Signed contracts can’t be removed' : 'Remove (refused if anything was billed or signed)'} onClick={() => deleteSubcontract(c.id)}>Remove</button>}
                         </div>
                       </div>
                       <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '8px', marginTop: '10px' }}>
@@ -3040,18 +3055,18 @@ function ResidentialJobDetailInner() {
                           ['Remaining', '$' + fmt(revisedValue - billed)],
                           ['Retainage', (c.retainage_pct != null ? c.retainage_pct + '% · ' : '') + '$' + fmt(alloc.retainageApproved) + ' held'],
                         ].map(([k, v]) => (
-                          <div key={k} style={{ background: '#f9fafb', border: '1px solid #f3f4f6', borderRadius: '6px', padding: '6px 8px' }}>
-                            <div style={{ fontSize: '11px', color: '#6b7280' }}>{k}</div>
-                            <div style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums', color: k === 'Remaining' && revisedValue - billed < 0 ? '#dc2626' : '#111827' }}>{v}</div>
+                          <div key={k} style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-dim)', borderRadius: '6px', padding: '6px 8px' }}>
+                            <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{k}</div>
+                            <div style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums', color: k === 'Remaining' && revisedValue - billed < 0 ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>{v}</div>
                           </div>
                         ))}
                       </div>
                       {(sov.length > 0 || cos.length > 0) && (
                         <details style={{ marginTop: '8px' }}>
-                          <summary style={{ fontSize: '12px', color: '#374151', cursor: 'pointer' }}>{sov.length} SOV line{sov.length !== 1 ? 's' : ''} · {cos.length} sub CO{cos.length !== 1 ? 's' : ''}</summary>
+                          <summary style={{ fontSize: '13px', color: 'var(--nv-text-primary)', cursor: 'pointer' }}>{sov.length} SOV line{sov.length !== 1 ? 's' : ''} · {cos.length} sub CO{cos.length !== 1 ? 's' : ''}</summary>
                           <div className="rx-scroll-x" style={{ marginTop: '6px' }}>
-                            {sov.map(l => <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '12px', padding: '4px 0', borderBottom: '1px solid #f3f4f6', minWidth: '320px' }}><span>{l.description}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>${fmt(l.scheduled_value)}</span></div>)}
-                            {cos.map(co => <div key={co.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '12px', padding: '4px 0', borderBottom: '1px solid #f3f4f6', minWidth: '320px' }}><span>{coNumberLabel(co, 'sub')} · {co.description || '—'} · {co.status}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>${fmt(co.amount)}</span></div>)}
+                            {sov.map(l => <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '13px', padding: '4px 0', borderBottom: '1px solid var(--nv-border-dim)', minWidth: '320px' }}><span>{l.description}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>${fmt(l.scheduled_value)}</span></div>)}
+                            {cos.map(co => <div key={co.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '13px', padding: '4px 0', borderBottom: '1px solid var(--nv-border-dim)', minWidth: '320px' }}><span>{coNumberLabel(co, 'sub')} · {co.description || '—'} · {co.status}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>${fmt(co.amount)}</span></div>)}
                           </div>
                         </details>
                       )}
@@ -3066,7 +3081,7 @@ function ResidentialJobDetailInner() {
               )
             })}
             {contracts.length > 0 && (
-              <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '10px 0', borderTop: '1px solid #e5e7eb', marginTop: '4px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '10px 0', borderTop: '1px solid var(--nv-border)', marginTop: '4px' }}>
                 <span style={{ fontSize: '14px', fontWeight: '700', fontVariantNumeric: 'tabular-nums' }}>Committed: ${fmt(committedTotal)}</span>
               </div>
             )}
@@ -3083,7 +3098,7 @@ function ResidentialJobDetailInner() {
           const totalCommitted = [...issuedPOs, ...receivedPOs].reduce((a, p) => a + Number(p.amount || 0), 0)
           return (
             <>
-              <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+              <div className="rx-stats" style={{ ...PANEL, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem 1.5rem' }}>
                 <div style={s.statCard}><div style={s.statLabel}>Total POs</div><div style={s.statValue()}>{purchaseOrders.length}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Issued (open)</div><div style={s.statValue(issuedPOs.length > 0 ? '#d97706' : undefined)}>{issuedPOs.length}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Received</div><div style={s.statValue()}>{receivedPOs.length}</div></div>
@@ -3102,7 +3117,7 @@ function ResidentialJobDetailInner() {
 
               <div style={s.card}>
                 {poLoadError && <div style={{ ...s.errMsg, marginBottom: '10px' }}>Purchase orders could not load — refresh to try again.</div>}
-                {!poLoadError && purchaseOrders.length === 0 && <p style={{ color: '#6b7280', fontSize: '13px', margin: 0 }}>No purchase orders yet. Click "+ New PO" to create one.</p>}
+                {!poLoadError && purchaseOrders.length === 0 && <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', margin: 0 }}>No purchase orders yet. Click "+ New PO" to create one.</p>}
                 {purchaseOrders.map(po => {
                   const isExpanded = expandedPOId === po.id
                   const bi = budgetItems.find(b => b.id === po.budget_item_id)
@@ -3111,46 +3126,46 @@ function ResidentialJobDetailInner() {
                   const busy = updatingPOId === po.id
                   if (editingPOId === po.id) {
                     return (
-                      <div key={po.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
+                      <div key={po.id} style={{ borderBottom: '1px solid var(--nv-border-dim)' }}>
                         <EditPOForm s={s} fmt={poFmt} po={po} editPOForm={editPOForm} setEditPOForm={setEditPOForm} editPOFile={editPOFile} setEditPOFile={setEditPOFile} budgetItems={budgetItems} savingPOEdit={savingPOEdit} savePOEdit={savePOEdit} setEditingPOId={setEditingPOId} jobPayer={jobPOPayer(job)} />
                       </div>
                     )
                   }
                   return (
-                    <div key={po.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
+                    <div key={po.id} style={{ borderBottom: '1px solid var(--nv-border-dim)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 0', cursor: 'pointer', gap: '10px' }} onClick={() => setExpandedPOId(isExpanded ? null : po.id)}>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '13px', fontWeight: '700', color: '#111827' }}>{po.vendor_name}</span>
-                            <span style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280' }}>{po.po_number}</span>
-                            {po.description && <span style={{ fontSize: '12px', color: '#6b7280' }}>{po.description}</span>}
+                            <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{po.vendor_name}</span>
+                            <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>{po.po_number}</span>
+                            {po.description && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{po.description}</span>}
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px', flexWrap: 'wrap' }}>
                             <span style={{ ...s.badge(PO_BADGE[po.status] || 'gray') }}>{sentenceLabel(po.status)}</span>
                             {jobPOPayer(job) ? <POPayerTag po={po} job={job} /> : <span style={s.badge(po.payment_type === 'reimbursement' ? 'blue' : 'gray')}>{po.payment_type === 'reimbursement' ? 'Reimbursement' : 'Check to vendor'}</span>}
                             {!poInv.migrationMissing && poInv.loaded && <POPaymentBadge po={po} job={job} invoices={poInv.byPO[po.id]} />}
-                            {bi ? <span style={{ fontSize: '11px', color: '#6b7280' }}>{bi.cost_code ? `${bi.cost_code} · ` : ''}{bi.description}</span> : <span style={{ fontSize: '11px', color: '#9ca3af' }}>No budget line</span>}
-                            <span style={{ fontSize: '11px', color: '#6b7280' }}>{items.length} item{items.length !== 1 ? 's' : ''}</span>
+                            {bi ? <span style={{ ...chipStyle('neutral'), fontSize: '12px', padding: '1px 7px' }}>{bi.cost_code ? `${bi.cost_code} · ` : ''}{bi.description}</span> : <span style={{ ...chipStyle('neutral'), fontSize: '12px', padding: '1px 7px', whiteSpace: 'nowrap' }}>No budget line</span>}
+                            <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{items.length} item{items.length !== 1 ? 's' : ''}</span>
                             {dr && <span style={s.badge('blue')}>Draw #{dr.draw_number}{dr.title ? ` — ${dr.title}` : ''}</span>}
                           </div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                          <span style={{ fontSize: '15px', fontWeight: '800', color: '#111827' }}>{poFmt(po.amount)}</span>
-                          <span style={{ color: '#6b7280', fontSize: '14px' }}>{isExpanded ? '▲' : '▼'}</span>
+                          <span style={{ fontSize: '15px', fontWeight: '800', color: 'var(--nv-text-primary)' }}>{poFmt(po.amount)}</span>
+                          <span style={{ color: 'var(--nv-text-secondary)', fontSize: '14px' }}>{isExpanded ? '▲' : '▼'}</span>
                         </div>
                       </div>
 
                       {isExpanded && (
                         <div style={{ paddingBottom: '14px' }}>
-                          {po.notes && <p style={{ fontSize: '13px', color: '#4b5563', marginBottom: '10px', lineHeight: 1.5 }}>{po.notes}</p>}
+                          {po.notes && <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', marginBottom: '10px', lineHeight: 1.5 }}>{po.notes}</p>}
                           {po.attachment_url && <button style={{ ...s.btnSmGray, marginBottom: '10px' }} onClick={() => openPOAttachment(po.attachment_url)}>View Attachment</button>}
                           {items.length > 0 && (
-                            <div style={{ border: '1px solid #e5e7eb', borderRadius: '6px', overflowX: 'auto' }}>
+                            <div style={{ border: '1px solid var(--nv-border)', borderRadius: '6px', overflowX: 'auto' }}>
                               {items.map((i, idx) => (
-                                <div key={i.id || idx} style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 2fr) 50px 50px 90px 90px', gap: '0 8px', padding: '8px 12px', borderTop: idx ? '1px solid #f3f4f6' : 'none', fontSize: '13px', color: '#374151' }}>
+                                <div key={i.id || idx} style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 2fr) 50px 50px 90px 90px', gap: '0 8px', padding: '8px 12px', borderTop: idx ? '1px solid var(--nv-border-dim)' : 'none', fontSize: '14px', color: 'var(--nv-text-primary)' }}>
                                   <span>{i.description}</span>
-                                  <span style={{ textAlign: 'right', color: '#6b7280' }}>{Number(i.qty)}</span>
-                                  <span style={{ color: '#6b7280' }}>{i.unit || '—'}</span>
+                                  <span style={{ textAlign: 'right', color: 'var(--nv-text-secondary)' }}>{Number(i.qty)}</span>
+                                  <span style={{ color: 'var(--nv-text-secondary)' }}>{i.unit || '—'}</span>
                                   <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{poFmt(i.unit_price)}</span>
                                   <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: '600' }}>{poFmt(i.amount)}</span>
                                 </div>
@@ -3161,7 +3176,7 @@ function ResidentialJobDetailInner() {
                           <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
                             {po.status === 'draft' && <>
                               <button style={{ ...s.btnSmallGreen, opacity: (busy || !po.attachment_url) ? 0.6 : 1 }} disabled={busy || !po.attachment_url} title={!po.attachment_url ? 'Attach a document before issuing' : ''} onClick={() => updatePOStatus(po.id, 'issued')}>Issue PO</button>
-                              {!po.attachment_url && <span style={{ fontSize: '12px', color: '#6b7280' }}>Attachment required to issue</span>}
+                              {!po.attachment_url && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Attachment required to issue</span>}
                               <button style={s.btnSmall} onClick={() => startPOEdit(po)}>Edit</button>
                               <button style={s.btnSmallRed} onClick={() => deletePO(po.id)}>Delete</button>
                             </>}
@@ -3174,7 +3189,7 @@ function ResidentialJobDetailInner() {
                               <button style={{ ...s.btnSmall, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => updatePOStatus(po.id, 'closed')}>Close PO</button>
                               <button style={s.btnSmall} onClick={() => { if (!window.confirm(RECEIVED_EDIT_WARNING)) return; startPOEdit(po) }}>Edit</button>
                             </>}
-                            {po.status === 'closed' && <span style={{ fontSize: '12px', color: '#6b7280' }}>{CLOSED_LOCKED_MESSAGE}</span>}
+                            {po.status === 'closed' && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{CLOSED_LOCKED_MESSAGE}</span>}
                           </div>
                         </div>
                       )}
@@ -3188,7 +3203,7 @@ function ResidentialJobDetailInner() {
 
         {visibleTab === 'changeorders' && (
           <>
-            <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '20px' }}>
+            <div className="rx-stats" style={{ ...PANEL, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem 1.5rem' }}>
               <div style={s.statCard}><div style={s.statLabel}>Pending COs</div><div style={s.statValue()}>{changeOrders.filter(c => c.status === 'pending').length}</div></div>
               <div style={s.statCard}><div style={s.statLabel}>Approved COs</div><div style={s.statValue()}>${fmt(approvedCOs)}</div></div>
               <div style={s.statCard}><div style={s.statLabel}>Revised Contract</div><div style={s.statValue()}>${fmt(revisedContractTotal)}</div></div>
@@ -3209,7 +3224,7 @@ function ResidentialJobDetailInner() {
                   <div style={{ marginBottom: '10px' }}>
                     <label style={s.label}>Nv cost (optional)</label>
                     <input style={s.input} type="number" placeholder={newCO.amount ? `Blank = ${newCO.amount} (the sale price)` : 'Blank = the sale price'} value={newCO.nv_cost} onChange={e => setNewCO(f => ({ ...f, nv_cost: e.target.value }))} />
-                    <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>What this change costs Nv. On approval the Cost budget moves by this and Bank by the sale price. If left blank, Nv cost = the sale price.</div>
+                    <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '4px' }}>What this change costs Nv. On approval the Cost budget moves by this and Bank by the sale price. If left blank, Nv cost = the sale price.</div>
                   </div>
                   <div style={{ marginBottom: '10px' }}>
                     <label style={s.label}>Budget Line (required to approve)</label>
@@ -3235,12 +3250,12 @@ function ResidentialJobDetailInner() {
                   const needsLine = co.status === 'pending' && lines.length === 0
                   const busy = reviewingCOId === co.id || inPreview
                   return (
-                  <div key={co.id} style={{ padding: '14px 0', borderBottom: '1px solid #e5e7eb' }}>
+                  <div key={co.id} style={{ padding: '14px 0', borderBottom: '1px solid var(--nv-border)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap' }}>
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: '14px', fontWeight: '600', color: '#111827', marginBottom: '4px' }}><span style={{ fontSize: '11px', color: '#6b7280', fontFamily: 'monospace', marginRight: '8px' }}>{coNumberLabel(co, 'prime')}</span>{co.description}</div>
-                        {co.notes && <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '6px' }}>{co.notes}</div>}
-                        <div style={{ fontSize: '12px', color: '#9ca3af' }}>
+                        <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)', marginBottom: '4px' }}><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontFamily: 'monospace', marginRight: '8px' }}>{coNumberLabel(co, 'prime')}</span>{co.description}</div>
+                        {co.notes && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '6px' }}>{co.notes}</div>}
+                        <div style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>
                           {co.created_at ? new Date(co.created_at).toLocaleDateString() : ''}
                           {lines.length > 0 && ` · Budget line: ${lines.map(b => b.description).join(', ')}`}
                           {co.status === 'approved' && (co.budget_applied ? ' · Applied to budget' : ' · Not applied to budget')}
@@ -3248,7 +3263,7 @@ function ResidentialJobDetailInner() {
                         </div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                        <span style={{ fontSize: '16px', fontWeight: '700', fontVariantNumeric: 'tabular-nums', color: Number(co.amount) >= 0 ? 'var(--nv-text-primary)' : '#dc2626' }}>
+                        <span style={{ fontSize: '16px', fontWeight: '700', fontVariantNumeric: 'tabular-nums', color: Number(co.amount) >= 0 ? 'var(--nv-text-primary)' : 'var(--nv-red)' }}>
                           {Number(co.amount) >= 0 ? '+' : ''}${fmt(co.amount)}
                         </span>
                         <span style={s.badge(statusColor[co.status] || 'gray')}>{co.status}</span>
@@ -3258,7 +3273,7 @@ function ResidentialJobDetailInner() {
                     {co.status === 'pending' && atLeastPM(profile?.role) && (
                       <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                         {needsLine && (
-                          <select style={{ ...s.select, width: '220px', fontSize: '12px', padding: '5px 8px' }} value={coLinePick[co.id] || ''} onChange={e => setCoLinePick(p => ({ ...p, [co.id]: e.target.value }))}>
+                          <select style={{ ...s.select, width: '220px', fontSize: '13px', padding: '5px 8px' }} value={coLinePick[co.id] || ''} onChange={e => setCoLinePick(p => ({ ...p, [co.id]: e.target.value }))}>
                             <option value="">Pick budget line to approve</option>
                             {budgetItems.map(b => <option key={b.id} value={b.id}>{b.cost_code ? `${b.cost_code} · ` : ''}{b.description}</option>)}
                           </select>
@@ -3269,7 +3284,7 @@ function ResidentialJobDetailInner() {
                     )}
                     {co.status === 'approved' && co.budget_applied && atLeastPM(profile?.role) && (
                       <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
-                        <button style={{ ...s.btnSmGray, color: '#dc2626' }} disabled={busy} onClick={() => rejectCO(co)}>{reviewingCOId === co.id ? '…' : 'Reject & reverse budget'}</button>
+                        <button style={{ ...s.btnSmGray, color: 'var(--nv-red)' }} disabled={busy} onClick={() => rejectCO(co)}>{reviewingCOId === co.id ? '…' : 'Reject & reverse budget'}</button>
                       </div>
                     )}
                   </div>
@@ -3280,12 +3295,12 @@ function ResidentialJobDetailInner() {
 
             <div style={s.card}>
               <p style={s.cardTitle}>Sub Change Orders ({subCOs.length})</p>
-              <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '10px' }}>From subcontractors (sub portal or office). Approved ones add to that sub's committed cost; they do not change the homeowner contract.</div>
+              <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '10px' }}>From subcontractors (sub portal or office). Approved ones add to that sub's committed cost; they do not change the homeowner contract.</div>
               {subCOs.length === 0 ? <div style={s.emptyMsg}>No sub change orders.</div> : subCOs.map(co => (
-                <div key={co.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap', padding: '10px 0', borderBottom: '1px solid #e5e7eb' }}>
+                <div key={co.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap', padding: '10px 0', borderBottom: '1px solid var(--nv-border)' }}>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: '13px', fontWeight: '600', color: '#111827' }}><span style={{ fontSize: '11px', color: '#6b7280', fontFamily: 'monospace', marginRight: '8px' }}>{coNumberLabel(co, 'sub')}</span>{co.description || '—'}</div>
-                    <div style={{ fontSize: '12px', color: '#6b7280' }}>{co.subcontracts?.vendor_name || '—'}{co.created_at ? ' · ' + new Date(co.created_at).toLocaleDateString() : ''}</div>
+                    <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontFamily: 'monospace', marginRight: '8px' }}>{coNumberLabel(co, 'sub')}</span>{co.description || '—'}</div>
+                    <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{co.subcontracts?.vendor_name || '—'}{co.created_at ? ' · ' + new Date(co.created_at).toLocaleDateString() : ''}</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: '14px', fontWeight: '700', fontVariantNumeric: 'tabular-nums' }}>${fmt(co.amount)}</span>
@@ -3306,7 +3321,7 @@ function ResidentialJobDetailInner() {
           <>
             <div style={{ display: 'flex', gap: '6px', marginBottom: '20px' }}>
               {[['submissions', 'Sub Billing'], ['draws', 'Draw Requests']].map(([id2, label]) => (
-                <button key={id2} onClick={() => setBillingBillingTab(id2)} style={{ padding: '7px 16px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${billingBilling === id2 ? '#e8590c' : '#d1d5db'}`, background: billingBilling === id2 ? '#fff7ed' : '#fff', color: billingBilling === id2 ? '#e8590c' : '#6b7280' }}>{label}</button>
+                <button key={id2} onClick={() => setBillingBillingTab(id2)} style={{ padding: '7px 16px', borderRadius: '6px', fontSize: '13px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${billingBilling === id2 ? '#e8590c' : 'var(--nv-border-strong)'}`, background: billingBilling === id2 ? '#fff7ed' : '#fff', color: billingBilling === id2 ? '#e8590c' : 'var(--nv-text-secondary)' }}>{label}</button>
               ))}
             </div>
 
@@ -3366,11 +3381,11 @@ function ResidentialJobDetailInner() {
                   billingSubmissions.map(b => {
                     const period = b.billing_period ? new Date(b.billing_period + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''
                     return (
-                      <div key={b.id} style={{ padding: '12px 0', borderBottom: '1px solid #e5e7eb' }}>
+                      <div key={b.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--nv-border)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: '14px', fontWeight: '600', color: '#111827' }}>{b.company_name}</div>
-                            <div style={{ fontSize: '12px', color: '#6b7280' }}>{period}{b.work_description ? ' · ' + b.work_description : ''}</div>
+                            <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{b.company_name}</div>
+                            <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{period}{b.work_description ? ' · ' + b.work_description : ''}</div>
                             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
                               {b.lien_waiver_signed_at
                                 ? <span style={s.badge('green')}>Waiver signed</span>
@@ -3384,7 +3399,7 @@ function ResidentialJobDetailInner() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                             <div style={{ textAlign: 'right' }}>
                               <div style={{ fontSize: '14px', fontWeight: '700', fontVariantNumeric: 'tabular-nums' }}>${fmt(b.amount_billed)}</div>
-                              {b.retainage_held ? <div style={{ fontSize: '11px', color: '#6b7280' }}>-${fmt(b.retainage_held)} ret.</div> : null}
+                              {b.retainage_held ? <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>-${fmt(b.retainage_held)} ret.</div> : null}
                             </div>
                             <span style={s.badge(statusColor[b.status] || 'gray')}>{b.status}</span>
                             {atLeastPM(profile?.role) && b.status === 'pending' && (<>
@@ -3398,15 +3413,15 @@ function ResidentialJobDetailInner() {
                                 {sendingWaiverId === b.id ? 'Sending…' : b.lien_waiver_sent_at ? 'Resend' : 'Send waiver'}
                               </button>
                             )}
-                            {canPM && !billingDeleteBlock(b) && <button title="Delete this billing" onClick={() => deleteBilling(b.id)} style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', fontSize: '18px', lineHeight: 1, padding: '0 2px' }}>×</button>}
+                            {canPM && !billingDeleteBlock(b) && <button title="Delete this billing" onClick={() => deleteBilling(b.id)} style={{ background: 'none', border: 'none', color: 'var(--nv-text-tertiary)', cursor: 'pointer', fontSize: '18px', lineHeight: 1, padding: '0 2px' }}>×</button>}
                           </div>
                         </div>
                       </div>
                     )
                   })
                 )}
-                <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '12px', color: '#6b7280' }}>Approved billing total</span>
+                <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--nv-border)', display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Approved billing total</span>
                   <span style={{ fontSize: '14px', fontWeight: '700', fontVariantNumeric: 'tabular-nums', color: 'var(--nv-text-primary)' }}>${fmt(approvedBillingTotal)}</span>
                 </div>
               </div>
@@ -3444,13 +3459,13 @@ function ResidentialJobDetailInner() {
                     const undrawnBillings = billingSubmissions.filter(b => !b.draw_request_id && b.status === 'approved')
                     const drAwaiting = drawAwaitingBillings(dr.id, billingSubmissions)
                     return (
-                      <div key={dr.id} style={{ marginBottom: '12px', border: '1px solid #e5e7eb', borderRadius: '8px' }}>
+                      <div key={dr.id} style={{ marginBottom: '12px', border: '1px solid var(--nv-border)', borderRadius: '8px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', cursor: 'pointer' }} onClick={() => setExpandedDrawId(isExpanded ? null : dr.id)}>
                           <div>
-                            <div style={{ fontSize: '14px', fontWeight: '600', color: '#111827' }}>{dr.title}</div>
-                            <div style={{ fontSize: '12px', color: '#6b7280' }}>{drCosts.length} costs · {drBillings.length - drAwaiting.length} billings · ${fmt(drTotal)}{drAwaiting.length > 0 && <span style={{ color: '#92400e' }}> · {drAwaiting.length} awaiting approval (${fmt(drAwaiting.reduce((a, b) => a + Number(b.amount_billed || 0), 0))}, not in total)</span>}</div>
+                            <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{dr.title}</div>
+                            <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{drCosts.length} costs · {drBillings.length - drAwaiting.length} billings · ${fmt(drTotal)}{drAwaiting.length > 0 && <span style={{ color: '#92400e' }}> · {drAwaiting.length} awaiting approval (${fmt(drAwaiting.reduce((a, b) => a + Number(b.amount_billed || 0), 0))}, not in total)</span>}</div>
                             {ownerDraw && (
-                              <div style={{ fontSize: '12px', color: ownerMismatch ? '#92400e' : '#6b7280', marginTop: '2px' }}>
+                              <div style={{ fontSize: '13px', color: ownerMismatch ? '#92400e' : 'var(--nv-text-secondary)', marginTop: '2px' }}>
                                 Owner/Lender Draw #{ownerDraw.draw_number} · ${fmt(ownerDraw.amount_requested)} · {ownerDraw.status}
                                 {ownerMismatch && <> — differs from packaged total by ${fmt(Math.abs(Number(ownerDraw.amount_requested || 0) - drTotal))}</>}
                               </div>
@@ -3465,25 +3480,25 @@ function ResidentialJobDetailInner() {
                                 {dr.status === 'open'
                                   ? <button style={s.btnSmGray} onClick={e => { e.stopPropagation(); updateDrawStatus(dr.id, 'closed') }}>Close</button>
                                   : <button style={s.btnSmGray} onClick={e => { e.stopPropagation(); updateDrawStatus(dr.id, 'open') }}>Reopen</button>}
-                                <button style={{ ...s.btnSmGray, color: '#dc2626' }} onClick={e => { e.stopPropagation(); deleteDraw(dr.id) }}>Delete</button>
+                                <button style={{ ...s.btnSmGray, color: 'var(--nv-red)' }} onClick={e => { e.stopPropagation(); deleteDraw(dr.id) }}>Delete</button>
                               </>
                             )}
-                            <span style={{ color: '#6b7280' }}>{isExpanded ? '▲' : '▼'}</span>
+                            <span style={{ color: 'var(--nv-text-secondary)' }}>{isExpanded ? '▲' : '▼'}</span>
                           </div>
                         </div>
 
                         {isExpanded && (
-                          <div style={{ padding: '0 14px 14px', borderTop: '1px solid #e5e7eb' }}>
+                          <div style={{ padding: '0 14px 14px', borderTop: '1px solid var(--nv-border)' }}>
                             <p style={{ ...s.cardTitle, marginTop: '12px' }}>Direct costs</p>
-                            {drCosts.length === 0 ? <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '10px' }}>No costs added to this draw.</div> : drCosts.map(c => (
-                              <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #f3f4f6' }}>
+                            {drCosts.length === 0 ? <div style={{ fontSize: '14px', color: 'var(--nv-text-tertiary)', marginBottom: '10px' }}>No costs added to this draw.</div> : drCosts.map(c => (
+                              <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid var(--nv-border-dim)' }}>
                                 <span style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
-                                  <span style={{ fontSize: '13px', color: '#6b7280' }}>{c.description}</span>
+                                  <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{c.description}</span>
                                   {dcLineChip(c)}
                                 </span>
                                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                                  <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}>${fmt(c.amount)}</span>
-                                  {dr.status === 'open' && <button style={{ ...s.btnSmGray, fontSize: '11px' }} onClick={() => removeCostFromDraw(c.id)}>Remove</button>}
+                                  <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums' }}>${fmt(c.amount)}</span>
+                                  {dr.status === 'open' && <button style={{ ...s.btnSmGray, fontSize: '12px' }} onClick={() => removeCostFromDraw(c.id)}>Remove</button>}
                                 </div>
                               </div>
                             ))}
@@ -3497,10 +3512,10 @@ function ResidentialJobDetailInner() {
                                   return (
                                     <label key={c.id} title={lined ? undefined : 'Assign a budget line first'} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '5px 0', cursor: lined ? 'pointer' : 'not-allowed', opacity: lined ? 1 : 0.5 }}>
                                       <input type="checkbox" disabled={!lined} title={lined ? undefined : 'Assign a budget line first'} style={{ cursor: lined ? 'pointer' : 'not-allowed' }} checked={lined && drawAddCostIds.includes(c.id)} onChange={e => { if (!lined) return; setDrawAddCostIds(ids => e.target.checked ? [...ids, c.id] : ids.filter(x => x !== c.id)) }} />
-                                      <span style={{ fontSize: '13px', color: '#6b7280' }}>{c.description}</span>
-                                      {!lined && <span title="Assign a budget line first" style={{ ...chipStyle('neutral'), fontSize: '11px', padding: '1px 7px', whiteSpace: 'nowrap' }}>No budget line</span>}
+                                      <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{c.description}</span>
+                                      {!lined && <span title="Assign a budget line first" style={{ ...chipStyle('neutral'), fontSize: '12px', padding: '1px 7px', whiteSpace: 'nowrap' }}>No budget line</span>}
                                       {lined && dcLineChip(c)}
-                                      <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums', marginLeft: 'auto' }}>${fmt(c.amount)}</span>
+                                      <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums', marginLeft: 'auto' }}>${fmt(c.amount)}</span>
                                     </label>
                                   )
                                 })}
@@ -3511,17 +3526,17 @@ function ResidentialJobDetailInner() {
                             )}
 
                             <p style={{ ...s.cardTitle, marginTop: '16px' }}>Sub billings</p>
-                            {drBillings.length === 0 ? <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '10px' }}>No sub billings added to this draw.</div> : drBillings.map(b => (
-                              <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #f3f4f6' }}>
+                            {drBillings.length === 0 ? <div style={{ fontSize: '14px', color: 'var(--nv-text-tertiary)', marginBottom: '10px' }}>No sub billings added to this draw.</div> : drBillings.map(b => (
+                              <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid var(--nv-border-dim)' }}>
                                 <div>
-                                  <span style={{ fontSize: '13px', color: '#6b7280' }}>{b.company_name}</span>
-                                  {b.work_description ? <span style={{ fontSize: '11px', color: '#9ca3af', marginLeft: '8px' }}>{b.work_description}</span> : null}
+                                  <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{b.company_name}</span>
+                                  {b.work_description ? <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', marginLeft: '8px' }}>{b.work_description}</span> : null}
                                 </div>
                                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                                  <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}>${fmt(b.amount_billed)}</span>
+                                  <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums' }}>${fmt(b.amount_billed)}</span>
                                   <span style={s.badge(statusColor[b.status] || 'gray')}>{b.status === 'pending' ? 'awaiting approval' : b.status}</span>
                                   <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc, mode: 'residential' })} />
-                                  {dr.status === 'open' && <button style={{ ...s.btnSmGray, fontSize: '11px' }} onClick={() => removeBillingFromDraw(b.id)}>Remove</button>}
+                                  {dr.status === 'open' && <button style={{ ...s.btnSmGray, fontSize: '12px' }} onClick={() => removeBillingFromDraw(b.id)}>Remove</button>}
                                 </div>
                               </div>
                             ))}
@@ -3532,10 +3547,10 @@ function ResidentialJobDetailInner() {
                                 {undrawnBillings.map(b => (
                                   <label key={b.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '5px 0', cursor: 'pointer' }}>
                                     <input type="checkbox" checked={drawAddBillingIds.includes(b.id)} onChange={e => setDrawAddBillingIds(ids => e.target.checked ? [...ids, b.id] : ids.filter(x => x !== b.id))} />
-                                    <span style={{ fontSize: '13px', color: '#6b7280' }}>{b.company_name}</span>
-                                    {b.work_description ? <span style={{ fontSize: '11px', color: '#6b7280' }}>{b.work_description}</span> : null}
+                                    <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{b.company_name}</span>
+                                    {b.work_description ? <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{b.work_description}</span> : null}
                                     <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc, mode: 'residential' })} />
-                                    <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums', marginLeft: 'auto' }}>${fmt(b.amount_billed)}</span>
+                                    <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums', marginLeft: 'auto' }}>${fmt(b.amount_billed)}</span>
                                   </label>
                                 ))}
                                 <button style={{ ...s.btnGreen, marginTop: '10px' }} onClick={() => saveDrawBillings(dr.id)} disabled={savingDrawBillings || drawAddBillingIds.length === 0}>
@@ -3583,19 +3598,19 @@ function ResidentialJobDetailInner() {
               <div style={s.emptyMsg}>No milestones yet. Add project milestones to track schedule.</div>
             ) : (
               <div className="rx-scroll-x">
-                <div style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 100px', gap: '10px', padding: '0 0 8px', borderBottom: '1px solid #e5e7eb', minWidth: '560px' }}>
-                  {['Milestone', 'Due date', 'Completed', 'Status', ''].map(h => <div key={h} style={{ fontSize: '11px', color: '#6b7280', fontWeight: '700' }}>{h}</div>)}
+                <div style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 100px', gap: '10px', padding: '0 0 8px', borderBottom: '1px solid var(--nv-border)', minWidth: '560px' }}>
+                  {['Milestone', 'Due date', 'Completed', 'Status', ''].map(h => <div key={h} style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontWeight: '700' }}>{h}</div>)}
                 </div>
                 {milestones.map(m => (
-                  <div key={m.id} style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 100px', gap: '10px', padding: '10px 0', borderBottom: '1px solid #e5e7eb', alignItems: 'center', minWidth: '560px' }}>
-                    <span style={{ fontSize: '13px', color: '#111827' }}>{m.title}</span>
-                    <span style={{ fontSize: '12px', color: '#6b7280' }}>{fmtDate(m.due_date)}</span>
-                    <span style={{ fontSize: '12px', color: m.completed_date ? 'var(--nv-text-primary)' : '#9ca3af' }}>{fmtDate(m.completed_date)}</span>
+                  <div key={m.id} style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 100px', gap: '10px', padding: '10px 0', borderBottom: '1px solid var(--nv-border)', alignItems: 'center', minWidth: '560px' }}>
+                    <span style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{m.title}</span>
+                    <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{fmtDate(m.due_date)}</span>
+                    <span style={{ fontSize: '13px', color: m.completed_date ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)' }}>{fmtDate(m.completed_date)}</span>
                     <span style={s.badge(milestoneColor[m.status || 'pending'] || 'gray')}>{m.status || 'pending'}</span>
                     <div style={{ display: 'flex', gap: '6px' }}>
                       {m.status !== 'complete' && <button style={s.btnGreen} onClick={() => updateMilestoneStatus(m.id, 'complete')}>Complete</button>}
                       {m.status === 'complete' && <button style={s.btnSmGray} onClick={() => updateMilestoneStatus(m.id, 'pending')}>Reset</button>}
-                      <button style={{ ...s.btnSmGray, color: '#dc2626' }} onClick={() => deleteMilestone(m.id)}>×</button>
+                      <button style={s.btnSmDel} className="nv-del" onClick={() => deleteMilestone(m.id)}>×</button>
                     </div>
                   </div>
                 ))}
@@ -3612,7 +3627,7 @@ function ResidentialJobDetailInner() {
               <p style={{ ...s.cardTitle, margin: 0 }}>Photos ({photos.length})</p>
               <div>
                 <input type="file" ref={photoInputRef} accept="image/*" style={{ display: 'none' }} onChange={uploadPhoto} />
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', marginRight: '10px', fontSize: '12px', color: '#4b5563', cursor: 'pointer' }} title="Internal only photos are hidden from the owner portal">
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', marginRight: '10px', fontSize: '13px', color: 'var(--nv-text-secondary)', cursor: 'pointer' }} title="Internal only photos are hidden from the owner portal">
                   <input type="checkbox" checked={photoInternalDraft} onChange={e => setPhotoInternalDraft(e.target.checked)} />
                   Internal only
                 </label>
@@ -3627,9 +3642,9 @@ function ResidentialJobDetailInner() {
                 {photos.map((p, i) => {
                   const thumb = photoUrls[p.path.replace(/\.jpg$/i, '_thumb.jpg')] || photoUrls[p.path]
                   return (
-                    <button key={p.key} onClick={() => setLightbox(i)} style={{ borderRadius: '8px', overflow: 'hidden', border: '1px solid #e5e7eb', padding: 0, background: '#f9fafb', cursor: 'pointer', textAlign: 'left' }}>
-                      {thumb ? <img src={thumb} alt={p.caption || p.name || 'Photo'} loading="lazy" style={{ width: '100%', height: '130px', objectFit: 'cover', display: 'block' }} /> : <div style={{ height: '130px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', color: '#9ca3af' }}>Unavailable</div>}
-                      <div style={{ padding: '6px 8px', fontSize: '11px', color: '#6b7280' }}>{p.internal_only && <span title="Hidden from the owner portal" style={{ background: '#111827', color: '#fde68a', fontSize: '9px', fontWeight: '800', padding: '1px 5px', borderRadius: '3px', marginRight: '4px' }}>Internal</span>}{p.date ? fmtDate(p.date) : ''}{p.fromReport ? ' · Daily report' : ''}{p.caption ? ' · ' + p.caption : ''}{p.companycam && <div style={{ fontSize: '10px', color: '#9ca3af', marginTop: '2px' }}>CompanyCam{p.by ? ` · ${p.by}` : ''}{p.ccTags?.length ? ` · ${p.ccTags.join(', ')}` : ''}</div>}</div>
+                    <button key={p.key} onClick={() => setLightbox(i)} style={{ borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--nv-border)', padding: 0, background: 'var(--nv-surface-alt)', cursor: 'pointer', textAlign: 'left' }}>
+                      {thumb ? <img src={thumb} alt={p.caption || p.name || 'Photo'} loading="lazy" style={{ width: '100%', height: '130px', objectFit: 'cover', display: 'block' }} /> : <div style={{ height: '130px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>Unavailable</div>}
+                      <div style={{ padding: '6px 8px', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{p.internal_only && <span title="Hidden from the owner portal" style={{ background: '#111827', color: '#fde68a', fontSize: '12px', fontWeight: '800', padding: '1px 5px', borderRadius: '3px', marginRight: '4px' }}>Internal</span>}{p.date ? fmtDate(p.date) : ''}{p.fromReport ? ' · Daily report' : ''}{p.caption ? ' · ' + p.caption : ''}{p.companycam && <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', marginTop: '2px' }}>CompanyCam{p.by ? ` · ${p.by}` : ''}{p.ccTags?.length ? ` · ${p.ccTags.join(', ')}` : ''}</div>}</div>
                     </button>
                   )
                 })}
@@ -3644,14 +3659,14 @@ function ResidentialJobDetailInner() {
                   </div>
                   <div onClick={e => e.stopPropagation()} style={{ display: 'flex', gap: '8px', marginTop: '12px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
                     <button style={s.btnSmGray} disabled={lightbox === 0} onClick={() => setLightbox(lightbox - 1)}>‹ Prev</button>
-                    <span style={{ color: '#e5e7eb', fontSize: '12px' }}>{lightbox + 1} / {photos.length}{p.caption ? ' · ' + p.caption : ''}</span>
+                    <span style={{ color: '#e5e7eb', fontSize: '13px' }}>{lightbox + 1} / {photos.length}{p.caption ? ' · ' + p.caption : ''}</span>
                     <button style={s.btnSmGray} disabled={lightbox === photos.length - 1} onClick={() => setLightbox(lightbox + 1)}>Next ›</button>
-                    {p.internal_only && <span style={{ background: '#111827', color: '#fde68a', fontSize: '11px', fontWeight: '800', padding: '3px 8px', borderRadius: '4px' }}>Internal</span>}
+                    {p.internal_only && <span style={{ background: '#111827', color: '#fde68a', fontSize: '12px', fontWeight: '800', padding: '3px 8px', borderRadius: '4px' }}>Internal</span>}
                     {canTogglePhoto && <button style={s.btnSmGray} disabled={togglingPhoto === p.path} onClick={() => togglePhotoVisibility(p)}>{togglingPhoto === p.path ? 'Saving…' : p.internal_only ? 'Show to owner' : 'Hide from owner'}</button>}
                     {['principal', 'pm', 'admin'].includes(userRole) && <button style={s.btnRed} disabled={deletingPhoto === p.path} onClick={() => deletePhoto(p)}>{deletingPhoto === p.path ? 'Deleting…' : 'Delete'}</button>}
                     <button style={s.btnSmGray} onClick={() => setLightbox(null)}>Close</button>
                   </div>
-                  {photoMsg && <div style={{ color: '#fecaca', fontSize: '13px', marginTop: '8px' }}>{photoMsg}</div>}
+                  {photoMsg && <div style={{ color: '#fecaca', fontSize: '14px', marginTop: '8px' }}>{photoMsg}</div>}
                 </div>
               )
             })()}
@@ -3676,14 +3691,14 @@ function ResidentialJobDetailInner() {
               <div style={s.emptyMsg}>No documents yet. Upload contracts, permits, or other project docs.</div>
             ) : (
               documents.map(doc => (
-                <div key={doc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '10px 0', borderBottom: '1px solid #e5e7eb' }}>
+                <div key={doc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '10px 0', borderBottom: '1px solid var(--nv-border)' }}>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: '13px', color: '#111827', wordBreak: 'break-word' }}>{doc.file_name}</div>
-                    <div style={{ fontSize: '11px', color: '#6b7280' }}>{docCategoryLabel(doc.category)}{doc.uploaded_at ? ' · ' + new Date(doc.uploaded_at).toLocaleDateString() : ''}</div>
+                    <div style={{ fontSize: '14px', color: 'var(--nv-text-primary)', wordBreak: 'break-word' }}>{doc.file_name}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{docCategoryLabel(doc.category)}{doc.uploaded_at ? ' · ' + new Date(doc.uploaded_at).toLocaleDateString() : ''}</div>
                   </div>
                   <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
-                    <button onClick={() => openJobDoc(doc.storage_path)} style={{ fontSize: '12px', color: '#e8590c', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>View →</button>
-                    {['principal', 'pm', 'apm', 'admin'].includes(userRole) && <button onClick={() => deleteDoc(doc)} style={{ fontSize: '12px', color: '#dc2626', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>Delete</button>}
+                    <button onClick={() => openJobDoc(doc.storage_path)} style={{ fontSize: '13px', color: '#e8590c', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>View →</button>
+                    {['principal', 'pm', 'apm', 'admin'].includes(userRole) && <button onClick={() => deleteDoc(doc)} style={{ fontSize: '13px', color: 'var(--nv-red)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>Delete</button>}
                   </div>
                 </div>
               ))
@@ -3691,14 +3706,14 @@ function ResidentialJobDetailInner() {
             {legacyDocs.length > 0 && (
               <div style={{ marginTop: '18px' }}>
                 <p style={{ ...s.cardTitle, marginBottom: '6px' }}>Older documents (read-only)</p>
-                <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '6px' }}>Uploaded before documents were shared with the field app. Kept as they are.</div>
+                <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '6px' }}>Uploaded before documents were shared with the field app. Kept as they are.</div>
                 {legacyDocs.map(doc => (
-                  <div key={doc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '8px 0', borderBottom: '1px solid #f3f4f6' }}>
+                  <div key={doc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '8px 0', borderBottom: '1px solid var(--nv-border-dim)' }}>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '13px', color: '#111827', wordBreak: 'break-word' }}>{doc.name}</div>
-                      <div style={{ fontSize: '11px', color: '#6b7280' }}>{doc.doc_type || 'general'}{doc.created_at ? ' · ' + new Date(doc.created_at).toLocaleDateString() : ''}</div>
+                      <div style={{ fontSize: '14px', color: 'var(--nv-text-primary)', wordBreak: 'break-word' }}>{doc.name}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{doc.doc_type || 'general'}{doc.created_at ? ' · ' + new Date(doc.created_at).toLocaleDateString() : ''}</div>
                     </div>
-                    {doc.url && <button onClick={() => openJobDoc(doc.url)} style={{ fontSize: '12px', color: '#e8590c', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', padding: 0, flexShrink: 0 }}>View →</button>}
+                    {doc.url && <button onClick={() => openJobDoc(doc.url)} style={{ fontSize: '13px', color: '#e8590c', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', padding: 0, flexShrink: 0 }}>View →</button>}
                   </div>
                 ))}
               </div>
@@ -3716,9 +3731,9 @@ function ResidentialJobDetailInner() {
                 <p style={{ ...s.cardTitle, margin: 0 }}>Inspections ({inspections.length})</p>
                 <button style={s.btnSm} onClick={() => setShowAddInspection(v => !v)}>{showAddInspection ? 'Cancel' : '+ Add Inspection'}</button>
               </div>
-              <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '14px' }}>
-                Permit: {job.permit_number ? <strong style={{ color: '#111827' }}>{job.permit_number}</strong> : 'not set'}{job.permit_date ? ' · issued ' + fmtDate(job.permit_date) : ''}
-                {' · '}<button onClick={() => { setActiveTab('details'); setEditingDetails(true); setDetailsForm({ ...job, status: statusNorm }); loadTeamMembers() }} style={{ background: 'none', border: 'none', color: '#e8590c', cursor: 'pointer', padding: 0, fontSize: '12px', fontWeight: 600 }}>Edit on Details</button>
+              <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '14px' }}>
+                Permit: {job.permit_number ? <strong style={{ color: 'var(--nv-text-primary)' }}>{job.permit_number}</strong> : 'not set'}{job.permit_date ? ' · issued ' + fmtDate(job.permit_date) : ''}
+                {' · '}<button onClick={() => { setActiveTab('details'); setEditingDetails(true); setDetailsForm({ ...job, status: statusNorm }); loadTeamMembers() }} style={{ background: 'none', border: 'none', color: '#e8590c', cursor: 'pointer', padding: 0, fontSize: '13px', fontWeight: 600 }}>Edit on Details</button>
               </div>
               {inspectionMsg && <div style={{ ...(inspectionMsg.startsWith('Error') ? s.errMsg : s.successMsg), marginBottom: '10px' }}>{inspectionMsg}</div>}
               {showAddInspection && (
@@ -3753,14 +3768,14 @@ function ResidentialJobDetailInner() {
                 const result = ins.result || 'pending'
                 const editing = inspEdit?.id === ins.id ? inspEdit : null
                 return (
-                  <div key={ins.id} style={{ padding: '10px 0', borderBottom: '1px solid #e5e7eb' }}>
+                  <div key={ins.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--nv-border)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap' }}>
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: '13px', fontWeight: 600, color: '#111827' }}>{ins.inspection_type} <span style={s.badge(resultColor[result] || 'gray')}>{result}</span></div>
-                        <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                        <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--nv-text-primary)' }}>{ins.inspection_type} <span style={s.badge(resultColor[result] || 'gray')}>{result}</span></div>
+                        <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                           Scheduled {fmtDate(ins.scheduled_date)}{ins.actual_date ? ` · ${result === 'pending' ? 'Done' : result === 'passed' ? 'Passed' : 'Inspected'} ${fmtDate(ins.actual_date)}` : ''}{ins.inspector_name ? ' · ' + ins.inspector_name : ''}
                         </div>
-                        {ins.notes && <div style={{ fontSize: '11px', color: '#6b7280', whiteSpace: 'pre-wrap' }}>{ins.notes}</div>}
+                        {ins.notes && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', whiteSpace: 'pre-wrap' }}>{ins.notes}</div>}
                       </div>
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         {result === 'pending' && <>
@@ -3773,7 +3788,7 @@ function ResidentialJobDetailInner() {
                           <button style={s.btnSmGray} onClick={() => punchFromInspection(ins)}>+ Punch item</button>
                         </>}
                         {result !== 'pending' && <button style={s.btnSmGray} onClick={() => setInspEdit({ id: ins.id, mode: 'result', result, date: ins.actual_date || todayCentral() })}>Edit result</button>}
-                        {canPM && <button style={{ ...s.btnSmGray, color: '#dc2626' }} onClick={() => deleteInspection(ins.id)}>×</button>}
+                        {canPM && <button style={s.btnSmDel} className="nv-del" onClick={() => deleteInspection(ins.id)}>×</button>}
                       </div>
                     </div>
                     {editing && (
@@ -3798,7 +3813,7 @@ function ResidentialJobDetailInner() {
                           {editing.mode === 'result' ? 'Save result' : editing.mode === 'reschedule' ? 'Reschedule' : 'Add re-inspection'}
                         </button>
                         <button style={s.btnGray} onClick={() => setInspEdit(null)}>Cancel</button>
-                        {editing.mode === 'reinspect' && <div style={{ fontSize: '11px', color: '#6b7280', width: '100%' }}>Adds a new pending inspection; this failed one keeps its result.</div>}
+                        {editing.mode === 'reinspect' && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', width: '100%' }}>Adds a new pending inspection; this failed one keeps its result.</div>}
                       </div>
                     )}
                   </div>
@@ -3817,7 +3832,7 @@ function ResidentialJobDetailInner() {
           const pendingManual = lienWaivers.filter(w => w.status === 'pending')
           return (
             <>
-              <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '20px' }}>
+              <div className="rx-stats" style={{ ...PANEL, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem 1.5rem' }}>
                 <div style={s.statCard}><div style={s.statLabel}>E-signed</div><div style={s.statValue()}>{signed.length}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Sent, not signed</div><div style={s.statValue(sentOnly.length ? '#d97706' : undefined)}>{sentOnly.length}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Manual log pending</div><div style={s.statValue(pendingManual.length ? '#d97706' : undefined)}>{pendingManual.length}</div></div>
@@ -3826,10 +3841,10 @@ function ResidentialJobDetailInner() {
               <div style={s.card}>
                 <p style={s.cardTitle}>Waivers on approved sub billings</p>
                 {approvedBillings.length === 0 ? <div style={s.emptyMsg}>No approved sub billings yet.</div> : [...signed, ...sentOnly, ...notSent].map(b => (
-                  <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', padding: '10px 0', borderBottom: '1px solid #e5e7eb' }}>
+                  <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', padding: '10px 0', borderBottom: '1px solid var(--nv-border)' }}>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#111827' }}>{b.company_name}</div>
-                      <div style={{ fontSize: '12px', color: '#6b7280' }}>${fmt(b.amount_billed)}{b.billing_period ? ' · ' + new Date(b.billing_period + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''}{b.lien_waiver_signed_at ? ` · signed ${new Date(b.lien_waiver_signed_at).toLocaleDateString()}${b.lien_waiver_signer_name ? ' by ' + b.lien_waiver_signer_name : ''}` : b.lien_waiver_sent_at ? ` · sent ${new Date(b.lien_waiver_sent_at).toLocaleDateString()}` : ''}</div>
+                      <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--nv-text-primary)' }}>{b.company_name}</div>
+                      <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>${fmt(b.amount_billed)}{b.billing_period ? ' · ' + new Date(b.billing_period + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''}{b.lien_waiver_signed_at ? ` · signed ${new Date(b.lien_waiver_signed_at).toLocaleDateString()}${b.lien_waiver_signer_name ? ' by ' + b.lien_waiver_signer_name : ''}` : b.lien_waiver_sent_at ? ` · sent ${new Date(b.lien_waiver_sent_at).toLocaleDateString()}` : ''}</div>
                     </div>
                     <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                       {b.lien_waiver_signed_at ? <span style={s.badge('green')}>E-signed</span> : b.lien_waiver_sent_at ? <span style={s.badge('amber')}>Sent</span> : <span style={s.badge('gray')}>Not sent</span>}
@@ -3849,7 +3864,7 @@ function ResidentialJobDetailInner() {
                   <p style={{ ...s.cardTitle, margin: 0 }}>Manual waiver log ({lienWaivers.length})</p>
                   <button style={s.btnSm} onClick={() => setShowAddWaiver(v => !v)}>{showAddWaiver ? 'Cancel' : '+ Add Waiver'}</button>
                 </div>
-                <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '12px' }}>Paper or emailed waivers you track by hand. These are records only, not e-signatures.</div>
+                <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '12px' }}>Paper or emailed waivers you track by hand. These are records only, not e-signatures.</div>
                 {showAddWaiver && (
                   <div style={{ ...s.inlineForm, marginBottom: '16px' }}>
                     <div className="rx-grid-3" style={{ ...s.grid3, marginBottom: '10px' }}>
@@ -3900,19 +3915,19 @@ function ResidentialJobDetailInner() {
                   <div style={s.emptyMsg}>No manual waivers logged.</div>
                 ) : (
                   <div className="rx-scroll-x">
-                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr 100px', gap: '10px', padding: '0 0 8px', borderBottom: '1px solid #e5e7eb', minWidth: '620px' }}>
-                      {['Company', 'Type', 'Amount', 'Paid', 'Received', ''].map(h => <div key={h} style={{ fontSize: '11px', color: '#6b7280', fontWeight: '700' }}>{h}</div>)}
+                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr 100px', gap: '10px', padding: '0 0 8px', borderBottom: '1px solid var(--nv-border)', minWidth: '620px' }}>
+                      {['Company', 'Type', 'Amount', 'Paid', 'Received', ''].map(h => <div key={h} style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontWeight: '700' }}>{h}</div>)}
                     </div>
                     {lienWaivers.map(w => (
-                      <div key={w.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr 100px', gap: '10px', padding: '10px 0', borderBottom: '1px solid #e5e7eb', alignItems: 'center', background: w.status === 'pending' ? '#fffbeb' : 'transparent', minWidth: '620px' }}>
-                        <span style={{ fontSize: '13px', color: '#111827' }}>{w.company_name} <span style={{ fontSize: '10px', color: '#6b7280' }}>· manual</span></span>
+                      <div key={w.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr 100px', gap: '10px', padding: '10px 0', borderBottom: '1px solid var(--nv-border)', alignItems: 'center', background: w.status === 'pending' ? '#fffbeb' : 'transparent', minWidth: '620px' }}>
+                        <span style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{w.company_name} <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>· manual</span></span>
                         <span style={s.badge(w.waiver_type === 'conditional' ? 'blue' : 'green')}>{w.waiver_type === 'conditional' ? 'Conditional' : 'Unconditional'}</span>
-                        <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}>{w.amount ? '$' + fmt(w.amount) : '—'}</span>
-                        <span style={{ fontSize: '12px', color: '#6b7280' }}>{fmtDate(w.payment_date)}</span>
-                        <span style={{ fontSize: '12px', color: w.waiver_date ? 'var(--nv-text-primary)' : '#c2410c' }}>{fmtDate(w.waiver_date)}</span>
+                        <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums' }}>{w.amount ? '$' + fmt(w.amount) : '—'}</span>
+                        <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{fmtDate(w.payment_date)}</span>
+                        <span style={{ fontSize: '13px', color: w.waiver_date ? 'var(--nv-text-primary)' : '#c2410c' }}>{fmtDate(w.waiver_date)}</span>
                         <div style={{ display: 'flex', gap: '6px' }}>
                           {w.status === 'pending' && <button style={s.btnGreen} onClick={() => updateWaiverStatus(w.id, 'received')}>Received</button>}
-                          {canPM && <button style={{ ...s.btnSmGray, color: '#dc2626' }} onClick={() => deleteWaiver(w.id)}>×</button>}
+                          {canPM && <button style={s.btnSmDel} className="nv-del" onClick={() => deleteWaiver(w.id)}>×</button>}
                         </div>
                       </div>
                     ))}
@@ -3941,23 +3956,23 @@ function ResidentialJobDetailInner() {
           return (
             <>
               {ownerDrawsMigrated === false && (
-                <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '13px', lineHeight: 1.5 }}>
+                <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '14px', lineHeight: 1.5 }}>
                   <strong>Database migration 046 is not applied yet.</strong> You can create and edit draft draws (total only), submit and approve them. Bank-line schedules, recording the amount funded, attachments and Void need the migration and will say so instead of saving.
                 </div>
               )}
-              <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+              <div className="rx-stats" style={{ ...PANEL, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem 1.5rem' }}>
                 <div style={s.statCard} title="Submitted, approved and funded draws (draft and void excluded)"><div style={s.statLabel}>Requested</div><div style={s.statValue()}>${fmt(funding.requested)}</div></div>
-                <div style={s.statCard} title="Cash recorded as received"><div style={s.statLabel}>Funded (recorded)</div><div style={s.statValue()}>${fmt(funding.fundedKnown)}</div>{funding.unknownFunded > 0 && <div style={{ fontSize: '11px', color: '#92400e' }}>{funding.unknownFunded} funded draw{funding.unknownFunded !== 1 ? 's' : ''}: amount unknown</div>}</div>
+                <div style={s.statCard} title="Cash recorded as received"><div style={s.statLabel}>Funded (recorded)</div><div style={s.statValue()}>${fmt(funding.fundedKnown)}</div>{funding.unknownFunded > 0 && <div style={{ fontSize: '12px', color: '#92400e' }}>{funding.unknownFunded} funded draw{funding.unknownFunded !== 1 ? 's' : ''}: amount unknown</div>}</div>
                 <div style={s.statCard} title="Requested minus received, on funded draws whose amount is known"><div style={s.statLabel}>Held back / variance</div><div style={s.statValue(funding.variance > 0 ? '#c2410c' : undefined)}>${fmt(funding.variance)}</div></div>
-                <div style={s.statCard}><div style={s.statLabel}>% Funded</div><div style={s.statValue()}>{fundedPct === null ? '—' : fundedPct.toFixed(1) + '%'}</div><div style={{ fontSize: '11px', color: '#6b7280' }}>{fundedPct === null ? (funding.unknownFunded ? 'unknown (legacy draw)' : 'no revised contract') : 'of revised $' + fmt(revisedContractTotal)}</div></div>
+                <div style={s.statCard}><div style={s.statLabel}>% Funded</div><div style={s.statValue()}>{fundedPct === null ? '—' : fundedPct.toFixed(1) + '%'}</div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{fundedPct === null ? (funding.unknownFunded ? 'unknown (legacy draw)' : 'no revised contract') : 'of revised $' + fmt(revisedContractTotal)}</div></div>
                 <div style={s.statCard} title="Billing → Draw Requests (internal packages)"><div style={s.statLabel}>Packaged Draws</div><div style={s.statValue()}>${fmt(packagedAllTotal)}</div></div>
               </div>
               {fundedVsPackaged && (
-                <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '13px', lineHeight: 1.5 }}>
+                <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '14px', lineHeight: 1.5 }}>
                   <strong>Funded draws don't match packaged Draw Requests.</strong> Recorded funding ${fmt(funding.fundedKnown)}; packaged Draw Requests ${fmt(packagedAllTotal)}.
                 </div>
               )}
-              {drawMsg && <div style={{ background: drawMsg.startsWith('Error') ? '#fef2f2' : '#f0fdf4', border: `1px solid ${drawMsg.startsWith('Error') ? '#fecaca' : '#bbf7d0'}`, color: drawMsg.startsWith('Error') ? '#dc2626' : '#15803d', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '13px' }}>{drawMsg}</div>}
+              {drawMsg && <div style={{ background: drawMsg.startsWith('Error') ? '#fef2f2' : '#f0fdf4', border: `1px solid ${drawMsg.startsWith('Error') ? '#fecaca' : '#bbf7d0'}`, color: drawMsg.startsWith('Error') ? 'var(--nv-red)' : '#15803d', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '14px' }}>{drawMsg}</div>}
               <div style={s.card}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', gap: '8px', flexWrap: 'wrap' }}>
                   <p style={{ ...s.cardTitle, margin: 0 }}>Owner/Lender Draws ({ownerDraws.length})</p>
@@ -3967,7 +3982,7 @@ function ResidentialJobDetailInner() {
                 {editing && (
                   <div style={{ ...s.inlineForm, marginBottom: '16px' }}>
                     <p style={{ ...s.cardTitle, marginBottom: '10px' }}>{editing.id ? `Edit draft Draw #${editingRow?.draw_number ?? ''}` : 'New draw (draft)'}</p>
-                    <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '8px 12px', marginBottom: '12px', fontSize: '12px', color: '#374151' }}>
+                    <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '8px 12px', marginBottom: '12px', fontSize: '13px', color: 'var(--nv-text-primary)' }}>
                       For reference — approved sub billing <strong>${fmt(approvedBillingTotal)}</strong> · approved direct costs <strong>${fmt(dcTotal)}</strong>. Picking a packaged Draw Request fills the Bank lines and the amount requested from that package. You can still edit them before you save.
                     </div>
                     {!editing.id && drawRequests.length > 0 && (
@@ -3981,8 +3996,8 @@ function ResidentialJobDetailInner() {
                           })}
                         </select>
                         {linkedPkg && (linkedPkg.unassigned === 0
-                          ? <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>Filled from packaged Draw Request #{linkedPick.draw_number} — ${fmt(linkedPkg.total)}.</div>
-                          : <div style={{ fontSize: '12px', color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '6px', padding: '6px 10px', marginTop: '6px' }}>
+                          ? <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '4px' }}>Filled from packaged Draw Request #{linkedPick.draw_number} — ${fmt(linkedPkg.total)}.</div>
+                          : <div style={{ fontSize: '13px', color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '6px', padding: '6px 10px', marginTop: '6px' }}>
                               ${fmt(linkedPkg.unassigned)} of the packaged total could not be placed on a Bank line:
                               <ul style={{ margin: '4px 0 0', paddingLeft: '18px' }}>
                                 {linkedPkg.unassignedItems.map(i => <li key={`${i.kind}-${i.id}`}>{i.kind === 'cost' ? 'Direct cost' : 'Sub billing'}: {i.label} · ${fmt(i.amount)}</li>)}
@@ -3998,19 +4013,19 @@ function ResidentialJobDetailInner() {
                     </div>
                     {editSchedule && budgetItems.length > 0 && (
                       <div className="rx-scroll-x" style={{ marginBottom: '10px' }}>
-                        <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '6px' }}>Bank schedule — fill "This draw" per line (optional). The amount requested becomes the line total.</div>
-                        <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', fontSize: '12px' }}>
-                          <thead><tr>{['Line', 'Scheduled', 'Previous', 'This draw', 'Total', '%', 'Balance'].map(h => <th key={h} style={{ textAlign: h === 'Line' ? 'left' : 'right', padding: '6px', borderBottom: '1px solid #e5e7eb', color: '#6b7280', fontSize: '11px' }}>{h}</th>)}</tr></thead>
+                        <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '6px' }}>Bank schedule — fill "This draw" per line (optional). The amount requested becomes the line total.</div>
+                        <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', fontSize: '13px' }}>
+                          <thead><tr>{['Line', 'Scheduled', 'Previous', 'This draw', 'Total', '%', 'Balance'].map(h => <th key={h} style={{ textAlign: h === 'Line' ? 'left' : 'right', padding: '6px', borderBottom: '1px solid var(--nv-border)', color: 'var(--nv-text-secondary)', fontSize: '12px' }}>{h}</th>)}</tr></thead>
                           <tbody>
                             {editSchedule.rows.map(r => (
                               <tr key={r.budget_item_id}>
-                                <td style={{ padding: '4px 6px', borderBottom: '1px solid #f3f4f6' }}>{r.cost_code ? r.cost_code + ' · ' : ''}{r.description}</td>
-                                <td style={{ padding: '4px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', borderBottom: '1px solid #f3f4f6' }}>${fmt(r.scheduled)}</td>
-                                <td style={{ padding: '4px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', borderBottom: '1px solid #f3f4f6' }}>${fmt(r.previous)}</td>
-                                <td style={{ padding: '4px 6px', textAlign: 'right', borderBottom: '1px solid #f3f4f6' }}><input type="number" step="0.01" style={{ ...s.input, width: '110px', padding: '4px 6px', textAlign: 'right' }} value={editing.lines?.[r.budget_item_id] ?? ''} onChange={e => setDrawEdit(x => ({ ...x, lines: { ...(x.lines || {}), [r.budget_item_id]: e.target.value } }))} /></td>
-                                <td style={{ padding: '4px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', borderBottom: '1px solid #f3f4f6' }}>${fmt(r.total)}</td>
-                                <td style={{ padding: '4px 6px', textAlign: 'right', borderBottom: '1px solid #f3f4f6' }}>{r.pct === null ? '—' : r.pct.toFixed(1) + '%'}</td>
-                                <td style={{ padding: '4px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: r.balance < 0 ? '#dc2626' : undefined, borderBottom: '1px solid #f3f4f6' }}>${fmt(r.balance)}</td>
+                                <td style={{ padding: '4px 6px', borderBottom: '1px solid var(--nv-border-dim)' }}>{r.cost_code ? r.cost_code + ' · ' : ''}{r.description}</td>
+                                <td style={{ padding: '4px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', borderBottom: '1px solid var(--nv-border-dim)' }}>${fmt(r.scheduled)}</td>
+                                <td style={{ padding: '4px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', borderBottom: '1px solid var(--nv-border-dim)' }}>${fmt(r.previous)}</td>
+                                <td style={{ padding: '4px 6px', textAlign: 'right', borderBottom: '1px solid var(--nv-border-dim)' }}><input type="number" step="0.01" style={{ ...s.input, width: '110px', padding: '4px 6px', textAlign: 'right' }} value={editing.lines?.[r.budget_item_id] ?? ''} onChange={e => setDrawEdit(x => ({ ...x, lines: { ...(x.lines || {}), [r.budget_item_id]: e.target.value } }))} /></td>
+                                <td style={{ padding: '4px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', borderBottom: '1px solid var(--nv-border-dim)' }}>${fmt(r.total)}</td>
+                                <td style={{ padding: '4px 6px', textAlign: 'right', borderBottom: '1px solid var(--nv-border-dim)' }}>{r.pct === null ? '—' : r.pct.toFixed(1) + '%'}</td>
+                                <td style={{ padding: '4px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: r.balance < 0 ? 'var(--nv-red)' : undefined, borderBottom: '1px solid var(--nv-border-dim)' }}>${fmt(r.balance)}</td>
                               </tr>
                             ))}
                             <tr style={{ fontWeight: 700 }}>
@@ -4030,9 +4045,9 @@ function ResidentialJobDetailInner() {
                       <div>
                         <label style={s.label}>Amount Requested ($) *</label>
                         {linesEntered && !amountFree
-                          ? <div style={{ ...s.input, background: '#f3f4f6', fontVariantNumeric: 'tabular-nums' }}>${fmt(editSchedule?.totals.this_period || 0)} (line total)</div>
+                          ? <div style={{ ...s.input, background: 'var(--nv-surface-inset)', fontVariantNumeric: 'tabular-nums' }}>${fmt(editSchedule?.totals.this_period || 0)} (line total)</div>
                           : <input type="number" step="0.01" style={s.input} placeholder="0.00" value={editing.amount_requested} onChange={e => setDrawEdit(x => ({ ...x, amount_requested: e.target.value }))} />}
-                        {linesHeld && <div style={{ fontSize: '11px', color: '#92400e', marginTop: '4px' }}>Bank lines total ${fmt(editLinesTotal)}; they are not saved with this draw until they match the amount requested.</div>}
+                        {linesHeld && <div style={{ fontSize: '12px', color: '#92400e', marginTop: '4px' }}>Bank lines total ${fmt(editLinesTotal)}; they are not saved with this draw until they match the amount requested.</div>}
                       </div>
                       <div><label style={s.label}>Notes</label><input style={s.input} value={editing.notes} onChange={e => setDrawEdit(x => ({ ...x, notes: e.target.value }))} placeholder="Bank loan #, inspector contact..." /></div>
                     </div>
@@ -4054,11 +4069,11 @@ function ResidentialJobDetailInner() {
                     const isFunding = fundingDraw?.id === d.id
                     const attachments = Array.isArray(d.attachments) ? d.attachments : []
                     return (
-                    <div key={d.id} id={`owner-draw-${d.id}`} style={{ border: `1px solid ${d.status === 'funded' ? '#bbf7d0' : d.status === 'submitted' ? '#fed7aa' : d.status === 'void' ? '#fecaca' : '#e5e7eb'}`, borderRadius: '8px', padding: '14px 16px', marginBottom: '10px', opacity: d.status === 'void' ? 0.7 : 1, boxShadow: highlightOwnerDrawId === d.id ? '0 0 0 2px #e8590c' : undefined }}>
+                    <div key={d.id} id={`owner-draw-${d.id}`} style={{ border: `1px solid ${d.status === 'funded' ? '#bbf7d0' : d.status === 'submitted' ? '#fed7aa' : d.status === 'void' ? '#fecaca' : 'var(--nv-border)'}`, borderRadius: '8px', padding: '14px 16px', marginBottom: '10px', opacity: d.status === 'void' ? 0.7 : 1, boxShadow: highlightOwnerDrawId === d.id ? '0 0 0 2px #e8590c' : undefined }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '15px', fontWeight: '700', color: '#111827', marginBottom: '4px', textDecoration: d.status === 'void' ? 'line-through' : 'none' }}>Draw #{d.draw_number} — {d.title}</div>
-                          <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                          <div style={{ fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)', marginBottom: '4px', textDecoration: d.status === 'void' ? 'line-through' : 'none' }}>Draw #{d.draw_number} — {d.title}</div>
+                          <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                             {d.period_start && d.period_end ? `${fmtDate(d.period_start)} – ${fmtDate(d.period_end)}` : d.period_start ? `From ${fmtDate(d.period_start)}` : ''}
                             {d.submitted_date && ` · Submitted ${fmtDate(d.submitted_date)}`}
                             {d.funded_date && ` · Funded ${fmtDate(d.funded_date)}`}
@@ -4068,15 +4083,15 @@ function ResidentialJobDetailInner() {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                           <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontSize: '18px', fontWeight: '800', fontVariantNumeric: 'tabular-nums', color: '#111827' }}>${fmt(d.amount_requested)}</div>
+                            <div style={{ fontSize: '18px', fontWeight: '800', fontVariantNumeric: 'tabular-nums', color: 'var(--nv-text-primary)' }}>${fmt(d.amount_requested)}</div>
                             {d.status === 'funded' && (received === null
-                              ? <div style={{ fontSize: '11px', color: '#92400e' }}>Received: unknown (not recorded)</div>
-                              : <div style={{ fontSize: '11px', color: 'var(--nv-text-secondary)' }}>Received ${fmt(received)}{amountsDiffer(received, d.amount_requested) ? ` · variance $${fmt(Number(d.amount_requested || 0) - received)}` : ''}</div>)}
+                              ? <div style={{ fontSize: '12px', color: '#92400e' }}>Received: unknown (not recorded)</div>
+                              : <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Received ${fmt(received)}{amountsDiffer(received, d.amount_requested) ? ` · variance $${fmt(Number(d.amount_requested || 0) - received)}` : ''}</div>)}
                           </div>
                           <span style={s.badge(drawStatusColor[d.status] || 'gray')}>{d.status}</span>
                         </div>
                       </div>
-                      {linkedDR && <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '8px' }}>Packaged Draw Request: {linkedDR.title} · ${fmt(linkedTotal)}</div>}
+                      {linkedDR && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '8px' }}>Packaged Draw Request: {linkedDR.title} · ${fmt(linkedTotal)}</div>}
                       {/* Owner-only planning date for the company cash outlook; does not change amounts, status or funding */}
                       {isOwnerRole && d.status !== 'void' && (
                         <div style={{ marginTop: '8px' }}>
@@ -4085,13 +4100,13 @@ function ResidentialJobDetailInner() {
                         </div>
                       )}
                       {mismatch && (
-                        <div style={{ fontSize: '12px', color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '6px', padding: '6px 10px', marginTop: '6px' }}>
+                        <div style={{ fontSize: '13px', color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '6px', padding: '6px 10px', marginTop: '6px' }}>
                           Amount requested (${fmt(d.amount_requested)}) differs from the packaged total (${fmt(linkedTotal)}) by ${fmt(Math.abs(Number(d.amount_requested || 0) - linkedTotal))}.
                         </div>
                       )}
                       {attachments.length > 0 && (
                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-                          {attachments.map(att => <button key={att.path} style={{ ...s.btnSmGray, fontSize: '11px' }} onClick={() => openJobDoc(att.path)}>{att.name || 'Attachment'}</button>)}
+                          {attachments.map(att => <button key={att.path} style={{ ...s.btnSmGray, fontSize: '12px' }} onClick={() => openJobDoc(att.path)}>{att.name || 'Attachment'}</button>)}
                         </div>
                       )}
                       {isFunding && (
@@ -4100,7 +4115,7 @@ function ResidentialJobDetailInner() {
                           <div><label style={s.label}>Date funded</label><input type="date" style={{ ...s.input, width: 'auto' }} value={fundingDraw.funded_date} onChange={e => setFundingDraw(f => ({ ...f, funded_date: e.target.value }))} /></div>
                           <button style={s.btnGreen} onClick={recordFunding} disabled={drawBusy}>{drawBusy ? 'Saving…' : 'Record funding'}</button>
                           <button style={s.btnSmGray} onClick={() => setFundingDraw(null)}>Cancel</button>
-                          <div style={{ fontSize: '11px', color: '#6b7280', width: '100%' }}>Enter what the owner/lender actually paid. A partial amount is fine; the difference shows as variance.</div>
+                          <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', width: '100%' }}>Enter what the owner/lender actually paid. A partial amount is fine; the difference shows as variance.</div>
                         </div>
                       )}
                       {d.status !== 'void' && (
@@ -4115,8 +4130,8 @@ function ResidentialJobDetailInner() {
                             Attach
                             <input type="file" style={{ display: 'none' }} disabled={drawBusy} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; attachToDraw(d, f) }} />
                           </label>
-                          {d.status === 'draft' && <button style={{ ...s.btnSmGray, color: '#dc2626' }} onClick={() => deleteOwnerDraw(d)}>Delete</button>}
-                          {d.status !== 'draft' && d.status !== 'funded' && canPM && <button style={{ ...s.btnSmGray, color: '#dc2626' }} onClick={() => setDrawStatus(d, 'void')}>Void</button>}
+                          {d.status === 'draft' && <button style={{ ...s.btnSmGray, color: 'var(--nv-red)' }} onClick={() => deleteOwnerDraw(d)}>Delete</button>}
+                          {d.status !== 'draft' && d.status !== 'funded' && canPM && <button style={{ ...s.btnSmGray, color: 'var(--nv-red)' }} onClick={() => setDrawStatus(d, 'void')}>Void</button>}
                         </div>
                       )}
                     </div>
@@ -4134,7 +4149,7 @@ function ResidentialJobDetailInner() {
           const pColor = { open: 'orange', sub_complete: 'amber', approved: 'green', rejected: 'red' }
           return (
             <>
-              <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '20px' }}>
+              <div className="rx-stats" style={{ ...PANEL, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem 1.5rem' }}>
                 <div style={s.statCard}><div style={s.statLabel}>Open</div><div style={s.statValue(count('open') ? '#d97706' : undefined)}>{count('open')}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Sub says done</div><div style={s.statValue(count('sub_complete') ? '#a16207' : undefined)}>{count('sub_complete')}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Approved</div><div style={s.statValue()}>{count('approved')}</div></div>
@@ -4163,25 +4178,25 @@ function ResidentialJobDetailInner() {
                       </div>
                       <div><label style={s.label}>Due Date</label><input type="date" style={s.input} value={newPunch.due_date} onChange={e => setNewPunch(f => ({ ...f, due_date: e.target.value }))} /></div>
                     </div>
-                    <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '8px' }}>A sub with a portal login is notified and sees the item in the sub portal.</div>
+                    <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '8px' }}>A sub with a portal login is notified and sees the item in the sub portal.</div>
                     <button style={s.btn} onClick={addPunchItem} disabled={addingPunch || !newPunch.title.trim()}>{addingPunch ? 'Adding...' : 'Add to Punch List'}</button>
                   </div>
                 )}
                 {punchList.length === 0 ? (
                   <div style={s.emptyMsg}>Punch list is clear. Items from the field app and sub portal show here too.</div>
                 ) : punchList.map(p => (
-                  <div key={p.id} style={{ border: `1px solid ${p.status === 'approved' ? '#bbf7d0' : p.status === 'sub_complete' ? '#fde68a' : p.status === 'rejected' ? '#fecaca' : '#e5e7eb'}`, borderRadius: '8px', padding: '12px 14px', marginBottom: '8px', opacity: p.status === 'approved' ? 0.7 : 1 }}>
+                  <div key={p.id} style={{ border: `1px solid ${p.status === 'approved' ? '#bbf7d0' : p.status === 'sub_complete' ? '#fde68a' : p.status === 'rejected' ? '#fecaca' : 'var(--nv-border)'}`, borderRadius: '8px', padding: '12px 14px', marginBottom: '8px', opacity: p.status === 'approved' ? 0.7 : 1 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: '14px', fontWeight: '600', color: p.status === 'approved' ? '#6b7280' : '#111827', textDecoration: p.status === 'approved' ? 'line-through' : 'none', marginBottom: '3px' }}>{p.title}</div>
-                        <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                        <div style={{ fontSize: '14px', fontWeight: '600', color: p.status === 'approved' ? 'var(--nv-text-secondary)' : 'var(--nv-text-primary)', textDecoration: p.status === 'approved' ? 'line-through' : 'none', marginBottom: '3px' }}>{p.title}</div>
+                        <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                           {p.assigned_company && <span style={{ color: 'var(--nv-text-secondary)' }}>{p.assigned_company}</span>}
-                          {p.due_date && <span style={{ color: isBeforeTodayCentral(p.due_date) && p.status !== 'approved' ? '#dc2626' : undefined }}> · Due {fmtDate(p.due_date)}</span>}
+                          {p.due_date && <span style={{ color: isBeforeTodayCentral(p.due_date) && p.status !== 'approved' ? 'var(--nv-red)' : undefined }}> · Due {fmtDate(p.due_date)}</span>}
                           {p.description && <span> · {p.description}</span>}
                           {p.completed_at && <span> · Sub marked done {new Date(p.completed_at).toLocaleDateString()}</span>}
                           {p.pm_approved_at && <span style={{ color: 'var(--nv-text-secondary)' }}> · Approved {new Date(p.pm_approved_at).toLocaleDateString()}</span>}
                         </div>
-                        {p.pm_notes && <div style={{ fontSize: '12px', color: '#6b7280', fontStyle: 'italic' }}>PM note: {p.pm_notes}</div>}
+                        {p.pm_notes && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', fontStyle: 'italic' }}>PM note: {p.pm_notes}</div>}
                       </div>
                       <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <span style={s.badge(pColor[p.status] || 'gray')}>{String(p.status || '').replace('_', ' ')}</span>
@@ -4191,7 +4206,7 @@ function ResidentialJobDetailInner() {
                         </>}
                         {p.status === 'open' && <button style={s.btnGreen} disabled={punchBusyId === p.id} onClick={() => updatePunchStatus(p.id, 'approved')}>Mark Done</button>}
                         {(p.status === 'rejected' || p.status === 'approved') && <button style={s.btnSmGray} disabled={punchBusyId === p.id} onClick={() => updatePunchStatus(p.id, 'open')}>Reopen</button>}
-                        {canPM && <button style={{ ...s.btnSmGray, color: '#dc2626' }} onClick={() => deletePunchItem(p.id)}>×</button>}
+                        {canPM && <button style={s.btnSmDel} className="nv-del" onClick={() => deletePunchItem(p.id)}>×</button>}
                       </div>
                     </div>
                   </div>
@@ -4199,7 +4214,7 @@ function ResidentialJobDetailInner() {
                 {legacyPunch.length > 0 && (
                   <div style={{ marginTop: '16px' }}>
                     <p style={{ ...s.cardTitle, marginBottom: '6px' }}>Older punch items (read-only)</p>
-                    {legacyPunch.map(p => <div key={p.id} style={{ fontSize: '12px', color: '#6b7280', padding: '4px 0', borderBottom: '1px solid #f3f4f6' }}>{p.description} · {p.status}{p.assigned_to ? ' · ' + p.assigned_to : ''}</div>)}
+                    {legacyPunch.map(p => <div key={p.id} style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', padding: '4px 0', borderBottom: '1px solid var(--nv-border-dim)' }}>{p.description} · {p.status}{p.assigned_to ? ' · ' + p.assigned_to : ''}</div>)}
                   </div>
                 )}
               </div>
@@ -4212,8 +4227,8 @@ function ResidentialJobDetailInner() {
           <>
             {!fieldData ? <div style={s.emptyMsg}>Loading field activity…</div> : (
               <>
-                <div className="rx-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '20px' }}>
-                  <div style={s.statCard}><div style={s.statLabel}>Daily reports</div><div style={s.statValue()}>{publishedReports(fieldData.reports).length}</div>{fieldData.reports.some(isDraftReport) && <div style={{ fontSize: '11px', color: '#92400e' }}>+ {fieldData.reports.filter(isDraftReport).length} draft</div>}</div>
+                <div className="rx-stats" style={{ ...PANEL, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem 1.5rem' }}>
+                  <div style={s.statCard}><div style={s.statLabel}>Daily reports</div><div style={s.statValue()}>{publishedReports(fieldData.reports).length}</div>{fieldData.reports.some(isDraftReport) && <div style={{ fontSize: '12px', color: '#92400e' }}>+ {fieldData.reports.filter(isDraftReport).length} draft</div>}</div>
                   <div style={s.statCard}><div style={s.statLabel}>Open RFIs</div><div style={s.statValue(fieldData.rfis.some(r => r.status === 'open') ? '#d97706' : undefined)}>{fieldData.rfis.filter(r => r.status === 'open').length}</div></div>
                   <div style={s.statCard}><div style={s.statLabel}>Deliveries pending</div><div style={s.statValue()}>{fieldData.deliveries.filter(d => !d.received_date).length}</div></div>
                 </div>
@@ -4222,7 +4237,7 @@ function ResidentialJobDetailInner() {
                   {isOffice && !showNewDailyReport && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
                       <button type="button" style={{ ...s.btnGreen, opacity: inPreview ? 0.5 : 1 }} disabled={inPreview} title={inPreview ? 'Disabled in role preview' : undefined} onClick={() => { setDailyReportSaved(false); setEditingDailyReport(null); setShowNewDailyReport(true) }}>+ New daily report</button>
-                      {dailyReportSaved && <span style={{ fontSize: '13px', color: '#15803d', fontWeight: 600 }}>{dailyReportSaved === 'final' ? 'Daily report finalized.' : 'Draft saved.'}</span>}
+                      {dailyReportSaved && <span style={{ fontSize: '14px', color: '#15803d', fontWeight: 600 }}>{dailyReportSaved === 'final' ? 'Daily report finalized.' : 'Draft saved.'}</span>}
                     </div>
                   )}
                   {isOffice && showNewDailyReport && (
@@ -4258,7 +4273,7 @@ function ResidentialJobDetailInner() {
                     />
                   )}
                   {fieldData.reports.length === 0 ? <div style={s.emptyMsg}>No daily reports yet.</div> : fieldData.reports.map(r => (
-                    <div key={r.id} style={{ padding: '8px 0', borderBottom: '1px solid #f3f4f6', fontSize: '13px' }}>
+                    <div key={r.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--nv-border-dim)', fontSize: '14px' }}>
                       <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <span>{fmtDate(r.report_date)}{Array.isArray(r.photos) && r.photos.length ? ` · ${r.photos.length} photo${r.photos.length !== 1 ? 's' : ''}` : ''}</span>
                         {isDraftReport(r) && <span style={DRAFT_BADGE} title="Draft — not final; hidden from the owner portal">Draft</span>}
@@ -4297,8 +4312,8 @@ function ResidentialJobDetailInner() {
                           }}>{deletingReport === r.id ? 'Deleting…' : 'Delete'}</button>
                         )}
                       </div>
-                      {r.work_performed && <div style={{ color: '#374151', whiteSpace: 'pre-wrap' }}>{r.work_performed}</div>}
-                      {r.issues && <div style={{ color: '#b91c1c', whiteSpace: 'pre-wrap' }}>Issues: {r.issues}</div>}
+                      {r.work_performed && <div style={{ color: 'var(--nv-text-primary)', whiteSpace: 'pre-wrap' }}>{r.work_performed}</div>}
+                      {r.issues && <div style={{ color: 'var(--nv-red)', whiteSpace: 'pre-wrap' }}>Issues: {r.issues}</div>}
                       {versionsReportId === r.id && <ReportVersionsModal reportId={r.id} fetchFn={authFetch} onClose={() => setVersionsReportId(null)} />}
                     </div>
                   ))}
@@ -4306,11 +4321,11 @@ function ResidentialJobDetailInner() {
                 <div style={s.card}>
                   <p style={s.cardTitle}>RFIs</p>
                   {fieldData.rfis.length === 0 ? <div style={s.emptyMsg}>No RFIs.</div> : fieldData.rfis.map(r => (
-                    <div key={r.id} style={{ padding: '8px 0', borderBottom: '1px solid #f3f4f6', fontSize: '13px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}><strong>{r.number != null && <span style={{ color: '#6b7280', fontWeight: 600, marginRight: '6px' }}>RFI #{r.number}</span>}{r.title}</strong><span style={s.badge(r.status === 'open' || !r.status ? 'orange' : 'gray')}>{r.status || 'open'}</span></div>
-                      {r.description && <div style={{ color: '#374151', whiteSpace: 'pre-wrap' }}>{r.description}</div>}
+                    <div key={r.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--nv-border-dim)', fontSize: '14px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}><strong>{r.number != null && <span style={{ color: 'var(--nv-text-secondary)', fontWeight: 600, marginRight: '6px' }}>RFI #{r.number}</span>}{r.title}</strong><span style={s.badge(r.status === 'open' || !r.status ? 'orange' : 'gray')}>{r.status || 'open'}</span></div>
+                      {r.description && <div style={{ color: 'var(--nv-text-primary)', whiteSpace: 'pre-wrap' }}>{r.description}</div>}
                       {r.response && <div style={{ color: 'var(--nv-text-primary)', whiteSpace: 'pre-wrap' }}>Response: {r.response}</div>}
-                      <button type="button" onClick={() => setOpenRfiThread(openRfiThread === r.id ? null : r.id)} style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', fontSize: '12px', padding: '4px 0 0' }}>
+                      <button type="button" onClick={() => setOpenRfiThread(openRfiThread === r.id ? null : r.id)} style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', fontSize: '13px', padding: '4px 0 0' }}>
                         {openRfiThread === r.id ? 'Hide owner comments ▲' : 'Owner comments ▼'}
                       </button>
                       {openRfiThread === r.id && <RfiCommentThread rfiId={r.id} readOnly={inPreview} />}
@@ -4320,9 +4335,9 @@ function ResidentialJobDetailInner() {
                 <div style={s.card}>
                   <p style={s.cardTitle}>Deliveries</p>
                   {fieldData.deliveries.length === 0 ? <div style={s.emptyMsg}>No deliveries.</div> : fieldData.deliveries.map(d => (
-                    <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', padding: '8px 0', borderBottom: '1px solid #f3f4f6', fontSize: '13px' }}>
+                    <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', padding: '8px 0', borderBottom: '1px solid var(--nv-border-dim)', fontSize: '14px' }}>
                       <span>{d.material || '—'}{d.vendor ? ' · ' + d.vendor : ''}</span>
-                      <span style={{ color: '#6b7280' }}>{d.received_date ? 'Received ' + fmtDate(d.received_date) : 'Expected ' + fmtDate(d.expected_date)}{d.status ? ' · ' + d.status : ''}</span>
+                      <span style={{ color: 'var(--nv-text-secondary)' }}>{d.received_date ? 'Received ' + fmtDate(d.received_date) : 'Expected ' + fmtDate(d.expected_date)}{d.status ? ' · ' + d.status : ''}</span>
                     </div>
                   ))}
                 </div>
@@ -4360,19 +4375,19 @@ function ResidentialJobDetailInner() {
               <div style={s.emptyMsg}>No contacts yet. Add the owner, architect, inspector, or other key contacts.</div>
             ) : (
               <div className="rx-scroll-x">
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 40px', gap: '10px', padding: '0 0 8px', borderBottom: '1px solid #e5e7eb', minWidth: '560px' }}>
-                  {['Name', 'Role', 'Phone', 'Email', ''].map(h => <div key={h} style={{ fontSize: '11px', color: '#6b7280', fontWeight: '700' }}>{h}</div>)}
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 40px', gap: '10px', padding: '0 0 8px', borderBottom: '1px solid var(--nv-border)', minWidth: '560px' }}>
+                  {['Name', 'Role', 'Phone', 'Email', ''].map(h => <div key={h} style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontWeight: '700' }}>{h}</div>)}
                 </div>
                 {contacts.map(c => (
-                  <div key={c.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 40px', gap: '10px', padding: '10px 0', borderBottom: '1px solid #e5e7eb', alignItems: 'center', minWidth: '560px' }}>
+                  <div key={c.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 40px', gap: '10px', padding: '10px 0', borderBottom: '1px solid var(--nv-border)', alignItems: 'center', minWidth: '560px' }}>
                     <div>
-                      <div style={{ fontSize: '13px', color: '#111827' }}>{c.name}</div>
-                      {c.company && <div style={{ fontSize: '11px', color: '#6b7280' }}>{c.company}</div>}
+                      <div style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{c.name}</div>
+                      {c.company && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{c.company}</div>}
                     </div>
-                    <span style={{ fontSize: '12px', color: '#6b7280' }}>{c.role || '—'}</span>
-                    <span style={{ fontSize: '12px', color: '#6b7280' }}>{c.phone || '—'}</span>
-                    <span style={{ fontSize: '12px', color: '#6b7280' }}>{c.email || '—'}</span>
-                    <button style={{ background: 'none', border: 'none', color: '#6b7280', cursor: 'pointer', fontSize: '16px' }} onClick={() => deleteContact(c.id)}>×</button>
+                    <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{c.role || '—'}</span>
+                    <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{c.phone || '—'}</span>
+                    <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{c.email || '—'}</span>
+                    <button style={{ background: 'none', border: 'none', color: 'var(--nv-text-secondary)', cursor: 'pointer', fontSize: '16px' }} onClick={() => deleteContact(c.id)}>×</button>
                   </div>
                 ))}
               </div>
@@ -4414,7 +4429,7 @@ function ResidentialJobDetailInner() {
           {/* Message list */}
           <div style={{ flex: 1, overflowY: 'auto', padding: '14px 16px 8px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {aiMessages.length === 0 && (
-              <div style={{ color: 'var(--nv-text-secondary)', fontSize: '13px', textAlign: 'left', lineHeight: 1.6 }}>
+              <div style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', textAlign: 'left', lineHeight: 1.6 }}>
                 Ask anything about this job — budget, costs, billing, subcontracts, or profitability.
               </div>
             )}
@@ -4426,7 +4441,7 @@ function ResidentialJobDetailInner() {
                 color: 'var(--nv-text-primary)',
                 borderRadius: '8px',
                 padding: '8px 12px',
-                fontSize: '13px',
+                fontSize: '14px',
                 lineHeight: 1.55,
                 whiteSpace: 'pre-wrap',
               } : {
@@ -4436,7 +4451,7 @@ function ResidentialJobDetailInner() {
                 color: 'var(--nv-text-primary)',
                 borderLeft: '1px solid var(--nv-border)',
                 padding: '2px 0 2px 12px',
-                fontSize: '13px',
+                fontSize: '14px',
                 lineHeight: 1.55,
                 whiteSpace: 'pre-wrap',
               }}>
@@ -4444,7 +4459,7 @@ function ResidentialJobDetailInner() {
               </div>
             ))}
             {aiLoading && (
-              <div style={{ alignSelf: 'flex-start', padding: '2px 0 2px 12px', borderLeft: '1px solid var(--nv-border)', color: 'var(--nv-text-secondary)', fontSize: '13px' }}>
+              <div style={{ alignSelf: 'flex-start', padding: '2px 0 2px 12px', borderLeft: '1px solid var(--nv-border)', color: 'var(--nv-text-secondary)', fontSize: '14px' }}>
                 Thinking…
               </div>
             )}
@@ -4471,7 +4486,7 @@ function ResidentialJobDetailInner() {
               rows={1}
               style={{
                 flex: 1, minWidth: 0, background: '#ffffff', border: '1px solid var(--nv-border-strong)', borderRadius: '6px',
-                color: 'var(--nv-text-primary)', fontSize: '13px', padding: '7px 10px', resize: 'none',
+                color: 'var(--nv-text-primary)', fontSize: '14px', padding: '7px 10px', resize: 'none',
                 lineHeight: 1.4, maxHeight: '80px', overflowY: 'auto', fontFamily: 'inherit',
               }}
             />
@@ -4496,7 +4511,7 @@ function ResidentialJobDetailInner() {
 
 export default function ResidentialJobDetail() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f9fafb', color: '#6b7280' }}>Loading...</div>}>
+    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--nv-surface-alt)', color: 'var(--nv-text-secondary)' }}>Loading...</div>}>
       <ResidentialJobDetailInner />
     </Suspense>
   )

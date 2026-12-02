@@ -277,7 +277,8 @@ describe('source wiring', () => {
     const recv = res.slice(res.indexOf("{po.status === 'received' && <>"), res.indexOf("{po.status === 'closed' &&"))
     expect(recv).toContain('Close PO')
     expect(recv).toContain('window.confirm(RECEIVED_EDIT_WARNING)')
-    expect(res).toContain("{po.status === 'closed' && <span style={{ fontSize: '12px', color: '#6b7280' }}>{CLOSED_LOCKED_MESSAGE}</span>}")
+    // Prompt 125: helper text is 13px in the secondary-ink token.
+    expect(res).toContain("{po.status === 'closed' && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{CLOSED_LOCKED_MESSAGE}</span>}")
   })
 
   test('commercial page: received has Close PO and Edit; closed shows lock; save confirms before the PUT', () => {

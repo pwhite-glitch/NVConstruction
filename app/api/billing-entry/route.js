@@ -7,6 +7,8 @@ import { notify } from '../../../lib/notify'
 import { PM_INSERT_FIELDS, SUB_INSERT_FIELDS, PM_PATCH_FIELDS, SUB_PATCH_FIELDS, pickFields, withoutNew032, billingDeleteBlock, billingDrawLockError, isFirstReviewOnOpenDraw, billingPayerLockError, payerChangeNotAloneError, isPayerChange, payerClosedError, PAYER_DRAW_UNCONFIRMED_ERROR } from '../../../lib/billing-fields'
 import { drawTargetError, DRAWABLE } from '../../../lib/draw-guards'
 import { sendLienWaiver, VOIDED_WAIVER_PATCH } from '../../../lib/lien-waiver'
+import { resolveWaiverRecipient } from '../../../lib/billing-recipient'
+import { normalizeSubEmailField } from '../../../lib/billing-fields'
 import { planBillingPayment, netBelowPaidError } from '../../../lib/billing-payment'
 import { escapeHtml, emailWrap } from '../../../lib/email'
 import { apRecipients, sendApEmail, adminReadyToPayUrl } from '../../../lib/ap-recipients'
@@ -35,13 +37,11 @@ const ALLOWED_TRANSITIONS = {
   },
 }
 
-// Who to email about a billing decision: the address saved on the submission,
-// else the sub's login email. Returns null when there is none.
+// Who to email about a billing decision: the same resolver as the lien waiver
+// (lib/billing-recipient.js, prompt 120). Returns null when there is none.
 async function billingRecipient(current) {
-  if (current.sub_email?.trim()) return current.sub_email.trim()
-  if (!current.sub_id) return null
-  const { data } = await adminSupabase.auth.admin.getUserById(current.sub_id)
-  return data?.user?.email || null
+  const r = await resolveWaiverRecipient(adminSupabase, current)
+  return r.email || null
 }
 
 async function emailBillingDecision(current, status, reason) {
@@ -252,6 +252,9 @@ export async function POST(request) {
       const denied = await denyJob(adminSupabase, auth, raw.job_id)
       if (denied) return denied
       row = pickFields(raw, PM_INSERT_FIELDS)
+      const subEmailErr = normalizeSubEmailField(row)
+      if (subEmailErr) return Response.json({ error: subEmailErr }, { status: 400 })
+      if (row.sub_email === null) delete row.sub_email
       // Same rule as sub-portal billing: a draw picked at create must be open and on this job.
       if (row.draw_request_id) {
         const { data: draw, error: drawErr } = await adminSupabase.from('draw_requests').select('id, job_id, draw_number, status').eq('id', row.draw_request_id).maybeSingle()
@@ -357,6 +360,8 @@ export async function PATCH(request) {
       const denied = await denyJob(adminSupabase, auth, current.job_id)
       if (denied) return denied
       fields = pickFields(rawFields, PM_PATCH_FIELDS)
+      const subEmailErr = normalizeSubEmailField(fields)
+      if (subEmailErr) return Response.json({ error: subEmailErr }, { status: 400 })
       // Owner pays / NV cuts check is a real boolean: only true / 'true' mean NV cuts the check.
       if ('nv_cuts_check' in fields) fields.nv_cuts_check = fields.nv_cuts_check === true || fields.nv_cuts_check === 'true'
 

@@ -28,6 +28,7 @@ import { billingDeleteBlock } from '../../lib/billing-fields'
 import { CompanyPeoplePanel } from '../components/SubCompanyPeople'
 import { isSubcontractSigned } from '../../lib/signing'
 import { sameCompany } from '../../lib/company-name'
+import { directoryEmailFor, looksLikeEmail } from '../../lib/billing-recipient'
 import { isBeforeTodayCentral } from '../../lib/central-date'
 import { billingPaymentSummary } from '../../lib/billing-payment'
 import { INSPECTION_TYPES } from '../../lib/res-inspections'
@@ -314,7 +315,7 @@ function ResidentialJobDetailInner() {
   const [savingEditCost, setSavingEditCost] = useState(false)
   const [billingBilling, setBillingBillingTab] = useState('submissions')
   const [showBillingForm, setShowBillingForm] = useState(false)
-  const [billingForm, setBillingForm] = useState({ _contract_id: '', company_name: '', sub_id: '', amount_billed: '', retainage_pct: '10', work_description: '', billing_period: '' })
+  const [billingForm, setBillingForm] = useState({ _contract_id: '', company_name: '', sub_id: '', sub_email: '', amount_billed: '', retainage_pct: '10', work_description: '', billing_period: '' })
   const [addingBilling, setAddingBilling] = useState(false)
   const [billingMsg, setBillingMsg] = useState('')
 
@@ -1156,6 +1157,7 @@ function ResidentialJobDetailInner() {
 
   async function submitBilling() {
     if (!billingForm.amount_billed || (!billingForm._contract_id && !billingForm.company_name)) return
+    if (billingForm.sub_email?.trim() && !looksLikeEmail(billingForm.sub_email)) { setBillingMsg('Sub email does not look like an email address (or leave it blank).'); return }
     setAddingBilling(true)
     setBillingMsg('')
     try {
@@ -1166,6 +1168,7 @@ function ResidentialJobDetailInner() {
         job_id: id,
         sub_id: billingForm.sub_id || null,
         company_name: billingForm.company_name || '',
+        sub_email: billingForm.sub_email?.trim() || null,
         amount_billed: amount,
         retainage_held: retainage_held || null,
         retainage_pct: pct || null,
@@ -1177,7 +1180,7 @@ function ResidentialJobDetailInner() {
       const { data: { session: bSession } } = await supabase.auth.getSession()
       const r = await fetchJson(fetch, '/api/billing-entry', jsonInit('POST', body, { headers: { 'Authorization': `Bearer ${bSession?.access_token}` } }))
       if (!r.ok) { setBillingMsg('Error: ' + r.error); return }
-      setBillingForm({ _contract_id: '', company_name: '', sub_id: '', amount_billed: '', retainage_pct: '10', work_description: '', billing_period: '' })
+      setBillingForm({ _contract_id: '', company_name: '', sub_id: '', sub_email: '', amount_billed: '', retainage_pct: '10', work_description: '', billing_period: '' })
       setShowBillingForm(false)
       await loadBillingSubmissions()
     } catch {
@@ -1212,11 +1215,25 @@ function ResidentialJobDetailInner() {
     if (sendingWaiverId) return
     if (b.lien_waiver_sent_at && !window.confirm(`Resend the lien waiver to ${b.company_name || 'the sub'}? One was sent ${new Date(b.lien_waiver_sent_at).toLocaleDateString()}.`)) return
     setSendingWaiverId(b.id)
-    const r = await api('/api/lien-waiver', jsonOpts('POST', { submission_id: b.id, resend: true }))
-    setSendingWaiverId(null)
-    if (!r.ok) { flash(false, 'Lien waiver not sent: ' + r.error); return }
-    flash(true, `Lien waiver emailed to ${b.company_name || 'the sub'}.`)
-    await loadBillingSubmissions()
+    try {
+      let r = await api('/api/lien-waiver', jsonOpts('POST', { submission_id: b.id, resend: true }))
+      // Prompt 120: no email found anywhere (billing, portal user, Sub Directory, company):
+      // ask for one, save it on the billing (sub_email), then send. Cancel = no send.
+      if (!r.ok && r.data?.code === 'no_recipient') {
+        const typed = window.prompt(`${r.error}\n\nEmail address to send the lien waiver for ${b.company_name || 'this sub'} to:`, '')
+        if (typed == null) { flash(false, 'Lien waiver not sent: no email address given.'); return }
+        const email = typed.trim()
+        if (!looksLikeEmail(email)) { flash(false, 'Lien waiver not sent: that does not look like an email address.'); return }
+        const saved = await api('/api/billing-entry', jsonOpts('PATCH', { id: b.id, sub_email: email }))
+        if (!saved.ok) { flash(false, 'Lien waiver not sent: could not save the email: ' + saved.error); return }
+        r = await api('/api/lien-waiver', jsonOpts('POST', { submission_id: b.id, resend: true }))
+      }
+      if (!r.ok) { flash(false, 'Lien waiver not sent: ' + r.error); return }
+      flash(true, `Lien waiver emailed to ${b.company_name || 'the sub'}.`)
+      await loadBillingSubmissions()
+    } finally {
+      setSendingWaiverId(null)
+    }
   }
 
   async function deleteBilling(billingId) {
@@ -3297,7 +3314,7 @@ function ResidentialJobDetailInner() {
                         <select style={s.select} value={billingForm._contract_id} onChange={e => {
                           const c = contracts.find(x => x.id === e.target.value)
                           // Retainage defaults to the contract's rate (still editable per billing)
-                          setBillingForm(f => ({ ...f, _contract_id: e.target.value, sub_id: c?.sub_id || '', company_name: c?.vendor_name || f.company_name, retainage_pct: c?.retainage_pct != null ? String(c.retainage_pct) : f.retainage_pct }))
+                          setBillingForm(f => ({ ...f, _contract_id: e.target.value, sub_id: c?.sub_id || '', company_name: c?.vendor_name || f.company_name, sub_email: directoryEmailFor(subDirectory, c?.vendor_name || f.company_name) || f.sub_email, retainage_pct: c?.retainage_pct != null ? String(c.retainage_pct) : f.retainage_pct }))
                         }}>
                           <option value="">— Select or enter below —</option>
                           {contracts.map(c => <option key={c.id} value={c.id}>{c.vendor_name}</option>)}
@@ -3315,6 +3332,10 @@ function ResidentialJobDetailInner() {
                       <div>
                         <label style={s.label}>Retainage %</label>
                         <input type="number" step="0.1" style={s.input} placeholder="10" value={billingForm.retainage_pct} onChange={e => setBillingForm(f => ({ ...f, retainage_pct: e.target.value }))} />
+                      </div>
+                      <div style={{ gridColumn: 'span 2' }}>
+                        <label style={s.label}>Sub email (optional, for the lien waiver)</label>
+                        <input type="email" style={s.input} placeholder="Filled from the Sub Directory when known" value={billingForm.sub_email} onChange={e => setBillingForm(f => ({ ...f, sub_email: e.target.value }))} />
                       </div>
                       <div style={{ gridColumn: 'span 2' }}>
                         <label style={s.label}>Work Description</label>
@@ -3361,6 +3382,11 @@ function ResidentialJobDetailInner() {
                             </>)}
                             {b.doc_url && <button style={s.btnSmGray} title="Open the sub's invoice" onClick={() => openStorageFile(supabase, 'billing-docs', b.doc_url, 3600).then(u => { if (!u) alert('Could not open the invoice.') })}>Invoice</button>}
                             {b.lien_waiver_signed_at && <button style={s.btnSmGray} onClick={() => viewBillingWaiver(b)}>View Waiver</button>}
+                            {b.status === 'approved' && !b.lien_waiver_signed_at && isOffice && (
+                              <button style={s.btnSm} disabled={!!sendingWaiverId} onClick={() => sendWaiver(b)}>
+                                {sendingWaiverId === b.id ? 'Sending…' : b.lien_waiver_sent_at ? 'Resend' : 'Send waiver'}
+                              </button>
+                            )}
                             {canPM && !billingDeleteBlock(b) && <button title="Delete this billing" onClick={() => deleteBilling(b.id)} style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', fontSize: '18px', lineHeight: 1, padding: '0 2px' }}>×</button>}
                           </div>
                         </div>

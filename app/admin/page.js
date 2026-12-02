@@ -22,6 +22,7 @@ import { signedWaiverTerms, waiverTermChanges } from '../../lib/lien-waiver-term
 import { normalizeDcAmount, isNegativeDcInput, dcReturnHint, dcAmountInputState, dcCreditInputState, signedDcAmount } from '../../lib/dc-amount'
 import { STATUS_LABELS as PO_PAY_LABELS, STATUS_COLORS as PO_PAY_COLORS, MIGRATION_082_SHORT, invoiceRemaining } from '../../lib/po-invoices'
 import { isBlankAddress } from '../../lib/sub-address'
+import { ownerPaysBilling } from '../../lib/payment-route'
 
 // Tab keys a ?tab= / bell link may open (same keys as navItems below; 'bots' only for
 // partners) and the Purchase Orders chip keys a ?view= may pick (prompt 104).
@@ -906,11 +907,19 @@ export default function AdminPortal() {
     (!filterCostLogged || c.submitted_by === filterCostLogged)
   )
 
-  const filteredBilling = billing.filter(b =>
-    !b.paid_at &&
+  // Prompt 123: the Billing tab is NV's check queue — unpaid approved billings NV pays.
+  // Owner-pays billings (lib/payment-route.js ownerPaysBilling: owner_pays_direct job and
+  // not "NV cuts check") are listed read-only in their own Owner Pays section instead.
+  // The old raw nv_cuts_check filter button is gone: on NV-pays jobs nv_cuts_check is
+  // always false, so it hid the whole queue.
+  const unpaidNvBilling = billing.filter(b => !b.paid_at && !ownerPaysBilling(b.jobs, b))
+  const filteredBilling = unpaidNvBilling.filter(b =>
     (!filterBillJob || b.job_id === filterBillJob) &&
-    (!filterBillNvCheck || b.nv_cuts_check) &&
     (!filterBillReadyToPay || b.ready_to_pay)
+  )
+  const ownerPaysUnpaidBilling = billing.filter(b =>
+    !b.paid_at && ownerPaysBilling(b.jobs, b) &&
+    (!filterBillJob || b.job_id === filterBillJob)
   )
 
   const coiList = directory.filter(d => {
@@ -930,7 +939,7 @@ export default function AdminPortal() {
 
   if (loading) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#ffffff', color: '#111827' }}>Loading...</div>
 
-  const pendingBillingCount = billing.filter(b => !b.paid_at).length
+  const pendingBillingCount = unpaidNvBilling.length // NV-pays unpaid only (prompt 123)
   const navItems = [
     { tab: 'calendar',     label: 'Calendar',      icon: <IconCal /> },
     { tab: 'costs',        label: 'Direct Costs',  icon: <IconCost /> },
@@ -1060,7 +1069,8 @@ export default function AdminPortal() {
                   { label: 'Submitted this month', value: `$${monthBilling.reduce((a, b) => a + Number(b.amount_billed || 0), 0).toLocaleString()}`, count: monthBilling.length, accent: '#2563eb' },
                   // Settled (paid in full) this month, by actual paid amount; legacy null amount = net.
                   { label: 'Paid in full this month', value: `$${monthPaid.reduce((a, b) => a + billingPaidAmount(b), 0).toLocaleString()}`, count: monthPaid.length, accent: '#16a34a' },
-                  { label: 'Unpaid approved', value: `${billing.filter(b => !b.paid_at).length}`, count: null, accent: billing.filter(b => !b.paid_at).length > 0 ? '#e8590c' : '#555' },
+                  // NV-pays unpaid only — same count as the Billing badge (prompt 123).
+                  { label: 'Unpaid approved', value: `${unpaidNvBilling.length}`, count: null, accent: unpaidNvBilling.length > 0 ? '#e8590c' : '#555' },
                 ].map(stat => (
                   <div key={stat.label} style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '1rem 1.25rem' }}>
                     <p style={{ margin: '0 0 6px', fontSize: '10px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>{stat.label}</p>
@@ -1285,7 +1295,7 @@ export default function AdminPortal() {
                 const retainageAmt = parseFloat(sub.retainage_held || 0)
                 const netAmt = grossAmt - retainageAmt
                 const pay = billingPaymentSummary(sub) // net / paid-to-date / remaining, in cents-safe dollars
-                const isOwnerPays = sub.jobs?.payment_type === 'owner_pays_direct'
+                const isOwnerPays = ownerPaysBilling(sub.jobs, sub) // never true in the NV queue; kept for the badges
                 return (
                   <div key={sub.id} style={{ border: `1px solid ${sub.ready_to_pay ? '#bbf7d0' : sub.nv_cuts_check ? '#fed7aa' : '#e5e7eb'}`, borderRadius: '8px', marginBottom: '8px', overflow: 'hidden' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: sub.ready_to_pay ? '#f0fdf4' : sub.nv_cuts_check ? '#fff7ed' : '#f9fafb', cursor: 'pointer', flexWrap: 'wrap', gap: '10px' }} onClick={() => { setExpandedBill(isExpanded ? null : sub.id); setPayingId(null) }}>
@@ -1294,8 +1304,8 @@ export default function AdminPortal() {
                           <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{sub.company_name}</span>
                           {String(sub.company_name || '').trim() && (() => { const m = coiBadgeModel(findDirectoryEntry(directory, sub.company_name)); return <span style={{ fontSize: '10px', fontWeight: '700', padding: '2px 7px', borderRadius: '10px', background: m.bg, color: m.color, border: `1px solid ${m.border}`, whiteSpace: 'nowrap' }}>{m.label}</span> })()}
                           {sub.ready_to_pay && <span style={{ fontSize: '10px', color: '#16a34a', background: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '4px', padding: '2px 8px', fontWeight: '800', letterSpacing: '0.5px' }}>✓ Ready to Pay</span>}
-                          {isOwnerPays && !sub.nv_cuts_check && <span style={{ fontSize: '10px', color: '#2563eb', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>Owner Pays</span>}
-                          {(!isOwnerPays || sub.nv_cuts_check) && <span style={{ fontSize: '10px', color: '#e8590c', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>NV Invoice</span>}
+                          {isOwnerPays && <span style={{ fontSize: '10px', color: '#2563eb', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>Owner Pays</span>}
+                          {!isOwnerPays && <span style={{ fontSize: '10px', color: '#e8590c', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>NV Invoice</span>}
                         </div>
                         <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '3px' }}>#{sub.jobs?.job_number} — {sub.jobs?.project_name}{sub.submitted_at ? ' · ' + new Date(sub.submitted_at).toLocaleDateString() : ''}{sub.invoice_number ? <span style={{ color: '#6b7280', marginLeft: '6px' }}>· INV# {sub.invoice_number}</span> : null}</div>
                       </div>
@@ -1378,7 +1388,7 @@ export default function AdminPortal() {
                       <option value="">All jobs</option>
                       {jobs.map(j => <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>)}
                     </select>
-                    <button style={s.btnSm(filterBillNvCheck ? 'orange' : 'gray')} onClick={() => setFilterBillNvCheck(v => !v)}>NV cuts check only</button>
+                    {ownerPaysUnpaidBilling.length > 0 && <button style={s.btnSm('blue')} onClick={() => { const d = document.getElementById('owner-pays-billings'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }) } }}>Owner Pays — {ownerPaysUnpaidBilling.length} (not in check queue) ↓</button>}
                   </div>
 
                   {sorted.length === 0 && <div style={s.emptyMsg}>No billing submissions found.</div>}
@@ -1408,6 +1418,41 @@ export default function AdminPortal() {
                   )}
 
                   {pendingBills.map(renderCard)}
+
+                  {/* Owner Pays (prompt 123): unpaid owner-pays billings, read-only. Not NV's check
+                      queue — not in Ready to Pay, its remaining total, the badge or the calendar
+                      count, even when the PM marked them ready to pay. Payment is recorded on the job. */}
+                  {ownerPaysUnpaidBilling.length > 0 && (
+                    <details id="owner-pays-billings" style={{ marginTop: '24px' }}>
+                      <summary style={{ cursor: 'pointer', fontSize: '11px', fontWeight: '800', color: '#2563eb', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '10px' }}>
+                        Owner Pays — {ownerPaysUnpaidBilling.length}
+                        <span style={{ fontSize: '11px', fontWeight: '400', color: '#6b7280', letterSpacing: 0, textTransform: 'none', marginLeft: '8px' }}>The owner writes these checks — not in NV&apos;s check queue</span>
+                      </summary>
+                      {ownerPaysUnpaidBilling.map(sub => {
+                        const grossAmt = parseFloat(sub.amount_billed || 0)
+                        const retainageAmt = parseFloat(sub.retainage_held || 0)
+                        return (
+                          <div key={sub.id} data-owner-pays-card style={{ border: '1px solid #bfdbfe', borderRadius: '8px', marginBottom: '8px', padding: '10px 16px', background: '#f8fbff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                            <div style={{ flex: 1, minWidth: '200px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{sub.company_name}</span>
+                                <span style={{ fontSize: '10px', color: '#2563eb', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>Owner Pays</span>
+                              </div>
+                              <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '3px' }}>#{sub.jobs?.job_number} — {sub.jobs?.project_name}{sub.submitted_at ? ' · ' + new Date(sub.submitted_at).toLocaleDateString() : ''}{sub.invoice_number ? ' · INV# ' + sub.invoice_number : ''}</div>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                              <div style={{ textAlign: 'right' }}>
+                                <div style={{ fontSize: '15px', fontWeight: '700', color: '#111827', fontFamily: 'monospace' }}>{fmtAmt(grossAmt - retainageAmt)}</div>
+                                {retainageAmt > 0 && <div style={{ fontSize: '11px', color: '#6b7280' }}>gross {fmtAmt(grossAmt)} · −{fmtAmt(retainageAmt)} ret.</div>}
+                              </div>
+                              {sub.doc_url && <button style={s.btnSm('blue')} onClick={() => openStorageFile(supabase, 'billing-docs', sub.doc_url, 3600)}>View Invoice</button>}
+                              <button style={s.btnSm('gray')} onClick={() => router.push(jobHrefById(sub.job_id, jobs, 'billing'))}>Open job</button>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </details>
+                  )}
                 </>
               )
             })()}

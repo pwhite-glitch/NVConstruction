@@ -17,6 +17,7 @@ import { without062, mentions062, isMissingColumnError, waiverTermChanges, voidR
 import { rejectMultipart, inlineFileContentError, verifyAttachment, attachmentErrorResponse } from '../../../lib/file-upload-server'
 import { subBillingGuard } from '../../../lib/upload-guards'
 import { overContractWarning } from '../../../lib/eac-forecast'
+import { ownerPaysBilling } from '../../../lib/payment-route'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -661,17 +662,24 @@ export async function PATCH(request) {
     // Ready-to-pay email to the admin team (PM only), on the false → true transition only.
     // Recipients: AP_EMAILS, else the admin profiles (lib/ap-recipients.js). A failure is
     // reported as readyToPayEmailError; the saved change stands.
+    // Prompt 123: an owner-pays billing (lib/payment-route.js ownerPaysBilling, on the saved
+    // job payer + nv_cuts_check) is not NV's check to cut — no email, no FYI, and no
+    // readyToPayEmailError key (same as PO invoices: owner-pays never reach the check list).
+    // The ready_to_pay flag itself is still saved above.
     const readyToPayEmailAttempted = isPM(auth.role) && fields.ready_to_pay === true && current.ready_to_pay !== true
     let readyToPayEmailError = null
+    let readyToPayOwnerPays = false
     if (readyToPayEmailAttempted) {
       try {
         const { data: sub, error: subErr } = await adminSupabase
           .from('billing_submissions')
-          .select('company_name, amount_billed, retainage_held, jobs(job_number, project_name)')
+          .select('company_name, amount_billed, retainage_held, nv_cuts_check, jobs(job_number, project_name, payment_type)')
           .eq('id', id)
           .single()
         if (subErr || !sub) {
           readyToPayEmailError = 'Could not read the billing for the Ready to pay email' + (subErr?.message ? `: ${subErr.message}` : '.')
+        } else if (ownerPaysBilling(sub.jobs, { nv_cuts_check: sub.nv_cuts_check ?? savedRow.nv_cuts_check })) {
+          readyToPayOwnerPays = true
         } else {
           const gross = parseFloat(sub.amount_billed || 0)
           const ret = parseFloat(sub.retainage_held || 0)
@@ -745,7 +753,7 @@ export async function PATCH(request) {
     return Response.json({
       ok: true, emailError,
       ...overContractFields(warning),
-      ...(readyToPayEmailAttempted ? { readyToPayEmailError } : {}),
+      ...(readyToPayEmailAttempted && !readyToPayOwnerPays ? { readyToPayEmailError } : {}),
       ...((decided && fields.status === 'approved') || resendVoided ? { waiverSent, waiverError } : {}),
       ...('draw_request_id' in update && update.draw_request_id === null && current.draw_request_id ? { untagged: true } : {}),
       ...(paymentPlan?.summary ? { payment: paymentPlan.summary } : {}),

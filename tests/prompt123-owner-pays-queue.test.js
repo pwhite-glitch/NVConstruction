@@ -4,6 +4,7 @@
  *   implemented on subBillingPaymentRoute (prompt 113) — no second rule.
  * - /api/billing-entry PATCH ready_to_pay false → true: no "Check ready to pay" email (and no
  *   readyToPayEmailError key) for an owner-pays billing; NV-pays / NV-cuts-check still email.
+ *   Prompt 126: owner-pays now gets a short FYI email instead (readyToPayFyiError key).
  * - app/admin/page.js: check queue, Billing badge and Calendar "Unpaid approved" are NV-pays
  *   only; owner-pays unpaid billings are in a read-only Owner Pays section.
  * All data is in memory (tests/helpers/mock-db.js); Resend is mocked; nothing is really sent.
@@ -129,23 +130,27 @@ describe('PATCH /api/billing-entry ready_to_pay — owner-pays skips the check e
   })
   const row = id => mockState.db.billing_submissions.find(b => b.id === id)
 
-  test('owner_pays_direct + nv_cuts_check false: 200, flag saved, no email, no readyToPayEmailError key', async () => {
+  test('owner_pays_direct + nv_cuts_check false: 200, flag saved, FYI (not the check email), no readyToPayEmailError key', async () => {
     const r = await bpatch({ id: 'own', ready_to_pay: true })
     expect(r.status).toBe(200)
     expect(r.body.ok).toBe(true)
     expect(r.body.emailError).toBe(null)
     expect('readyToPayEmailError' in r.body).toBe(false)
+    expect(r.body.readyToPayFyiError).toBe(null)
     expect(row('own').ready_to_pay).toBe(true)
-    expect(mockSend).not.toHaveBeenCalled()
+    expect(mockSend).toHaveBeenCalledTimes(1)
+    expect(mockSend.mock.calls[0][0].subject).toBe('FYI — owner pays, no check needed — Co own · #7551')
     // "Marked ready to pay" is still logged
     expect(mockState.db.change_log.some(c => c.entity_id === 'own' && c.field_name === 'ready_to_pay')).toBe(true)
   })
 
-  test('owner_pays_direct + nv_cuts_check null also skips', async () => {
+  test('owner_pays_direct + nv_cuts_check null also gets the FYI, not the check email', async () => {
     const r = await bpatch({ id: 'ownNull', ready_to_pay: true })
     expect(r.status).toBe(200)
     expect('readyToPayEmailError' in r.body).toBe(false)
-    expect(mockSend).not.toHaveBeenCalled()
+    expect(r.body.readyToPayFyiError).toBe(null)
+    expect(mockSend).toHaveBeenCalledTimes(1)
+    expect(mockSend.mock.calls[0][0].subject).toBe('FYI — owner pays, no check needed — Co ownNull · #7551')
   })
 
   test('owner_pays_direct + NV cuts check: the check email IS sent', async () => {
@@ -167,13 +172,14 @@ describe('PATCH /api/billing-entry ready_to_pay — owner-pays skips the check e
     expect(mockSend.mock.calls[0][0].to).toEqual(['ann@nv.test', 'bo@nv.test'])
   })
 
-  test('owner-pays skip still writes the row when Resend would have failed (Resend not called)', async () => {
+  test('owner-pays FYI failure still writes the row and reports readyToPayFyiError', async () => {
     mockSend.mockResolvedValue({ data: null, error: { message: 'Rate limited' } })
     const r = await bpatch({ id: 'own', ready_to_pay: true })
     expect(r.status).toBe(200)
     expect('readyToPayEmailError' in r.body).toBe(false)
+    expect(r.body.readyToPayFyiError).toBe('Rate limited')
     expect(row('own').ready_to_pay).toBe(true)
-    expect(mockSend).not.toHaveBeenCalled()
+    expect(mockSend).toHaveBeenCalledTimes(1)
   })
 
   test('ready_to_pay + nv_cuts_check in one PATCH use the saved values', async () => {
@@ -183,12 +189,14 @@ describe('PATCH /api/billing-entry ready_to_pay — owner-pays skips the check e
     expect(row('own').nv_cuts_check).toBe(true)
     expect(mockSend).toHaveBeenCalledTimes(1)
     mockSend.mockClear()
-    // NV-cuts-check billing switched to owner pays in the same save → no email
+    // NV-cuts-check billing switched to owner pays in the same save → FYI, not the check email
     const r2 = await bpatch({ id: 'nvcut', ready_to_pay: true, nv_cuts_check: false })
     expect(r2.status).toBe(200)
     expect(row('nvcut').nv_cuts_check).toBe(false)
     expect('readyToPayEmailError' in r2.body).toBe(false)
-    expect(mockSend).not.toHaveBeenCalled()
+    expect(r2.body.readyToPayFyiError).toBe(null)
+    expect(mockSend).toHaveBeenCalledTimes(1)
+    expect(mockSend.mock.calls[0][0].subject).toBe('FYI — owner pays, no check needed — Co nvcut · #7551')
   })
 
   test('route source: helper imported, payer read on the post-save re-fetch, trigger unchanged', () => {

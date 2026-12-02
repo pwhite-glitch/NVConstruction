@@ -663,12 +663,15 @@ export async function PATCH(request) {
     // Recipients: AP_EMAILS, else the admin profiles (lib/ap-recipients.js). A failure is
     // reported as readyToPayEmailError; the saved change stands.
     // Prompt 123: an owner-pays billing (lib/payment-route.js ownerPaysBilling, on the saved
-    // job payer + nv_cuts_check) is not NV's check to cut — no email, no FYI, and no
-    // readyToPayEmailError key (same as PO invoices: owner-pays never reach the check list).
-    // The ready_to_pay flag itself is still saved above.
+    // job payer + nv_cuts_check) is not NV's check to cut — no "Check ready to pay" email and
+    // no readyToPayEmailError key (same as PO invoices: owner-pays never reach the check list).
+    // Prompt 126: instead it sends the same admin list a short FYI (owner pays, no check
+    // needed; no portal link). A send failure is reported as readyToPayFyiError.
+    // The ready_to_pay flag itself is still saved above either way.
     const readyToPayEmailAttempted = isPM(auth.role) && fields.ready_to_pay === true && current.ready_to_pay !== true
     let readyToPayEmailError = null
     let readyToPayOwnerPays = false
+    let readyToPayFyiError = null
     if (readyToPayEmailAttempted) {
       try {
         const { data: sub, error: subErr } = await adminSupabase
@@ -680,6 +683,25 @@ export async function PATCH(request) {
           readyToPayEmailError = 'Could not read the billing for the Ready to pay email' + (subErr?.message ? `: ${subErr.message}` : '.')
         } else if (ownerPaysBilling(sub.jobs, { nv_cuts_check: sub.nv_cuts_check ?? savedRow.nv_cuts_check })) {
           readyToPayOwnerPays = true
+          const gross = parseFloat(sub.amount_billed || 0)
+          const ret = parseFloat(sub.retainage_held || 0)
+          const net = gross - ret
+          const fmt = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          const rec = await apRecipients(adminSupabase)
+          const company = escapeHtml(sub.company_name || '')
+          const jobNo = escapeHtml(sub.jobs?.job_number || '')
+          readyToPayFyiError = rec.error || await sendApEmail(resend, {
+            to: rec.emails,
+            subject: `FYI — owner pays, no check needed — ${sub.company_name || ''} · #${sub.jobs?.job_number || ''}`,
+            html: `<div style="font-family:sans-serif;background:#0a0a0a;color:#f1f1f1;padding:32px;max-width:520px;margin:0 auto;border-radius:12px;">
+              <p style="color:#60a5fa;font-size:16px;font-weight:700;margin:0 0 12px">FYI — owner pays, no check needed</p>
+              <p style="color:#aaa;margin:0 0 4px"><strong style="color:#f1f1f1">${company}</strong> — Job <strong style="color:#f1f1f1">#${jobNo} ${escapeHtml(sub.jobs?.project_name || '')}</strong></p>
+              <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;">
+                <tr><td style="color:#f1f1f1;font-weight:700;padding:6px 0">Net amount</td><td style="text-align:right;color:#f1f1f1;font-weight:800;font-size:18px;font-family:monospace">${fmt(net)}</td></tr>
+              </table>
+              <p style="color:#aaa;margin:0;font-size:14px">Braum's/owner pays this vendor directly; marked ready to pay for tracking only, do not cut a check</p>
+            </div>`,
+          })
         } else {
           const gross = parseFloat(sub.amount_billed || 0)
           const ret = parseFloat(sub.retainage_held || 0)
@@ -705,8 +727,12 @@ export async function PATCH(request) {
         }
       } catch (e) {
         readyToPayEmailError = e?.message || 'Could not send the Ready to pay email.'
+        if (readyToPayOwnerPays && !readyToPayFyiError) {
+          readyToPayFyiError = e?.message || 'Could not send the owner-pays FYI email.'
+        }
       }
       if (readyToPayEmailError) console.error('[billing-entry] ready-to-pay email', readyToPayEmailError)
+      if (readyToPayFyiError) console.error('[billing-entry] owner-pays FYI email', readyToPayFyiError)
     }
 
     // Approval (pending → approved), from ANY screen: email the sub and send the conditional
@@ -754,6 +780,7 @@ export async function PATCH(request) {
       ok: true, emailError,
       ...overContractFields(warning),
       ...(readyToPayEmailAttempted && !readyToPayOwnerPays ? { readyToPayEmailError } : {}),
+      ...(readyToPayEmailAttempted && readyToPayOwnerPays ? { readyToPayFyiError } : {}),
       ...((decided && fields.status === 'approved') || resendVoided ? { waiverSent, waiverError } : {}),
       ...('draw_request_id' in update && update.draw_request_id === null && current.draw_request_id ? { untagged: true } : {}),
       ...(paymentPlan?.summary ? { payment: paymentPlan.summary } : {}),

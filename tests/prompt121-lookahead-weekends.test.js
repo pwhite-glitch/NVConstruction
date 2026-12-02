@@ -92,7 +92,8 @@ describe('prompt121: UI grids are 7 columns', () => {
     expect(tab).toMatch(/Week of/)
     expect(tab).toMatch(/\+ Add/)
     expect(tab).toMatch(/overflowX: 'auto'/)
-    expect(tab).toMatch(/weekend \? '#f3f4f6' : '#f9fafb'/)
+    // Prompt 125: weekend / weekday cell fills moved to the (warm, .nv-job-scoped) surface tokens.
+    expect(tab).toMatch(/weekend \? 'var\(--nv-surface-inset\)' : 'var\(--nv-surface-alt\)'/)
     expect(tab).toMatch(/isDropTarget \? '#eff6ff' : weekend/)
   })
 

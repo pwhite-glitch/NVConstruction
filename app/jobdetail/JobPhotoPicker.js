@@ -15,7 +15,7 @@ import { referenceElement, PICKER_PAGE_SIZE } from '../../lib/job-photo-picker'
 const TAP = 44
 const chip = active => ({
   minHeight: `${TAP}px`, padding: '0 14px', borderRadius: '22px', fontSize: '13px', fontWeight: 700,
-  border: active ? '2px solid #e8590c' : '1px solid #d1d5db', background: active ? '#fff7ed' : '#fff',
+  border: active ? '2px solid #e8590c' : '1px solid var(--nv-border-strong)', background: active ? '#fff7ed' : '#fff',
   color: active ? '#9a3412' : '#374151', cursor: 'pointer', whiteSpace: 'nowrap',
 })
 const badge = (bg, color) => ({ fontSize: '9px', fontWeight: 800, letterSpacing: '0.5px', textTransform: 'uppercase', background: bg, color, padding: '2px 5px', borderRadius: '3px' })
@@ -90,10 +90,10 @@ export default function JobPhotoPicker({ jobId, reportDate, authFetch, attachedP
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '10px 12px 6px 16px', borderBottom: '1px solid #f3f4f6' }}>
           <div>
-            <div style={{ fontSize: '16px', fontWeight: 800, color: '#111827' }}>Job photos</div>
-            <div style={{ fontSize: '12px', color: '#6b7280' }}>{loading && !items.length ? 'Loading…' : `${total} photo${total === 1 ? '' : 's'}`}{picked.length ? ` · ${picked.length} selected` : ''}</div>
+            <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--nv-text-primary)' }}>Job photos</div>
+            <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{loading && !items.length ? 'Loading…' : `${total} photo${total === 1 ? '' : 's'}`}{picked.length ? ` · ${picked.length} selected` : ''}</div>
           </div>
-          <button type="button" onClick={onClose} style={{ minHeight: `${TAP}px`, minWidth: `${TAP}px`, padding: '0 14px', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', fontWeight: 700, color: '#374151', cursor: 'pointer' }}>Cancel</button>
+          <button type="button" onClick={onClose} style={{ minHeight: `${TAP}px`, minWidth: `${TAP}px`, padding: '0 14px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '14px', fontWeight: 700, color: '#374151', cursor: 'pointer' }}>Cancel</button>
         </div>
 
         {/* Filters */}
@@ -108,7 +108,7 @@ export default function JobPhotoPicker({ jobId, reportDate, authFetch, attachedP
         <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '4px 12px 12px' }}>
           {error && <div style={{ color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '10px 12px', fontSize: '13px', margin: '8px 0' }}>{error} <button type="button" onClick={() => load(0)} style={{ minHeight: `${TAP}px`, marginLeft: '6px', background: 'none', border: 'none', color: '#2563eb', fontWeight: 700, cursor: 'pointer' }}>Try again</button></div>}
           {!loading && !error && items.length === 0 && (
-            <div style={{ textAlign: 'center', color: '#6b7280', fontSize: '14px', padding: '2rem 1rem' }}>
+            <div style={{ textAlign: 'center', color: 'var(--nv-text-secondary)', fontSize: '14px', padding: '2rem 1rem' }}>
               {scope === 'day' ? 'No photos from this day.' : source === 'companycam' ? 'No CompanyCam photos on this job yet.' : 'No photos on this job yet.'}
               {scope === 'day' && <div><button type="button" onClick={() => setScope('all')} style={{ ...chip(false), marginTop: '12px' }}>Show all dates</button></div>}
             </div>
@@ -120,10 +120,10 @@ export default function JobPhotoPicker({ jobId, reportDate, authFetch, attachedP
               return (
                 <button key={p.id} type="button" onClick={() => toggle(p)} disabled={isAttached} aria-pressed={isSel}
                   aria-label={`${p.name || 'Photo'}${p.date ? ` ${p.date}` : ''}${isAttached ? ' (already attached)' : ''}`}
-                  style={{ position: 'relative', aspectRatio: '1', minHeight: `${TAP}px`, padding: 0, border: isSel ? '3px solid #e8590c' : '1px solid #e5e7eb', borderRadius: '8px', overflow: 'hidden', background: '#f3f4f6', cursor: isAttached ? 'default' : 'pointer', opacity: isAttached ? 0.5 : 1 }}>
+                  style={{ position: 'relative', aspectRatio: '1', minHeight: `${TAP}px`, padding: 0, border: isSel ? '3px solid #e8590c' : '1px solid var(--nv-border)', borderRadius: '8px', overflow: 'hidden', background: 'var(--nv-surface-inset)', cursor: isAttached ? 'default' : 'pointer', opacity: isAttached ? 0.5 : 1 }}>
                   {p.thumb_url
                     ? <img src={p.thumb_url} alt={p.name || ''} loading="lazy" decoding="async" onError={e => { if (p.url && e.target.src !== p.url) e.target.src = p.url }} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    : <span style={{ fontSize: '10px', color: '#6b7280', padding: '4px' }}>{p.name || 'Photo'}</span>}
+                    : <span style={{ fontSize: '10px', color: 'var(--nv-text-secondary)', padding: '4px' }}>{p.name || 'Photo'}</span>}
                   <span style={{ position: 'absolute', top: '4px', left: '4px', display: 'flex', gap: '3px', flexWrap: 'wrap' }}>
                     {p.companycam && <span style={badge('#dbeafe', '#1e40af')}>CompanyCam</span>}
                     {p.internal_only && <span style={badge('#ffedd5', '#7c2d12')}>Internal</span>}
@@ -143,13 +143,13 @@ export default function JobPhotoPicker({ jobId, reportDate, authFetch, attachedP
             })}
           </div>
           {hasMore && (
-            <button type="button" disabled={loading} onClick={() => load(items.length)} style={{ display: 'block', width: '100%', minHeight: `${TAP}px`, marginTop: '10px', background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', fontWeight: 700, color: '#374151', cursor: 'pointer' }}>{loading ? 'Loading…' : 'Load more'}</button>
+            <button type="button" disabled={loading} onClick={() => load(items.length)} style={{ display: 'block', width: '100%', minHeight: `${TAP}px`, marginTop: '10px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '14px', fontWeight: 700, color: '#374151', cursor: 'pointer' }}>{loading ? 'Loading…' : 'Load more'}</button>
           )}
         </div>
 
         {/* Footer */}
-        <div style={{ display: 'flex', gap: '8px', padding: '10px 12px', paddingBottom: 'calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid #e5e7eb', background: '#fff', flexShrink: 0 }}>
-          <button type="button" onClick={onClose} style={{ minHeight: `${TAP + 4}px`, flex: '0 0 auto', padding: '0 18px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '15px', fontWeight: 700, color: '#374151', cursor: 'pointer' }}>Cancel</button>
+        <div style={{ display: 'flex', gap: '8px', padding: '10px 12px', paddingBottom: 'calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--nv-border)', background: '#fff', flexShrink: 0 }}>
+          <button type="button" onClick={onClose} style={{ minHeight: `${TAP + 4}px`, flex: '0 0 auto', padding: '0 18px', background: '#fff', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '15px', fontWeight: 700, color: '#374151', cursor: 'pointer' }}>Cancel</button>
           <button type="button" onClick={attach} disabled={!picked.length} style={{ minHeight: `${TAP + 4}px`, flex: 1, background: '#e8590c', border: 'none', borderRadius: '8px', fontSize: '15px', fontWeight: 800, color: '#fff', cursor: picked.length ? 'pointer' : 'default', opacity: picked.length ? 1 : 0.5 }}>Attach selected{picked.length ? ` (${picked.length})` : ''}</button>
         </div>
       </div>

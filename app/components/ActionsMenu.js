@@ -144,6 +144,7 @@ export default function ActionsMenu({ open, onOpenChange, groups = [], label = '
   const menu = open && typeof document !== 'undefined' ? createPortal(
     <div
       ref={menuRef}
+      className="nv-job"
       role="menu"
       aria-label={menuLabel || label}
       onKeyDown={onMenuKeyDown}

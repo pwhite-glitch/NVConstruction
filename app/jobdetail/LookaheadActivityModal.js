@@ -18,8 +18,8 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
 
   const subOptions = uniqueSubOptions(contracts, activityForm.sub_id)
   const problem = activityProblem(activityForm)
-  const help = { fontSize: '11px', color: '#6b7280', margin: '2px 0 0 24px', lineHeight: 1.4 }
-  const checkRow = { display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', color: '#374151', cursor: 'pointer' }
+  const help = { fontSize: '12px', color: 'var(--nv-text-secondary)', margin: '2px 0 0 24px', lineHeight: 1.4 }
+  const checkRow = { display: 'flex', gap: '8px', alignItems: 'center', fontSize: '14px', color: 'var(--nv-text-primary)', cursor: 'pointer' }
 
   function addCompany() {
     if (!newCoName.trim()) return
@@ -40,10 +40,10 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.75)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div style={{ background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '12px', padding: '24px', width: '100%', maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto' }}>
+      <div style={{ background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '12px', padding: '24px', width: '100%', maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#111827' }}>{editing ? 'Edit Activity' : 'Add Activity'} — {(activityForm.planned_date && rangeLabel(activityForm)) || new Date((activityForm.planned_date || '') + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}</h3>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '22px', cursor: 'pointer', lineHeight: 1 }}>×</button>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{editing ? 'Edit Activity' : 'Add Activity'} — {(activityForm.planned_date && rangeLabel(activityForm)) || new Date((activityForm.planned_date || '') + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}</h3>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--nv-text-secondary)', fontSize: '22px', cursor: 'pointer', lineHeight: 1 }}>×</button>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div>
@@ -102,14 +102,14 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
               <button
                 type="button"
                 onClick={addCompany}
-                style={{ background: '#1a2e4a', border: '1px solid #2d4a6a', color: '#2563eb', borderRadius: '6px', fontSize: '11px', padding: '4px 10px', cursor: 'pointer', fontWeight: 600 }}>
+                style={{ background: '#1a2e4a', border: '1px solid #2d4a6a', color: '#2563eb', borderRadius: '6px', fontSize: '12px', padding: '4px 10px', cursor: 'pointer', fontWeight: 600 }}>
                 + Add Company
               </button>
             </div>
             {(activityForm.additional_companies || []).map((co, idx) => (
-              <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f0f0f0', border: '1px solid #d1d5db', borderRadius: '6px', padding: '6px 10px', marginBottom: '6px', fontSize: '13px', color: '#374151' }}>
-                <span>{co.name}{co.manpower > 0 ? <span style={{ color: '#4b5563', marginLeft: '6px' }}>👷{co.manpower}</span> : null}</span>
-                <button type="button" onClick={() => setActivityForm(f => ({ ...f, additional_companies: (f.additional_companies || []).filter((_, i) => i !== idx) }))} style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '16px', cursor: 'pointer', lineHeight: 1, padding: '0 4px' }}>×</button>
+              <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', padding: '6px 10px', marginBottom: '6px', fontSize: '14px', color: 'var(--nv-text-primary)' }}>
+                <span>{co.name}{co.manpower > 0 ? <span style={{ color: 'var(--nv-text-secondary)', marginLeft: '6px' }}>👷{co.manpower}</span> : null}</span>
+                <button type="button" onClick={() => setActivityForm(f => ({ ...f, additional_companies: (f.additional_companies || []).filter((_, i) => i !== idx) }))} style={{ background: 'none', border: 'none', color: 'var(--nv-text-secondary)', fontSize: '16px', cursor: 'pointer', lineHeight: 1, padding: '0 4px' }}>×</button>
               </div>
             ))}
             <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
@@ -120,7 +120,7 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
           <div>
             <label style={s.label}>Company Equipment Needed</label>
             {companyEquipment.length === 0 ? (
-              <div style={{ fontSize: '12px', color: '#6b7280', padding: '8px 0' }}>No company equipment added yet — use the ⚙ Equipment button in the header to add your fleet.</div>
+              <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', padding: '8px 0' }}>No company equipment added yet — use the ⚙ Equipment button in the header to add your fleet.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '180px', overflowY: 'auto' }}>
                 {companyEquipment.map(eq => (
@@ -136,18 +136,18 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
                       }}
                     />
                     <span>{eq.name}</span>
-                    {eq.category && <span style={{ fontSize: '11px', color: '#6b7280' }}>({eq.category})</span>}
+                    {eq.category && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>({eq.category})</span>}
                   </label>
                 ))}
               </div>
             )}
             {retiredEquipment.filter(eq => (activityForm.company_equipment_ids || []).includes(eq.id)).map(eq => (
-              <label key={eq.id} style={{ ...checkRow, color: '#6b7280', marginTop: '6px' }}>
+              <label key={eq.id} style={{ ...checkRow, color: 'var(--nv-text-secondary)', marginTop: '6px' }}>
                 <input type="checkbox" checked
                   onChange={() => setActivityForm(f => ({ ...f, company_equipment_ids: (f.company_equipment_ids || []).filter(i => i !== eq.id) }))}
                 />
                 <span>{eq.name} (Retired)</span>
-                <span style={{ fontSize: '11px' }}>— uncheck to remove; retired equipment can't be added again</span>
+                <span style={{ fontSize: '12px' }}>— uncheck to remove; retired equipment can't be added again</span>
               </label>
             ))}
           </div>
@@ -195,7 +195,7 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
           </div>
         </div>
         {error && (
-          <div style={{ marginTop: '16px', padding: '10px 12px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '6px', color: '#b91c1c', fontSize: '13px' }}>
+          <div style={{ marginTop: '16px', padding: '10px 12px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '6px', color: 'var(--nv-red)', fontSize: '14px' }}>
             Could not save: {error}
           </div>
         )}
@@ -203,15 +203,15 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
           <div style={{ display: 'flex', gap: '8px' }}>
             {editing && (
               <button onClick={() => { onDelete(editing.id); onClose() }}
-                style={{ background: 'none', border: '1px solid #d1d5db', borderRadius: '6px', color: '#4b5563', padding: '8px 14px', cursor: 'pointer', fontSize: '13px' }}>Delete</button>
+                style={{ background: 'none', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-text-secondary)', padding: '8px 14px', cursor: 'pointer', fontSize: '13px' }}>Delete</button>
             )}
             {editing && onDuplicate && (
               <button onClick={() => { onDuplicate(editing); onClose() }}
-                style={{ background: 'none', border: '1px solid #d1d5db', borderRadius: '6px', color: '#4b5563', padding: '8px 14px', cursor: 'pointer', fontSize: '13px' }}>Duplicate</button>
+                style={{ background: 'none', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-text-secondary)', padding: '8px 14px', cursor: 'pointer', fontSize: '13px' }}>Duplicate</button>
             )}
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button onClick={onClose} style={{ background: 'none', border: '1px solid #d1d5db', borderRadius: '6px', color: '#6b7280', padding: '8px 16px', cursor: 'pointer', fontSize: '13px' }}>Cancel</button>
+            <button onClick={onClose} style={{ background: 'none', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-text-secondary)', padding: '8px 16px', cursor: 'pointer', fontSize: '13px' }}>Cancel</button>
             <button onClick={save} disabled={saving || !!problem} style={{ ...s.btn, opacity: problem ? 0.5 : 1 }}>
               {saving ? 'Saving…' : editing ? 'Save Changes' : 'Add Activity'}
             </button>

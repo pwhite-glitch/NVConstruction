@@ -90,7 +90,7 @@ describe('prompt116a: sentence case', () => {
       const src = read(f)
       const cardTitle = src.slice(src.indexOf('  cardTitle: {'), src.indexOf('\n', src.indexOf('  cardTitle: {')))
       expect(cardTitle).toContain("textTransform: 'none'")
-      expect(cardTitle).toContain("fontSize: '12px'")
+      expect(cardTitle).toContain("fontSize: '15px'") // Prompt 125: 15px / 600 / primary ink
     }
     const job = read('app/jobdetail/page.js')
     for (const t of ['Needs attention', 'Upcoming milestones', 'Key contacts', 'Financial summary', 'Recent activity', 'Quick actions']) {

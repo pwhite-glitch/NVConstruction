@@ -39,15 +39,19 @@ const styleBlock = (() => {
 const styleLine = key => styleBlock.split('\n').find(l => l.trimStart().startsWith(`${key}:`)) || ''
 
 describe('prompt119: shared tokens', () => {
-  test('s.card has no drop shadow and uses the shared radius', () => {
-    const card = styleLine('card')
-    expect(card).toContain("boxShadow: 'none'")
-    expect(card).not.toMatch(/boxShadow: '0 /)
-    expect(card).toContain("borderRadius: 'var(--nv-radius)'")
+  // Prompt 125 (Direction A): s.card and s.section are the shared PANEL (warm hairline, 10px
+  // panel radius token, 1px panel shadow token) instead of the flat 119 hairline / unwrapped section.
+  const panel = (src.match(/\nconst PANEL = \{[^\n]*\}/) || [''])[0]
+  test('s.card is the shared panel (panel shadow + panel radius tokens)', () => {
+    expect(styleLine('card')).toBe('  card: PANEL,')
+    expect(panel).toContain("boxShadow: 'var(--nv-shadow-panel)'")
+    expect(panel).toContain("borderRadius: 'var(--nv-radius-panel)'")
+    expect(panel).toContain("padding: '20px 22px'")
+    expect(panel).toContain("marginBottom: '24px'")
   })
 
-  test('s.section (unwrapped section) and s.moneyCell are defined in the style object', () => {
-    expect(styleLine('section')).toMatch(/border: 'none'.*boxShadow: 'none'/)
+  test('s.section (now the same panel) and s.moneyCell are defined in the style object', () => {
+    expect(styleLine('section')).toBe('  section: PANEL,')
     const money = styleLine('moneyCell')
     expect(money).toContain("textAlign: 'right'")
     expect(money).toContain("fontVariantNumeric: 'tabular-nums'")
@@ -56,11 +60,11 @@ describe('prompt119: shared tokens', () => {
     expect(money).toContain('color: statColor(accent)')
   })
 
-  test('budget table keeps the 116d grid tracks; header is hairline-only', () => {
+  test('budget table keeps the 116d grid tracks; header sits on the surface-alt band (Prompt 125)', () => {
     const grid = "gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 72px 130px'"
     expect(styleLine('budgetTableHeader')).toContain(grid)
     expect(styleLine('budgetTableRow')).toContain(grid)
-    expect(styleLine('budgetTableHeader')).not.toContain('var(--nv-surface-alt)')
+    expect(styleLine('budgetTableHeader')).toContain("background: 'var(--nv-surface-alt)'")
     expect(styleLine('budgetTableHeader')).toContain("fontWeight: '600'")
   })
 

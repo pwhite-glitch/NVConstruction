@@ -153,10 +153,11 @@ textarea:focus {
   padding: 4px 16px 4px 0 !important;
   box-shadow: none !important;
 }
+/* Prompt 125: group labels 13px/600 secondary ink; items 14px, 8px 10px. */
 .rx-sidebar--light .rx-sidebar-group {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--nv-text-tertiary);
+  color: var(--nv-text-secondary);
   letter-spacing: 0;
   text-transform: none;
   padding: 0 8px;
@@ -164,8 +165,9 @@ textarea:focus {
 }
 .rx-sidebar--light .rx-sidebar-btn {
   color: var(--nv-text-secondary);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
+  padding: 8px 10px;
   border-radius: 6px;
 }
 .rx-sidebar--light .rx-sidebar-btn:hover {
@@ -176,8 +178,10 @@ textarea:focus {
   outline: 2px solid var(--nv-orange);
   outline-offset: -2px;
 }
+/* Prompt 125: active item is a white tab with a 1px shadow and the orange 2px left tick. */
 .rx-sidebar--light .rx-sidebar-btn.rx-active {
-  background: var(--nv-surface-inset);
+  background: var(--nv-surface);
+  box-shadow: 0 1px 2px rgba(31,35,40,.06);
   border-left-color: var(--nv-orange);
   color: var(--nv-text-primary);
   font-weight: 600;
@@ -192,6 +196,77 @@ textarea:focus {
   color: var(--nv-orange);
   border: 1px solid var(--nv-orange-tint);
   letter-spacing: 0;
+}
+
+/* ── Prompt 125: eye comfort, Direction A ("warm paper") ─────────────────────
+   Scoped to the two job pages (app/jobdetail, app/residentialjobdetail) through the
+   .nv-job class on their page root (and the ActionsMenu portal). :root above is
+   unchanged, so the dashboard, field app, sub portal and admin keep today's tokens.
+   Inter is loaded in app/layout.js as the --font-inter variable only. */
+.nv-job {
+  --nv-page:           #F6F5F2;
+  --nv-surface:        #ffffff;
+  --nv-surface-alt:    #FAF9F6;
+  --nv-surface-inset:  #EFEDE7;
+  --nv-border:         #E3E0D8;
+  --nv-border-dim:     #ECE9E2;
+  --nv-border-strong:  #D7D3C9;
+  --nv-text-primary:   #1F2328;
+  --nv-text-secondary: #565A60;
+  --nv-text-tertiary:  #6A6E75;
+  --nv-red:            #B42318;
+  --nv-red-bg:         #FEF3F2;
+  --nv-red-border:     #FDD5D1;
+  --nv-yellow:         #8A5A00;
+  --nv-font:           var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --nv-radius-panel:   10px;
+  --nv-shadow-panel:   0 1px 2px rgba(31,35,40,.05);
+  font-family: var(--nv-font);
+  font-size: 14px;
+  color: var(--nv-text-primary);
+}
+/* Table / list body rows: warm hover (inline styles cannot hover). */
+.nv-job .nv-row { transition: none; }
+.nv-job .nv-row:hover { background: #F8F7F3; }
+/* Row "Del" buttons: neutral secondary ink until hover, then red. Real destructive
+   primaries (Delete all, Reject, Void, confirm boxes) keep s.btnSmallRed. */
+.nv-job .nv-del { color: var(--nv-text-secondary) !important; }
+.nv-job .nv-del:hover { color: var(--nv-red) !important; }
+/* Calm warning banner ("Needs attention · N items") */
+.nv-job .nv-attention {
+  background: #FFF6E5;
+  border: 1px solid #F0D9A8;
+  border-left: 3px solid #C98A12;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+}
+.nv-job .nv-attention-head {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nv-yellow);
+  padding-bottom: 2px;
+}
+.nv-job .nv-attention-row {
+  font-size: 14px;
+  font-weight: 400;
+  color: #1F2328;
+  padding: 7px 0;
+  overflow-wrap: anywhere;
+}
+.nv-job .nv-attention-row strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.nv-job .nv-attention-row + .nv-attention-row { border-top: 1px solid #F0D9A8; }
+.nv-job .nv-attention-note { font-size: 13px; color: var(--nv-text-secondary); }
+/* Residential Overview: each flat cell becomes a Direction A panel (mockup). The more specific
+   selector overrides the inline FLAT style and the hairline rules further down. */
+.nv-job .nv-ov-rgrid > .nv-ov-cell,
+.nv-job .nv-ov-rgrid > .nv-ov-cell:nth-child(-n+2) {
+  background: var(--nv-surface) !important;
+  border: 1px solid var(--nv-border) !important;
+  border-radius: var(--nv-radius-panel) !important;
+  box-shadow: var(--nv-shadow-panel) !important;
+  padding: 20px 22px !important;
+  margin: 0 0 24px !important;
 }
 
 /* Overview quick actions: borderless text buttons (prompt116c) */

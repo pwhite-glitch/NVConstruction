@@ -392,6 +392,47 @@ describe('link', () => {
     expect(mockRpcCalls).toEqual([])
   })
 
+  // prompt122: TEST-QA-1013 (is_preview_data false) is hidden by the id/number allowlist;
+  // real jobs whose names merely contain "Demolition" / "Testing" still list.
+  describe('prompt122 hidden test job', () => {
+    const QA = { id: '03b07fb2-2736-4000-9c0d-b984db27bf82', job_number: 'TEST-QA-1013', project_name: '[TEST] Portal Functionality Review - No Real Work', contract_value: null, status: 'active', is_preview_data: false, archived: false, source_estimate_id: null }
+    const DEMO = { id: 'job-demo', job_number: '127', project_name: '7 Point Demolition', contract_value: 31620, status: 'active', is_preview_data: false, archived: false, source_estimate_id: null }
+    const LAB = { id: 'job-lab', job_number: '2026-010', project_name: 'Materials Testing Laboratory', contract_value: null, status: 'active', is_preview_data: false, archived: false, source_estimate_id: null }
+    beforeEach(() => {
+      db.jobs.push({ ...QA }, { ...DEMO }, { ...LAB })
+      db.pm_job_assignments.push(...[QA, DEMO, LAB].map(j => ({ job_id: j.id, user_id: 'u1' })))
+    })
+
+    test('list_jobs omits TEST-QA-1013, keeps Demolition / Testing lookalikes', async () => {
+      const res = await post({ action: 'list_jobs' })
+      expect(res.status).toBe(200)
+      const nums = (await res.json()).jobs.map(j => j.job_number)
+      expect(nums).not.toContain('TEST-QA-1013')
+      expect(nums).toEqual(['2026-001', '2026-002', '127', '2026-010'])
+    })
+
+    test('list_jobs omits it when matched by job_number only (other id)', async () => {
+      db.jobs.push({ ...QA, id: 'qa-copy' })
+      db.pm_job_assignments.push({ job_id: 'qa-copy', user_id: 'u1' })
+      const nums = (await (await post({ action: 'list_jobs' })).json()).jobs.map(j => j.job_number)
+      expect(nums).not.toContain('TEST-QA-1013')
+    })
+
+    test('preview_link / link to TEST-QA-1013 -> 409 job_not_eligible, no RPC', async () => {
+      const res = await post({ action: 'preview_link', id: EST, job_id: QA.id })
+      expect(res.status).toBe(409)
+      expect((await res.json()).code).toBe('job_not_eligible')
+      const res2 = await post({ action: 'link', id: EST, job_id: QA.id, expected_updated_at: LOADED, expected_job_lines: [], expected_contract_value: null, contract_action: 'keep' })
+      expect(res2.status).toBe(409)
+      expect(mockRpcCalls).toEqual([])
+    })
+
+    test('preview_link to 7 Point Demolition is allowed', async () => {
+      const res = await post({ action: 'preview_link', id: EST, job_id: DEMO.id })
+      expect(res.status).toBe(200)
+    })
+  })
+
   test('preview shows duplicates and references', async () => {
     mockRpcResult = () => ({ data: [{ source_table: 'purchase_orders', source_column: 'budget_item_id', ref_count: 2 }], error: null })
     const res = await post({ action: 'preview_link', id: EST, job_id: 'job-b' })

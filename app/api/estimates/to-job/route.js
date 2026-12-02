@@ -6,6 +6,7 @@ import {
 } from '../../../../lib/estimate-to-job'
 import { denyJob, accessibleJobIds, isJobLimited } from '../../../../lib/roles'
 import { isMissing065 } from '../../../../lib/estimate-proposal'
+import { isHiddenJob } from '../../../../lib/job-lifecycle'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -79,7 +80,7 @@ function checkFresh(body, est) {
 function jobIneligible(job) {
   if (!job) return 'Job not found.'
   if (job.source_estimate_id) return `Job ${job.job_number} is already linked to another estimate.`
-  if (job.status !== 'active' || job.is_preview_data || job.archived) return `Job ${job.job_number} is not an active, non-archived, non-preview job.`
+  if (job.status !== 'active' || job.is_preview_data || isHiddenJob(job) || job.archived) return `Job ${job.job_number} is not an active, non-archived, non-preview job.`
   return null
 }
 
@@ -129,7 +130,7 @@ export async function POST(request) {
       const { data: jobs, error } = await fetchAll(() =>
         adminSupabase.from('jobs').select(JOB_COLS).eq('status', 'active').is('source_estimate_id', null).order('job_number', { ascending: true }))
       if (error) return json({ error: error.message }, 500)
-      let eligible = jobs.filter(j => !j.is_preview_data && !j.archived)
+      let eligible = jobs.filter(j => !j.is_preview_data && !isHiddenJob(j) && !j.archived) // prompt122: + test/QA allowlist
       // PM/APM: only jobs they are on
       if (isJobLimited(auth.role)) {
         const { ids: mine, error: accErr } = await accessibleJobIds(adminSupabase, auth)

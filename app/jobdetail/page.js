@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
-import { isPreviewJob } from '../../lib/job-lifecycle'
+import { isHiddenJob, HIDDEN_TEST_JOB_IDS_IN } from '../../lib/job-lifecycle'
 import { sendEmail, emailWrap, billingOpenEmail } from '../../lib/email'
 import { authFetch } from '../../lib/client-fetch'
 import { isSubcontractSigned } from '../../lib/signing'
@@ -1744,8 +1744,8 @@ function JobDetailInner() {
     if (activeJobs.length === 0) {
       setLoadingActiveJobs(true)
       // prompt115: role-preview seed jobs are never a move-cost destination
-      const { data } = await supabase.from('jobs').select('id, job_number, project_name, is_preview_data').eq('status', 'active').eq('is_preview_data', false).neq('id', id).order('job_number')
-      setActiveJobs((data || []).filter(j => !isPreviewJob(j)))
+      const { data } = await supabase.from('jobs').select('id, job_number, project_name, is_preview_data').eq('status', 'active').eq('is_preview_data', false).not('id', 'in', HIDDEN_TEST_JOB_IDS_IN).neq('id', id).order('job_number')
+      setActiveJobs((data || []).filter(j => !isHiddenJob(j)))
       setLoadingActiveJobs(false)
     }
   }
@@ -13177,7 +13177,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           onChange={e => setMoveTargetJobId(e.target.value)}
                         >
                           <option value="">{loadingActiveJobs ? 'Loading jobs...' : '— Select destination job —'}</option>
-                          {activeJobs.filter(j => !isPreviewJob(j)).map(j => (
+                          {activeJobs.filter(j => !isHiddenJob(j)).map(j => (
                             <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>
                           ))}
                         </select>

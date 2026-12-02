@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
-import { isPreviewJob } from '../../lib/job-lifecycle'
+import { isHiddenJob, HIDDEN_TEST_JOB_IDS_IN } from '../../lib/job-lifecycle'
 import { authFetch } from '../../lib/client-fetch'
 import { vehicleLogLabel } from '../../lib/vehicle-log-types'
 import { fieldTarget, fieldTabFromParam } from '../../lib/notification-labels'
@@ -296,7 +296,7 @@ export default function Field() {
       setProfile(devIsSuperOverride ? { ...prof, role: 'super' } : prof)
       let jobs
       if (devIsSuperOverride) {
-        const { data: allJobs } = await supabase.from('jobs').select('*').eq('status', 'active').eq('is_preview_data', false).order('project_name')
+        const { data: allJobs } = await supabase.from('jobs').select('*').eq('status', 'active').eq('is_preview_data', false).not('id', 'in', HIDDEN_TEST_JOB_IDS_IN).order('project_name')
         jobs = allJobs || []
       } else {
         const { data: assigns } = await supabase.from('pm_job_assignments').select('job_id, jobs(*)').eq('user_id', session.user.id)
@@ -304,7 +304,8 @@ export default function Field() {
       }
       // prompt115: role-preview seed jobs never appear in the Field job list (both load paths),
       // and are gone before the ?job= / cover-url / auto-select logic below.
-      jobs = jobs.filter(j => !isPreviewJob(j))
+      // prompt122: plus the test/QA allowlist (TEST-QA-1013)
+      jobs = jobs.filter(j => !isHiddenJob(j))
       setAssignedJobs(jobs)
       loadCoverUrls(jobs)
       // Bookmarkable links: /field?job=<id>&tab=lookahead&week=YYYY-MM-DD
@@ -1307,7 +1308,7 @@ export default function Field() {
 
   const selectedJob = assignedJobs.find(j => j.id === selectedJobId)
   // prompt115 belt-and-suspenders: the project picker/counts skip preview jobs even if a later setAssignedJobs adds one
-  const listedJobs = assignedJobs.filter(j => !isPreviewJob(j))
+  const listedJobs = assignedJobs.filter(j => !isHiddenJob(j))
   const answeredRfis = rfis.filter(r => r.status === 'answered').length
   const totalGalleryPhotos = standalonePhotos.length + publishedReports(dailyReports).reduce((a, r) => a + (r.photos?.length || 0), 0)
 

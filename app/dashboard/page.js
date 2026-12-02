@@ -29,7 +29,7 @@ import { formatDuePill } from '../../lib/meeting-parse'
 import { isConverted } from '../../lib/estimate-pipeline'
 import { calcTotal as estimateCalcTotal, estimateBreakdown, validateTaxRate, normalizeTaxRateInput, taxLabel, isMissingTaxRateColumn, DEFAULT_TAX_RATE, MAX_TAX_RATE, TAX_RATE_MIGRATION_MSG } from '../../lib/calc-total'
 import { estimateTotal, mapEstimateLinesToBudget } from '../../lib/estimate-to-job'
-import { inActiveJobList, inCompletedJobList, isActiveStatusJob, isPreviewJob } from '../../lib/job-lifecycle'
+import { inActiveJobList, inCompletedJobList, isActiveStatusJob, isHiddenJob, HIDDEN_TEST_JOB_IDS_IN } from '../../lib/job-lifecycle'
 import { isPrincipal, atLeastPM, isJobLimited, rolePill, roleLabel, accessibleJobIds, homePathForRole } from '../../lib/roles'
 import { resolveDashboardTab, tabFromSearch, dashboardUrlForTab } from '../../lib/dashboard-tabs'
 import { estimatorSubFromSearch, estimateHrefFromPipeline } from '../../lib/estimate-nav'
@@ -1020,7 +1020,8 @@ export default function Dashboard() {
     const ids = jobIds !== undefined ? jobIds : assignedJobIds
     let billingQ = supabase.from('billing_submissions').select('*, jobs(job_number, project_name)').order('submitted_at', { ascending: false })
     // prompt115: role-preview seed jobs never load on the dashboard (column is NOT NULL DEFAULT false)
-    let jobsQ = supabase.from('jobs').select('*').eq('is_preview_data', false).order('project_name', { ascending: true })
+    // prompt122: nor the test/QA allowlist (TEST-QA-1013 is is_preview_data=false)
+    let jobsQ = supabase.from('jobs').select('*').eq('is_preview_data', false).not('id', 'in', HIDDEN_TEST_JOB_IDS_IN).order('project_name', { ascending: true })
     let asgnQ = supabase.from('job_assignments').select('*, jobs(job_number, project_name)').order('invited_at', { ascending: false })
     if (ids !== null && ids.length > 0) {
       billingQ = billingQ.in('job_id', ids)
@@ -1041,7 +1042,7 @@ export default function Dashboard() {
     setSubmissions(subs || [])
     const { data: jobList, error: jobsErr } = await jobsQ
     setJobsLoadError(jobsErr ? jobsErr.message : '')
-    setJobs(jobList || [])
+    setJobs((jobList || []).filter(j => !isHiddenJob(j)))
     if (jobList?.length) loadCoverUrls(jobList)
     loadResidentialStats(jobList || [])
     loadCommercialCoDays(jobList || [])
@@ -2454,7 +2455,7 @@ export default function Dashboard() {
       const ests = estimates.filter(e => getStage(e) === k && !(k === 'won' && isConverted(e, jobs)))
       return ests.map(e => ({ ...e, _stage: k, _total: calcTotal(e) }))
     })
-    const activeJobs = (jobs || []).filter(j => isActiveStatusJob(j) && !j.is_preview_data)
+    const activeJobs = (jobs || []).filter(j => isActiveStatusJob(j) && !isHiddenJob(j))
     const showConstruction = !!enabledStages['under_construction']
     const constructionGCTotal = showConstruction ? activeJobs.filter(j => j.nv_role !== 'sub').reduce((a, j) => a + (parseFloat(j.adjusted_contract_value || j.contract_value) || 0), 0) : 0
     const constructionSubTotal = showConstruction ? activeJobs.filter(j => j.nv_role === 'sub').reduce((a, j) => a + (parseFloat(j.adjusted_contract_value || j.contract_value) || 0), 0) : 0
@@ -3590,7 +3591,7 @@ ${planLinks.map(p => p.url
 
   // prompt115: every dashboard job list / count / picker reads this, so a later setJobs can't
   // bring the role-preview seed jobs back. Kept above the loading early return (hook order).
-  const nonPreviewJobs = useMemo(() => (jobs || []).filter(j => !isPreviewJob(j)), [jobs])
+  const nonPreviewJobs = useMemo(() => (jobs || []).filter(j => !isHiddenJob(j)), [jobs]) // prompt122: preview seeds + test allowlist
 
   if (loading) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f9fafb', color: '#6b7280' }}>Loading...</div>
 
@@ -6029,9 +6030,9 @@ ${planLinks.map(p => p.url
                 </div>
                 <div className="rx-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '8px' }}>
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                    <button onClick={() => { setShowCompletedResJobs(false); setShowStarredResJobs(false) }} style={filterChipStyle(!showCompletedResJobs && !showStarredResJobs)}>Active ({jobs.filter(j => isResidentialJob(j) && inActiveJobList(j)).length})</button>
-                    <button onClick={() => { setShowCompletedResJobs(false); setShowStarredResJobs(true) }} style={filterChipStyle(showStarredResJobs)}>★ Starred ({[...starredJobIds].filter(sid => jobs.some(j => j.id === sid && isResidentialJob(j))).length})</button>
-                    <button onClick={() => { setShowCompletedResJobs(true); setShowStarredResJobs(false) }} style={filterChipStyle(showCompletedResJobs)}>Completed / archived ({jobs.filter(j => isResidentialJob(j) && inCompletedJobList(j)).length})</button>
+                    <button onClick={() => { setShowCompletedResJobs(false); setShowStarredResJobs(false) }} style={filterChipStyle(!showCompletedResJobs && !showStarredResJobs)}>Active ({nonPreviewJobs.filter(j => isResidentialJob(j) && inActiveJobList(j)).length})</button>
+                    <button onClick={() => { setShowCompletedResJobs(false); setShowStarredResJobs(true) }} style={filterChipStyle(showStarredResJobs)}>★ Starred ({[...starredJobIds].filter(sid => nonPreviewJobs.some(j => j.id === sid && isResidentialJob(j))).length})</button>
+                    <button onClick={() => { setShowCompletedResJobs(true); setShowStarredResJobs(false) }} style={filterChipStyle(showCompletedResJobs)}>Completed / archived ({nonPreviewJobs.filter(j => isResidentialJob(j) && inCompletedJobList(j)).length})</button>
                   </div>
                   {!showCompletedResJobs && <button style={s.btnSm('orange')} onClick={() => { const opening = !showNewResJobForm; setShowNewResJobForm(opening); setNewResJob({ job_number: '', project_name: '', location: '', start_date: '', owner_name: '', owner_phone: '', owner_email: '', contract_value: '', pm_email: '', sub_billing_start: '', sub_billing_frequency: 'monthly', sub_billing_due: '', sub_billing_anchor: '' }); setResJobMsg(''); if (opening) jobNums.seed('newResJob', 'residential', setNewResJob) }}>
                     {showNewResJobForm ? 'Cancel' : '+ New residential job'}
@@ -6111,7 +6112,7 @@ ${planLinks.map(p => p.url
                   }
                   const teamByEmail = teamMembers.reduce((m, t) => { if (t.email) m[String(t.email).toLowerCase()] = t; return m }, {})
                   const pmFirstOf = j => teamByEmail[String(j.pm_email || '').toLowerCase()]?.full_name?.split(' ')[0] || null
-                  const activeRes = jobs.filter(j => isResidentialJob(j) && inActiveJobList(j))
+                  const activeRes = nonPreviewJobs.filter(j => isResidentialJob(j) && inActiveJobList(j))
                   const banner = !showCompletedResJobs && !showStarredResJobs && activeRes.length > 0 ? (() => {
                     const totals = activeRes.reduce((acc, j) => {
                       const st = resStats(j)
@@ -6147,7 +6148,7 @@ ${planLinks.map(p => p.url
                       </div>
                     )
                   })() : null
-                  const resJobs = jobs.filter(j => {
+                  const resJobs = nonPreviewJobs.filter(j => {
                     if (!isResidentialJob(j)) return false
                     if (showStarredResJobs) return starredJobIds.has(j.id)
                     if (!(showCompletedResJobs ? inCompletedJobList(j) : inActiveJobList(j))) return false
@@ -7225,8 +7226,8 @@ ${planLinks.map(p => p.url
               const won = estimates.filter(e => ['won','accepted'].includes(e.status))
               const lost = estimates.filter(e => ['lost','declined'].includes(e.status))
               const pipeline = active.filter(e => !['won','accepted'].includes(e.status))
-              const completedJobs = (jobs || []).filter(j => j.status === 'complete' && !j.is_preview_data)
-              const activeJobs = (jobs || []).filter(j => isActiveStatusJob(j) && !j.is_preview_data)
+              const completedJobs = (jobs || []).filter(j => j.status === 'complete' && !isHiddenJob(j))
+              const activeJobs = (jobs || []).filter(j => isActiveStatusJob(j) && !isHiddenJob(j))
               const pipelineVal = pipeline.reduce((a, e) => a + calcTotal(e), 0)
               const wonVal = won.reduce((a, e) => a + calcTotal(e), 0)
               const completedVal = completedJobs.reduce((a, j) => a + Number(j.adjusted_contract_value || j.contract_value || 0), 0)

@@ -112,7 +112,9 @@ describe('prompt116c: one type and color system', () => {
     }
     const ok = /^(\{item\.cost_code|\{line\.cost_code|\{coNumberLabel\(|#\{sub\.number\}|\{d\.sheet_number\})/
     const c = kept(commercial), r = kept(residential)
-    expect(c).toHaveLength(8)
+    // Prompt 119: cost codes (3 budget + 1 G703) and the submittal # moved to the page font
+    // with tabular-nums; only CO numbers and drawing sheet numbers keep monospace (8 -> 3).
+    expect(c).toHaveLength(3)
     expect(r).toHaveLength(3)
     for (const t of [...c, ...r]) expect(t).toMatch(ok)
   })

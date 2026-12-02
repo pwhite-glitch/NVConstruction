@@ -6,7 +6,7 @@ import { notifyBidSubmitted } from '../../lib/email'
 import { authFetch } from '../../lib/client-fetch'
 import { fetchJson, readJsonResponse, jsonInit } from '../../lib/fetch-json'
 import { putToSignedUrl } from '../../lib/file-upload-client'
-import { workingDaysOf, rangeLabel } from '../../lib/lookahead-dates'
+import { addDays, activityOnDay, rangeLabel } from '../../lib/lookahead-dates'
 import { openStorageFile } from '../../lib/open-file'
 import { openSignedContract, openBidPlan, startSigning, printSubcontract } from '../../lib/portal-openers'
 import { isCoLine, contractsWithBaseSov } from '../../lib/sov-lines'
@@ -2543,16 +2543,15 @@ export default function Submit() {
         )}
 
         {activeTab === 'upcoming' && (() => {
-          // A multi-day activity is listed on each of its working days in the next 14 days
+          // A multi-day activity is listed on each day it shows on the lookahead in the
+          // next 14 days: its working days, plus Sat/Sun only for weekend-dated work.
           const today = todayCentral()
           const twoWeeks = addDaysCentral(14)
           const grouped = {}
-          myLookaheadActivities.forEach(a => {
-            workingDaysOf(a).filter(d => d >= today && d <= twoWeeks).forEach(d => {
-              if (!grouped[d]) grouped[d] = []
-              grouped[d].push(a)
-            })
-          })
+          for (let d = today, i = 0; d <= twoWeeks && i < 15; d = addDays(d, 1), i++) {
+            const dayActs = myLookaheadActivities.filter(a => activityOnDay(a, d))
+            if (dayActs.length) grouped[d] = dayActs
+          }
           const sortedDates = Object.keys(grouped).sort()
           const mColor = { needed: '#ef4444', ordered: '#f59e0b', on_site: '#4ade80' }
           const mLabel = { needed: 'Materials needed', ordered: 'Materials ordered', on_site: 'Materials on site' }

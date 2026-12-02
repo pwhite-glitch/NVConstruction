@@ -1,20 +1,26 @@
 import { describe, it, expect } from '@jest/globals'
 import {
   addDays, mondayOf, lookaheadDays, activityOnDay, activitiesForDay, activitiesInDays, workingDaysOf,
-  workingDaysBetween, addWorkingDays, shiftActivity, moveActivityTo, rangeLabel, dayOfRange, planCopyForward,
+  workingDaysBetween, addWorkingDays, shiftActivity, moveActivityTo, rangeLabel, dayOfRange, planCopyForward, isWeekend,
 } from '../lib/lookahead-dates'
 
-// Mon 2026-11-02 .. Fri 2026-11-13
+// Mon 2026-11-02 .. Sun 2026-11-15
 const MON = '2026-11-02'
 
 describe('working days', () => {
-  it('lookaheadDays is the 10 weekdays from the Monday', () => {
+  it('lookaheadDays is the 14 calendar days (Mon–Sun, Mon–Sun) from the Monday', () => {
     const days = lookaheadDays(MON)
-    expect(days).toHaveLength(10)
-    expect(days[0]).toBe('2026-11-02')
-    expect(days[4]).toBe('2026-11-06')
-    expect(days[5]).toBe('2026-11-09')
-    expect(days[9]).toBe('2026-11-13')
+    expect(days).toHaveLength(14)
+    expect(days).toEqual([
+      '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08',
+      '2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15',
+    ])
+    expect(days).toContain('2026-11-07') // Sat
+    expect(days).toContain('2026-11-08') // Sun
+    expect(days).toContain('2026-11-14') // Sat
+    expect(days).toContain('2026-11-15') // Sun
+    expect(days[days.length - 1]).toBe('2026-11-15')
+    expect(days[days.length - 1]).not.toBe('2026-11-13')
   })
 
   it('mondayOf', () => {
@@ -55,8 +61,11 @@ describe('multi-day activities', () => {
 
   it('counts each activity once per week', () => {
     const days = lookaheadDays(MON)
-    expect(activitiesInDays([single, multi], days.slice(0, 5)).map(a => a.id)).toEqual(['s', 'm'])
-    expect(activitiesInDays([single, multi], days.slice(5)).map(a => a.id)).toEqual(['m'])
+    expect(activitiesInDays([single, multi], days.slice(0, 7)).map(a => a.id)).toEqual(['s', 'm'])
+    expect(activitiesInDays([single, multi], days.slice(7, 14)).map(a => a.id)).toEqual(['m'])
+    const sat = { id: 'sat', planned_date: '2026-11-07', end_date: null }
+    expect(activitiesInDays([single, multi, sat], days.slice(0, 7)).map(a => a.id)).toEqual(['s', 'm', 'sat'])
+    expect(activitiesInDays([single, multi, sat], days.slice(7, 14)).map(a => a.id)).toEqual(['m'])
   })
 
   it('labels', () => {
@@ -80,6 +89,68 @@ describe('multi-day activities', () => {
   it('Move to day keeps the working-day length', () => {
     expect(moveActivityTo(multi, '2026-11-11')).toEqual({ planned_date: '2026-11-11', end_date: '2026-11-16' })
     expect(moveActivityTo(single, '2026-11-09')).toEqual({ planned_date: '2026-11-09', end_date: null })
+  })
+})
+
+describe('weekend-dated work (prompt 121)', () => {
+  const multi = { id: 'm', planned_date: '2026-11-05', end_date: '2026-11-10' } // Thu..Tue, not weekend-dated
+  const sat = { id: 'sat', planned_date: '2026-11-07', end_date: null } // Saturday only
+  const friSat = { id: 'fs', planned_date: '2026-11-06', end_date: '2026-11-07' }
+  const satMon = { id: 'sm', planned_date: '2026-11-07', end_date: '2026-11-09' }
+  const friMon = { id: 'fm', planned_date: '2026-11-06', end_date: '2026-11-09' }
+
+  it('isWeekend is Sat/Sun only', () => {
+    expect(isWeekend('2026-11-07')).toBe(true)
+    expect(isWeekend('2026-11-08')).toBe(true)
+    expect(isWeekend('2026-11-06')).toBe(false)
+    expect(isWeekend('2026-11-09')).toBe(false)
+  })
+
+  it('a Saturday-only activity shows on Saturday only and counts in the lookahead', () => {
+    expect(activityOnDay(sat, '2026-11-07')).toBe(true)
+    expect(activityOnDay(sat, '2026-11-06')).toBe(false)
+    expect(activityOnDay(sat, '2026-11-08')).toBe(false)
+    expect(activitiesInDays([sat], lookaheadDays(MON)).map(a => a.id)).toEqual(['sat'])
+    expect(activitiesForDay([multi, sat], '2026-11-07').map(a => a.id)).toEqual(['sat'])
+  })
+
+  it('a weekday span across the weekend (Thu–Tue, Fri–Mon) is not drawn on Sat/Sun', () => {
+    for (const a of [multi, friMon]) {
+      expect(activityOnDay(a, '2026-11-07')).toBe(false)
+      expect(activityOnDay(a, '2026-11-08')).toBe(false)
+    }
+    expect(activityOnDay(friMon, '2026-11-06')).toBe(true)
+    expect(activityOnDay(friMon, '2026-11-09')).toBe(true)
+  })
+
+  it('Fri–Sat shows on Friday and Saturday, not Sunday', () => {
+    expect(activityOnDay(friSat, '2026-11-06')).toBe(true)
+    expect(activityOnDay(friSat, '2026-11-07')).toBe(true)
+    expect(activityOnDay(friSat, '2026-11-08')).toBe(false)
+  })
+
+  it('Sat–Mon shows on Saturday, Sunday and Monday', () => {
+    expect(activityOnDay(satMon, '2026-11-07')).toBe(true)
+    expect(activityOnDay(satMon, '2026-11-08')).toBe(true)
+    expect(activityOnDay(satMon, '2026-11-09')).toBe(true)
+    expect(activityOnDay(satMon, '2026-11-06')).toBe(false)
+    expect(activityOnDay(satMon, '2026-11-10')).toBe(false)
+  })
+
+  it('labels stay on working days: Fri–Sat is "1 day", Thu–Tue is still 4 days', () => {
+    expect(rangeLabel(friSat)).toMatch(/^Fri,? 11\/6 – Sat,? 11\/7 · 1 day$/)
+    expect(workingDaysOf(friSat)).toEqual(['2026-11-06'])
+    expect(dayOfRange(friSat, '2026-11-07')).toBeNull()
+    expect(rangeLabel(multi)).toMatch(/4 days$/)
+  })
+
+  it('drag Friday → Saturday moves by +1 calendar day; Friday → Monday is still one working day', () => {
+    expect(shiftActivity({ id: 'f', planned_date: '2026-11-06', end_date: null }, '2026-11-06', '2026-11-07'))
+      .toEqual({ planned_date: '2026-11-07', end_date: null })
+    expect(shiftActivity(friMon, '2026-11-06', '2026-11-07')).toEqual({ planned_date: '2026-11-07', end_date: '2026-11-10' })
+    expect(shiftActivity({ id: 'f', planned_date: '2026-11-06', end_date: null }, '2026-11-06', '2026-11-09'))
+      .toEqual({ planned_date: '2026-11-09', end_date: null })
+    expect(shiftActivity(multi, '2026-11-06', '2026-11-09')).toEqual({ planned_date: '2026-11-06', end_date: '2026-11-11' })
   })
 })
 

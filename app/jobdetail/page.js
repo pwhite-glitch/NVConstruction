@@ -42,7 +42,7 @@ import LookaheadActivityModal from './LookaheadActivityModal'
 import FieldInspections from '../field/FieldInspections'
 import { StatusChip, DayWeather, RainTag, ColdTag, WorkflowBar, SendToSubsDialog, useLookaheadForecast } from '../components/lookahead/LookaheadShared'
 import { hasOpenConstraint, responsibleLabel, lookaheadStage } from '../../lib/lookahead-fields'
-import { addDays, localToday, mondayOf, lookaheadDays, activitiesForDay, activitiesInDays, shiftActivity, dayOfRange } from '../../lib/lookahead-dates'
+import { addDays, localToday, mondayOf, lookaheadDays, activitiesForDay, activitiesInDays, shiftActivity, dayOfRange, isWeekend } from '../../lib/lookahead-dates'
 import { rainFlagged, coldFlagged } from '../../lib/lookahead-weather'
 import { openLookaheadPrint } from '../../lib/lookahead-print'
 import { equipmentLabel } from '../../lib/equipment-usage'
@@ -15190,8 +15190,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
         {/* ── LOOKAHEAD TAB ── */}
         {activeTab === 'lookahead' && (() => {
           const days = lookaheadDays(lookaheadWeekStart)
-          const week1 = days.slice(0, 5)
-          const week2 = days.slice(5, 10)
+          const week1 = days.slice(0, 7)
+          const week2 = days.slice(7, 14)
           const dayLabel = dt => new Date(dt + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric', timeZone: 'UTC' })
           const stage = lookaheadStage(lookahead)
           const mColor = { needed: '#ef4444', ordered: '#d97706', on_site: '#16a34a' }
@@ -15213,17 +15213,19 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                   <span style={{ color: '#6b7280' }}>{wkActs.length} activities</span>
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '8px' }}>
+              <div style={{ overflowX: 'auto' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(110px, 1fr))', gap: '8px', minWidth: '840px' }}>
                 {weekDays.map(dt => {
                   const acts = activitiesForDay(lookaheadActivities, dt)
                   const wx = lookaheadForecast[dt]
                   const isDropTarget = dragOverDay === dt
+                  const weekend = isWeekend(dt)
                   return (
                     <div key={dt}
                       onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (dragOverDay !== dt) setDragOverDay(dt) }}
                       onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDragOverDay(d => d === dt ? null : d) }}
                       onDrop={e => dropActivity(e, dt)}
-                      style={{ background: isDropTarget ? '#eff6ff' : '#f9fafb', border: `1px ${isDropTarget ? 'dashed #2563eb' : 'solid #1f1f1f'}`, borderRadius: '8px', padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
+                      style={{ background: isDropTarget ? '#eff6ff' : weekend ? '#f3f4f6' : '#f9fafb', border: `1px ${isDropTarget ? 'dashed #2563eb' : 'solid #1f1f1f'}`, borderRadius: '8px', padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
                       <div style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: '6px' }}>
                         <div style={{ fontSize: '12px', fontWeight: '700', color: '#4b5563', letterSpacing: '.05em', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{dayLabel(dt)}</div>
                         <DayWeather day={wx} />
@@ -15274,6 +15276,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     </div>
                   )
                 })}
+              </div>
               </div>
             </div>
           )}
@@ -15406,8 +15409,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
 
               {lookahead && (
                 <>
-                  {renderWeekGrid(week1, `Week 1 — ${new Date(week1[0]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})} – ${new Date(week1[4]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}`)}
-                  {renderWeekGrid(week2, `Week 2 — ${new Date(week2[0]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})} – ${new Date(week2[4]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}`)}
+                  {renderWeekGrid(week1, `Week 1 — ${new Date(week1[0]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})} – ${new Date(week1[week1.length - 1]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}`)}
+                  {renderWeekGrid(week2, `Week 2 — ${new Date(week2[0]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})} – ${new Date(week2[week2.length - 1]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}`)}
                 </>
               )}
 

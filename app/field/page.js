@@ -23,7 +23,7 @@ import { isPreviewActive } from '../../lib/prime-co-review'
 import JobPhotoPicker from '../jobdetail/JobPhotoPicker'
 import { normalizeDcAmount, isNegativeDcInput, dcReturnHint, signedDcAmount, dcAmountInputState, dcCreditInputState } from '../../lib/dc-amount'
 import { uniqueSubOptions, subName, responsibleLabel, activityProblem, hasOpenConstraint, PRECEDING_WORK_HELP, COMMITTED_HELP } from '../../lib/lookahead-fields'
-import { addDays, localToday, mondayOf, lookaheadDays, activitiesForDay, activitiesInDays, moveActivityTo, dayOfRange } from '../../lib/lookahead-dates'
+import { addDays, localToday, mondayOf, lookaheadDays, activitiesForDay, activitiesInDays, moveActivityTo, dayOfRange, isWeekend } from '../../lib/lookahead-dates'
 import { rainFlagged, coldFlagged } from '../../lib/lookahead-weather'
 import { openLookaheadPrint } from '../../lib/lookahead-print'
 import { openMaintenanceReportPrint } from '../../lib/maintenance-report-print'
@@ -2993,7 +2993,7 @@ export default function Field() {
                         <span style={{ fontSize: '12px', fontWeight: '700', color: '#666', textAlign: 'center' }}>
                           {fmtShort(weekDays[0])}
                           {' – '}
-                          {new Date(weekDays[9] + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
+                          {new Date(weekDays[weekDays.length - 1] + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
                         </span>
                         <button onClick={() => shiftLookaheadWeek(1)} style={{ padding: '7px 14px', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '8px', color: '#4b5563', fontSize: '13px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>Next {IC.arrowR}</button>
                       </div>
@@ -3023,7 +3023,7 @@ export default function Field() {
                           </div>
 
                           {[0, 1].map(w => {
-                            const wkDays = weekDays.slice(w * 5, w * 5 + 5)
+                            const wkDays = weekDays.slice(w * 7, w * 7 + 7)
                             const wkActs = activitiesInDays(lookaheadActivities, wkDays)
                             const wkManpower = wkActs.reduce((s, a) => s + (parseInt(a.manpower) || 0) + (a.additional_companies || []).reduce((s2, co) => s2 + (parseInt(co.manpower) || 0), 0), 0)
                             const wkInspections = wkActs.filter(a => a.inspection_required).length
@@ -3031,7 +3031,7 @@ export default function Field() {
                             return (
                             <div key={w} style={{ marginBottom: '1.25rem' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', paddingBottom: '6px', borderBottom: '1px solid #f3f4f6' }}>
-                                <span style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Week {w + 1} — {fmtShort(wkDays[0])}</span>
+                                <span style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Week {w + 1} — {fmtShort(wkDays[0])} – {fmtShort(wkDays[wkDays.length - 1])}</span>
                                 <span style={{ display: 'flex', gap: '10px' }}>
                                   {wkManpower > 0 && <span style={{ fontSize: '11px', color: '#6b7280' }}>{wkManpower} workers</span>}
                                   {wkInspections > 0 && <span style={{ fontSize: '11px', color: '#f59e0b' }}>⚠ {wkInspections} inspection{wkInspections > 1 ? 's' : ''}</span>}
@@ -3039,13 +3039,14 @@ export default function Field() {
                                 </span>
                               </div>
                               <div style={{ overflowX: 'auto', marginBottom: '0.5rem' }}>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(160px, 1fr))', gap: '8px', minWidth: '800px' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(150px, 1fr))', gap: '8px', minWidth: '1120px' }}>
                                   {wkDays.map(dateStr => {
                                     const dayActs = activitiesForDay(lookaheadActivities, dateStr)
                                     const isToday = dateStr === todayStr
+                                    const weekend = !isToday && isWeekend(dateStr)
                                     const wx = laForecast[dateStr]
                                     return (
-                                      <div key={dateStr} style={{ background: '#ffffff', border: `1px solid ${isToday ? '#fdba74' : '#e5e7eb'}`, borderRadius: '10px', padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                      <div key={dateStr} style={{ background: weekend ? '#f3f4f6' : '#ffffff', border: `1px solid ${isToday ? '#fdba74' : '#e5e7eb'}`, borderRadius: '10px', padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                                         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '4px', gap: '4px' }}>
                                           <div>
                                             <div style={{ fontSize: '12px', fontWeight: '700', color: isToday ? '#e8590c' : '#374151' }}>

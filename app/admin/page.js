@@ -1260,7 +1260,7 @@ export default function AdminPortal() {
                             <td style={s.td}><span style={{ color: '#111827', fontWeight: '600' }}>#{c.jobs?.job_number}</span><br /><span style={{ fontSize: '11px', color: '#6b7280' }}>{c.jobs?.project_name}</span></td>
                             <td style={s.td}>{c.description}{c.notes ? <><br /><span style={{ fontSize: '11px', color: '#6b7280' }}>{c.notes}</span></> : ''}</td>
                             <td style={s.td}><span style={{ fontSize: '12px', background: '#f0f0f0', border: '1px solid #d1d5db', borderRadius: '4px', padding: '2px 8px' }}>{c.category}</span></td>
-                            <td style={s.td}>{c.budget_items ? <>{c.budget_items.cost_code ? <span style={{ color: '#6b7280', fontSize: '11px' }}>{c.budget_items.cost_code} · </span> : ''}{c.budget_items.description}</> : <span style={{ color: '#374151' }}>—</span>}</td>
+                            <td style={s.td}>{c.budget_items ? <>{c.budget_items.cost_code ? <span style={{ color: '#6b7280', fontSize: '11px' }}>{c.budget_items.cost_code} · </span> : ''}{c.budget_items.description}</> : <span style={{ color: '#6b7280' }}>No budget line</span>}</td>
                             <td style={{ ...s.td, textAlign: 'right', fontWeight: '700', color: signedDcAmount(c) < 0 ? '#dc2626' : '#111827' }}>{signedDcAmount(c) < 0 ? '−' : ''}${Math.abs(signedDcAmount(c)).toLocaleString()}</td>
                             <td style={s.td}><span style={s.badge(c.status)}>{c.status}</span></td>
                             <td style={s.td}>{teamMap[c.submitted_by] || '—'}<br /><span style={{ fontSize: '11px', color: '#6b7280' }}>{c.created_at ? new Date(c.created_at).toLocaleDateString() : ''}</span></td>

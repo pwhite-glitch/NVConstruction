@@ -24,6 +24,7 @@ import { allocateJobBillings, billingLineWarning } from '../../lib/contract-bill
 import { subBilledByLine, overageForLine, contractsBilledOver, unassignedOverage, unplacedSubOverage } from '../../lib/eac-forecast'
 import OverageLinePicker from '../components/OverageLinePicker'
 import NoBudgetLinePill from '../components/NoBudgetLinePill'
+import { dcBudgetLineDisplay, budgetTagStyle, budgetTagTextStyle } from '../../lib/budget-label'
 import { billingDeleteBlock } from '../../lib/billing-fields'
 import { CompanyPeoplePanel } from '../components/SubCompanyPeople'
 import { isSubcontractSigned } from '../../lib/signing'
@@ -1315,12 +1316,23 @@ function ResidentialJobDetailInner() {
     await Promise.all([loadDrawRequests(), loadBillingSubmissions()])
   }
 
+  // Prompt 124: budget line chip on a direct cost row (cost code · description, or "No budget line").
+  const dcLineChip = (dc, extra) => {
+    const d = dcBudgetLineDisplay(dc?.budget_item_id ? budgetItems.find(b => b.id === dc.budget_item_id) : null)
+    return (
+      <span title={d.title} style={{ ...chipStyle('neutral'), ...budgetTagStyle, fontSize: '11px', padding: '1px 7px', whiteSpace: 'nowrap', ...extra }}>
+        <span style={budgetTagTextStyle}>{d.text}</span>
+      </span>
+    )
+  }
+
   // Internal draw package. Every value (sub-typed descriptions included) is escaped
   // in lib/residential-print.js before it reaches the print window.
   function printDraw(dr) {
     const html = buildDrawPackageHtml({
       job, draw: dr,
       costs: directCosts.filter(c => c.draw_request_id === dr.id),
+      budgetItems,
       billings: billingSubmissions.filter(b => b.draw_request_id === dr.id),
       logoUrl: `${window.location.origin}/logo.png`,
     })
@@ -2811,7 +2823,6 @@ function ResidentialJobDetailInner() {
                   <div style={s.emptyMsg}>{directCosts.length === 0 ? 'No direct costs logged yet.' : 'No costs match the current filter.'}</div>
                 ) : (
                   visible.map(c => {
-                    const budgetLine = budgetItems.find(b => b.id === c.budget_item_id)
                     const isRejecting = rejectingCostId === c.id
                     return (
                       <div key={c.id} style={{ border: `1px solid ${c.is_credit ? '#fecdd3' : c.status === 'approved' ? '#bbf7d0' : c.status === 'rejected' ? '#fecaca' : '#e5e7eb'}`, borderRadius: '8px', padding: '12px 14px', marginBottom: '10px' }}>
@@ -2822,10 +2833,10 @@ function ResidentialJobDetailInner() {
                               <span style={s.badge('gray')}>{c.category}</span>
                               <span style={s.badge(c.status === 'approved' ? 'green' : c.status === 'rejected' ? 'red' : 'orange')}>{c.status}</span>
                               {c.is_credit && <span style={chipStyle('neutral')}>Return / Credit</span>}
+                              {dcLineChip(c)}
                             </div>
                             <div style={{ fontSize: '12px', color: '#6b7280' }}>
                               {c.cost_date ? new Date(c.cost_date + 'T12:00:00').toLocaleDateString() : ''}
-                              {budgetLine && ` · ${budgetLine.description}`}
                               {c.notes && ` · ${c.notes}`}
                             </div>
                           </div>
@@ -3466,7 +3477,10 @@ function ResidentialJobDetailInner() {
                             <p style={{ ...s.cardTitle, marginTop: '12px' }}>Direct costs</p>
                             {drCosts.length === 0 ? <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '10px' }}>No costs added to this draw.</div> : drCosts.map(c => (
                               <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #f3f4f6' }}>
-                                <span style={{ fontSize: '13px', color: '#6b7280' }}>{c.description}</span>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
+                                  <span style={{ fontSize: '13px', color: '#6b7280' }}>{c.description}</span>
+                                  {dcLineChip(c)}
+                                </span>
                                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                                   <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}>${fmt(c.amount)}</span>
                                   {dr.status === 'open' && <button style={{ ...s.btnSmGray, fontSize: '11px' }} onClick={() => removeCostFromDraw(c.id)}>Remove</button>}
@@ -3485,6 +3499,7 @@ function ResidentialJobDetailInner() {
                                       <input type="checkbox" disabled={!lined} title={lined ? undefined : 'Assign a budget line first'} style={{ cursor: lined ? 'pointer' : 'not-allowed' }} checked={lined && drawAddCostIds.includes(c.id)} onChange={e => { if (!lined) return; setDrawAddCostIds(ids => e.target.checked ? [...ids, c.id] : ids.filter(x => x !== c.id)) }} />
                                       <span style={{ fontSize: '13px', color: '#6b7280' }}>{c.description}</span>
                                       {!lined && <span title="Assign a budget line first" style={{ ...chipStyle('neutral'), fontSize: '11px', padding: '1px 7px', whiteSpace: 'nowrap' }}>No budget line</span>}
+                                      {lined && dcLineChip(c)}
                                       <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums', marginLeft: 'auto' }}>${fmt(c.amount)}</span>
                                     </label>
                                   )

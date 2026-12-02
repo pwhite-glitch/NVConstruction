@@ -93,7 +93,7 @@ import { reopenDailyReport, REOPEN_CONFIRM, DRAFT_BADGE, REVISED_BADGE, deleteDa
 import ReportVersionsModal from './ReportVersionsModal'
 import { ReportExportButtons, ReportRangeExport, ReportSentLine, EmailReportsModal, useReportSends } from './DailyReportExport'
 import { canExportReports } from '../../lib/daily-report-export'
-import { budgetLineLabel, budgetTagText, budgetTagStyle, budgetTagTextStyle, budgetSelectStyle, normalizeBudgetAllocations } from '../../lib/budget-label'
+import { budgetLineLabel, budgetTagText, budgetTagStyle, budgetTagTextStyle, budgetSelectStyle, normalizeBudgetAllocations, dcBudgetLineDisplay } from '../../lib/budget-label'
 import { EMPTY_GENERATOR_FORM, buildGeneratorDefaults, matchDirectoryEntry, latestSavedFields, isSameSub, readGeneratorRows, serializeGeneratorFields, JOB_LEVEL_KEYS, SUB_LEVEL_KEYS } from '../../lib/subcontract-generator'
 
 // Prompt 116a: display-only label for raw data values (status/role/category) that used to be
@@ -1167,6 +1167,15 @@ function JobDetailInner() {
   const noLineTag = () => (
     <span title={NO_LINE_TIP} style={{ ...chipStyle('neutral'), fontSize: '11px', padding: '1px 7px', whiteSpace: 'nowrap', flexShrink: 0 }}>No budget line</span>
   )
+  // Prompt 124: budget line chip on a direct cost row (cost code · description, or "No budget line").
+  const dcLineChip = (dc, extra) => {
+    const d = dcBudgetLineDisplay(dc?.budget_item_id ? budgetItems.find(b => b.id === dc.budget_item_id) : null)
+    return (
+      <span title={d.title} style={{ ...chipStyle('neutral'), ...budgetTagStyle, fontSize: '11px', padding: '1px 7px', whiteSpace: 'nowrap', ...extra }}>
+        <span style={budgetTagTextStyle}>{d.text}</span>
+      </span>
+    )
+  }
   const drawPickRow = (x, base) => (hasLine(x) ? base : { ...base, opacity: 0.5, cursor: 'not-allowed' })
   // Only ids still listed AND lined count as picked (a row that lost its line can't stay selected).
   const pickedLined = (ids, rows) => ids.filter(i => rows.some(r => r.id === i && hasLine(r)))
@@ -11239,7 +11248,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                 style={{ accentColor: '#e8590c', width: '16px', height: '16px', flexShrink: 0, cursor: hasLine(dc) ? 'pointer' : 'not-allowed' }}
                               />
                               <span style={{ fontSize: '13px', color: '#374151', flex: 1 }}>{dc.description}</span>
-                              {!hasLine(dc) && noLineTag()}
+                              {hasLine(dc) ? dcLineChip(dc) : noLineTag()}
                               <span style={{ fontSize: '12px', color: '#6b7280', flexShrink: 0 }}>{dc.cost_date} · ${Number(dc.amount).toLocaleString()}</span>
                             </label>
                           ))}
@@ -11415,8 +11424,9 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           <div style={{ marginBottom: '1rem' }}>
                             {taggedCosts.map(dc => (
                               <div key={dc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderBottom: '1px solid #f3f4f6', fontSize: '13px' }}>
-                                <div>
+                                <div style={{ minWidth: 0 }}>
                                   <span style={{ color: '#374151' }}>{dc.description}</span>
+                                  {dcLineChip(dc, { marginLeft: '8px', verticalAlign: 'middle' })}
                                   <span style={{ color: '#6b7280', fontSize: '11px', marginLeft: '8px' }}>{dc.cost_date} · {dc.category}</span>
                                   {payTag(directCostPaymentRoute(dc))}
                                 </div>
@@ -11455,7 +11465,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                     style={{ accentColor: '#e8590c', width: '15px', height: '15px', flexShrink: 0, cursor: hasLine(dc) ? 'pointer' : 'not-allowed' }}
                                   />
                                   <span style={{ fontSize: '13px', color: '#374151', flex: 1 }}>{dc.description}</span>
-                                  {!hasLine(dc) && noLineTag()}
+                                  {hasLine(dc) ? dcLineChip(dc) : noLineTag()}
                                   <span style={{ fontSize: '11px', color: '#6b7280', flexShrink: 0 }}>{dc.cost_date}</span>
                                   <span style={{ ...s.moneyCell(), fontSize: '12px', flexShrink: 0 }}>${Number(dc.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                 </label>
@@ -12884,7 +12894,6 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                   {visibleCosts.map(c => {
                 const isRejecting = rejectingCostId === c.id
                 const isReviewing = reviewingCostId === c.id
-                const budgetLine = budgetItems.find(b => b.id === c.budget_item_id)
                 const drawnApp = c.drawn_application_id ? aiaApplications.find(a => a.id === c.drawn_application_id) : null
                 const isDup = activeDupIds.has(c.id)
                 const canReview = userRole === 'principal' || userRole === 'pm' || userRole === 'apm' || userRole === 'admin'
@@ -12907,6 +12916,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                               Drawn — App #{drawnApp.app_number}
                             </span>
                           )}
+                          {dcLineChip(c)}
                           {isDup && (() => {
                             const matches = (dupPairs[c.id] || []).map(mid => directCosts.find(x => x.id === mid)).filter(Boolean)
                             const tipText = matches.map(m => `${new Date(m.cost_date + 'T12:00:00').toLocaleDateString()} — ${m.description} — $${Number(m.amount).toLocaleString()}`).join('\n')
@@ -12932,7 +12942,6 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                         <div style={{ fontSize: '12px', color: '#6b7280' }}>
                           {new Date(c.cost_date + 'T12:00:00').toLocaleDateString()}
                           {c.vendor && <span style={{ color: '#374151' }}> · {c.vendor}</span>}
-                          {budgetLine && ` · ${budgetLine.description}`}
                           {c.assigned_to && <span style={{ color: 'var(--nv-text-primary)' }}> · {c.assigned_to}</span>}
                           {c.reason && ` · ${c.reason}`}
                           {c.notes && ` · ${c.notes}`}
@@ -13800,6 +13809,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                       <span style={{ fontSize: '12px', color: '#6b7280', marginRight: '8px' }}>{new Date(c.cost_date + 'T12:00:00').toLocaleDateString()}</span>
                                       <span style={{ fontSize: '13px', color: drawnElsewhere ? '#666' : '#aaa' }}>{c.description}</span>
                                       <span style={{ fontSize: '11px', color: '#6b7280', marginLeft: '8px' }}>{c.category}</span>
+                                      {dcLineChip(c, { marginLeft: '8px', verticalAlign: 'middle' })}
                                       {drawnElsewhere && (
                                         <span style={{ fontSize: '11px', color: '#d97706', marginLeft: '8px', fontWeight: '700' }}>
                                           Already drawn — App #{drawnApp?.app_number || '?'}
@@ -17181,6 +17191,7 @@ tfoot td.r { text-align: right; font-variant-numeric: tabular-nums; }
                             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginBottom: '12px' }}>
                               <thead><tr style={{ background: '#f3f4f6' }}>
                                 <th style={{ padding: '6px 8px', textAlign: 'left', fontWeight: '600', borderBottom: '1px solid var(--nv-border)', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Description</th>
+                                <th style={{ padding: '6px 8px', textAlign: 'left', fontWeight: '600', borderBottom: '1px solid var(--nv-border)', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Budget line</th>
                                 <th style={{ padding: '6px 8px', textAlign: 'left', fontWeight: '600', borderBottom: '1px solid var(--nv-border)', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Date</th>
                                 <th style={{ padding: '6px 8px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid var(--nv-border)', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Expense</th>
                                 <th style={{ padding: '6px 8px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid var(--nv-border)', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Markup</th>
@@ -17190,6 +17201,10 @@ tfoot td.r { text-align: right; font-variant-numeric: tabular-nums; }
                                 {lines.map(l => (
                                   <tr key={l.id}>
                                     <td style={{ padding: '6px 8px', borderBottom: '1px solid var(--nv-border-dim)' }}>{l.description}</td>
+                                    <td style={{ padding: '6px 8px', borderBottom: '1px solid var(--nv-border-dim)', maxWidth: '260px' }}>{(() => {
+                                      const lineDc = l.direct_cost_id ? directCosts.find(x => x.id === l.direct_cost_id) : null
+                                      return lineDc ? dcLineChip(lineDc, { maxWidth: '100%' }) : <span style={{ color: 'var(--nv-text-secondary)' }}>—</span>
+                                    })()}</td>
                                     <td style={{ padding: '6px 8px', borderBottom: '1px solid var(--nv-border-dim)', whiteSpace: 'nowrap' }}>{fmtD(l.expense_date)}</td>
                                     <td style={{ padding: '6px 8px', borderBottom: '1px solid var(--nv-border-dim)', ...s.moneyCell(), fontWeight: '400' }}>{fmtC(l.expense_amount)}</td>
                                     <td style={{ padding: '6px 8px', borderBottom: '1px solid var(--nv-border-dim)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{l.markup_pct ? `${l.markup_pct}%` : '—'}</td>
@@ -17199,7 +17214,7 @@ tfoot td.r { text-align: right; font-variant-numeric: tabular-nums; }
                               </tbody>
                               <tfoot>
                                 <tr style={{ borderTop: '1px solid var(--nv-border-strong)' }}>
-                                  <td colSpan={4} style={{ padding: '6px 8px', fontWeight: '600', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Total Billed</td>
+                                  <td colSpan={5} style={{ padding: '6px 8px', fontWeight: '600', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Total Billed</td>
                                   <td style={{ padding: '6px 8px', ...s.moneyCell() }}>{fmtC(inv.totalBilled)}</td>
                                 </tr>
                               </tfoot>

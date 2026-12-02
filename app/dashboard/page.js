@@ -69,6 +69,28 @@ function fmtMoney(val) {
   return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+// Prompt 117: copied from app/jobdetail/page.js (116a/116b) so the dashboard job lists share
+// the job pages' chips and number colors. Display-only; never used for comparisons.
+const sentenceLabel = v => {
+  const t = String(v ?? '').replace(/_/g, ' ')
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : t
+}
+const CHIP_RADIUS = '4px'
+const chipStyle = (tone) => ({
+  display: 'inline-block', padding: '2px 8px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: '500', letterSpacing: 0, background: 'transparent',
+  color: tone === 'alert' ? 'var(--nv-red)' : tone === 'warning' ? 'var(--nv-yellow)' : 'var(--nv-text-secondary)',
+  border: `1px solid ${tone === 'alert' ? 'var(--nv-red-border)' : tone === 'warning' ? 'var(--nv-yellow-border)' : 'var(--nv-border-strong)'}`,
+})
+const filterChipStyle = (active) => ({
+  padding: '3px 11px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: active ? '600' : '500', cursor: 'pointer',
+  border: `1px solid ${active ? 'var(--nv-text-secondary)' : 'var(--nv-border-strong)'}`,
+  background: active ? 'var(--nv-surface-inset)' : 'transparent',
+  color: active ? 'var(--nv-text-primary)' : 'var(--nv-text-secondary)',
+})
+const STAT_ALERT = ['#dc2626', '#b91c1c', '#ef4444']
+const STAT_WARNING = ['#d97706', '#a16207', '#c2410c']
+const statColor = (accent) => STAT_ALERT.includes(accent) ? 'var(--nv-red)' : STAT_WARNING.includes(accent) ? 'var(--nv-yellow)' : 'var(--nv-text-primary)'
+
 const s = {
   // ── Page layout ──
   page: { minHeight: '100vh', background: '#f4f6f8', display: 'flex' },
@@ -78,7 +100,7 @@ const s = {
   sidebarTop: { padding: '1.25rem 1rem 1rem', borderBottom: '1px solid rgba(255,255,255,0.06)' },
   sidebarLogo: { width: '28px', height: '28px', objectFit: 'contain', display: 'block', marginBottom: '8px', filter: 'brightness(0) invert(1)' },
   sidebarBrand: { fontSize: '13px', fontWeight: '700', color: '#fff', letterSpacing: '0.5px', margin: '0 0 1px' },
-  sidebarRole: { fontSize: '11px', color: 'rgba(255,255,255,0.65)', letterSpacing: '1.5px', textTransform: 'uppercase', margin: 0 },
+  sidebarRole: { fontSize: '12px', color: 'rgba(255,255,255,0.65)', letterSpacing: 0, margin: 0 },
   sidebarUser: { fontSize: '12px', color: '#94a3b8', margin: '8px 0 0' },
   sidebarNav: { flex: 1, padding: '0.5rem 0', overflowY: 'auto' },
   navItem: (active) => ({
@@ -92,7 +114,9 @@ const s = {
     borderLeft: active ? '3px solid #e8590c' : '3px solid transparent',
     width: '100%', textAlign: 'left', outline: 'none',
   }),
-  navBadge: { background: '#e8590c', color: '#fff', fontSize: '10px', fontWeight: '700', borderRadius: '99px', padding: '1px 6px', marginLeft: 'auto', flexShrink: 0 },
+  // Prompt 117: nav counts are a quiet outline chip on the navy rail (no solid orange pill).
+  navBadge: { background: 'transparent', color: 'rgba(255,255,255,0.72)', border: '1px solid rgba(255,255,255,0.22)', fontSize: '11px', fontWeight: '500', borderRadius: CHIP_RADIUS, padding: '0 5px', fontVariantNumeric: 'tabular-nums', marginLeft: 'auto', flexShrink: 0 },
+  navGroupLabel: { fontSize: '12px', fontWeight: '500', color: 'rgba(255,255,255,0.55)', letterSpacing: 0 },
   sidebarBottom: { padding: '0.875rem 1rem', borderTop: '1px solid rgba(255,255,255,0.06)' },
   sidebarSignOut: { width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', color: 'rgba(255,255,255,0.65)', cursor: 'pointer', fontSize: '12px', fontWeight: '500', textAlign: 'left' },
 
@@ -159,12 +183,21 @@ const s = {
     color: status === 'approved' ? '#15803d' : status === 'rejected' ? '#dc2626' : '#c2410c',
     border: `1px solid ${status === 'approved' ? '#bbf7d0' : status === 'rejected' ? '#fecaca' : '#fed7aa'}`
   }),
-  jobBadge: (status) => ({
-    padding: '2px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase',
-    background: status === 'active' ? '#eff6ff' : status === 'complete' ? '#dcfce7' : status === 'archived' ? '#f3f4f6' : '#fefce8',
-    color: status === 'active' ? '#1d4ed8' : status === 'complete' ? '#15803d' : status === 'archived' ? '#6b7280' : '#a16207',
-    border: `1px solid ${status === 'active' ? '#bfdbfe' : status === 'complete' ? '#bbf7d0' : status === 'archived' ? '#d1d5db' : '#fef08a'}`
-  }),
+  // Prompt 117: job status is an outline chip (status is not an alert).
+  jobBadge: () => chipStyle('neutral'),
+  // Prompt 117: job-list banners are a typographic strip (mirrors jobdetail s.statRow/statLabel/statValue).
+  jobsStrip: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '0.75rem 2rem', padding: '0.75rem 0', borderTop: '1px solid var(--nv-border)', borderBottom: '1px solid var(--nv-border)', background: 'none', marginBottom: '14px' },
+  jobsStripLabel: { fontSize: '12px', fontWeight: '500', color: 'var(--nv-text-secondary)', letterSpacing: 0, textTransform: 'none', marginBottom: '2px' },
+  jobsStripValue: (accent, big) => ({ fontSize: big ? '20px' : '15px', fontWeight: '600', fontVariantNumeric: 'tabular-nums', color: statColor(accent) }),
+  // Prompt 117: job-list table (flat, hairline rows) and grid-card figures.
+  jobsTable: { width: '100%', minWidth: '880px', borderCollapse: 'collapse', fontSize: '13px', color: 'var(--nv-text-primary)', borderTop: '1px solid var(--nv-border)' },
+  jobsTh: (align) => ({ textAlign: align || 'left', padding: '8px 10px', fontSize: '12px', fontWeight: '500', color: 'var(--nv-text-secondary)', letterSpacing: 0, borderBottom: '1px solid var(--nv-border)', whiteSpace: 'nowrap' }),
+  jobsTd: { padding: '8px 10px', borderBottom: '1px solid var(--nv-border)', verticalAlign: 'middle' },
+  jobsTdMoney: (accent) => ({ padding: '8px 10px', borderBottom: '1px solid var(--nv-border)', verticalAlign: 'middle', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: statColor(accent) }),
+  jobsFigLabel: { fontSize: '11px', fontWeight: '500', color: 'var(--nv-text-secondary)', marginBottom: '1px' },
+  jobsFigValue: (accent) => ({ fontSize: '13px', fontWeight: '600', fontVariantNumeric: 'tabular-nums', color: statColor(accent) }),
+  jobsTrack: { height: '2px', background: 'var(--nv-border)', marginTop: '6px' },
+  jobsTrackFill: (pct, over) => ({ height: '100%', width: Math.min(100, pct) + '%', background: over ? 'var(--nv-red)' : 'var(--nv-text-tertiary)' }),
   coiWarning: { background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '6px', padding: '10px 14px', fontSize: '13px', color: '#c2410c', marginBottom: '1rem' },
   roleBadge: (role) => ({
     padding: '2px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase',
@@ -1057,9 +1090,8 @@ export default function Dashboard() {
     if (isResidentialJob(j) || !inActiveJobList(j) || !j.contract_completion_date) return null
     return completionFlag(daysLeftFromToday(currentCompletionDate(j.contract_completion_date, coDaysByJob[j.id] || 0)))
   }
-  const completionBadgeStyle = f => (f.kind === 'overdue'
-    ? { background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }
-    : { background: '#fffbeb', color: '#b45309', border: '1px solid #fde68a' })
+  // Prompt 117: outline chips. overdue = alert; due / today = warning.
+  const completionBadgeStyle = f => chipStyle(f.kind === 'overdue' ? 'alert' : 'warning')
 
   async function loadCoverUrls(jobList) {
     const withCovers = (jobList || []).filter(j => j.cover_image_path)
@@ -3714,12 +3746,7 @@ ${planLinks.map(p => p.url
         .nv-metric-card { transition: border-color 0.15s ease, box-shadow 0.15s ease !important; }
         .nv-metric-card:hover { border-color: rgba(232,89,12,0.25) !important; box-shadow: 0 0 0 3px rgba(232,89,12,0.06) !important; }
 
-        /* Notification badge pulse */
-        .nv-badge-pulse { animation: nv-pulse 2.5s ease-in-out infinite; }
-        @keyframes nv-pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
-
-        /* Sidebar orange accent line */
-        .nv-sidebar-shimmer { height: 2px; background: rgba(232,89,12,0.5); margin: 0.5rem 0 0.25rem; border-radius: 2px; }
+        /* Prompt 117: nav badge pulse and sidebar orange accent line removed (quiet nav). */
         /* Mobile more drawer */
         @media (max-width: 640px) { .rx-more-drawer { display: block !important; } }
 
@@ -3888,13 +3915,12 @@ ${planLinks.map(p => p.url
           <p style={s.sidebarBrand}>NV Construction</p>
           <p style={s.sidebarRole}>PM Dashboard</p>
           <p style={s.sidebarUser}>{profile?.full_name}</p>
-          <div className="nv-sidebar-shimmer" />
         </div>
         <div style={s.sidebarNav}>
           {navGroups.map((group, gi) => (
             <div key={gi}>
               {group.label && (
-                <div style={{ fontSize: '11px', fontWeight: '600', color: 'rgba(255,255,255,0.55)', letterSpacing: '1.5px', textTransform: 'uppercase', padding: gi === 0 ? '10px 1rem 4px' : '14px 1rem 4px' }}>
+                <div style={{ ...s.navGroupLabel, padding: gi === 0 ? '10px 1rem 4px' : '14px 1rem 4px' }}>
                   {group.label}
                 </div>
               )}
@@ -3902,12 +3928,12 @@ ${planLinks.map(p => p.url
                 <button key={tab} className="nv-nav-btn" style={s.navItem(activeTab === tab)} onClick={() => setActiveTab(tab)}>
                   <span style={{ flexShrink: 0, display: 'flex', alignItems: 'center' }}>{icon}</span>
                   {label}
-                  {badge ? <span className="nv-badge-pulse" style={s.navBadge}>{badge}</span> : null}
+                  {badge ? <span style={s.navBadge}>{badge}</span> : null}
                 </button>
               ))}
             </div>
           ))}
-          <div style={{ fontSize: '11px', fontWeight: '600', color: 'rgba(255,255,255,0.55)', letterSpacing: '1.5px', textTransform: 'uppercase', padding: '14px 1rem 4px' }}>Divisions</div>
+          <div style={{ ...s.navGroupLabel, padding: '14px 1rem 4px' }}>Divisions</div>
           <a href="/sales?division=metal_buildings" style={{ display: 'flex', alignItems: 'center', gap: '9px', padding: '9px 1rem', cursor: 'pointer', background: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: '13px', fontWeight: '400', border: 'none', width: '100%', textAlign: 'left', textDecoration: 'none' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
             Metal Buildings
@@ -3955,7 +3981,7 @@ ${planLinks.map(p => p.url
               <button key={tab} onClick={() => { setActiveTab(tab); setMobileMoreOpen(false) }} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '14px 8px', background: 'none', border: 'none', cursor: 'pointer', color: activeTab === tab ? '#e8590c' : '#374151', fontSize: '11px', fontWeight: activeTab === tab ? '700' : '400', position: 'relative' }}>
                 {icon}
                 {label}
-                {badge ? <span style={{ position: 'absolute', top: '10px', right: '16px', background: '#e8590c', color: '#fff', fontSize: '9px', fontWeight: '700', borderRadius: '99px', padding: '0 4px', minWidth: '14px', textAlign: 'center' }}>{badge}</span> : null}
+                {badge ? <span style={{ position: 'absolute', top: '10px', right: '16px', background: 'var(--nv-surface)', color: 'var(--nv-text-secondary)', border: '1px solid var(--nv-border-strong)', fontSize: '10px', fontWeight: '500', borderRadius: CHIP_RADIUS, padding: '0 3px', minWidth: '14px', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{badge}</span> : null}
               </button>
             ))}
             {/* Divisions — same links as the desktop sidebar */}
@@ -5701,17 +5727,17 @@ ${planLinks.map(p => p.url
                     <option value="contract">Sort: Contract ↓</option>
                     <option value="start">Sort: Start Date ↓</option>
                   </select>
-                  <div style={{ display: 'flex', border: '1px solid #d1d5db', borderRadius: '6px', overflow: 'hidden', flexShrink: 0 }}>
+                  <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
                     {[['grid', 'Grid'], ['list', 'List']].map(([m, label]) => (
-                      <button key={m} onClick={() => { setViewMode(m); try { localStorage.setItem('nvc_proj_view', m) } catch {} }} style={{ padding: '7px 13px', background: viewMode === m ? '#111827' : '#fff', border: 'none', borderRight: m === 'grid' ? '1px solid #d1d5db' : 'none', cursor: 'pointer', fontSize: '12px', fontWeight: viewMode === m ? '700' : '400', color: viewMode === m ? '#fff' : '#6b7280', lineHeight: 1 }}>{label}</button>
+                      <button key={m} onClick={() => { setViewMode(m); try { localStorage.setItem('nvc_proj_view', m) } catch {} }} style={filterChipStyle(viewMode === m)}>{label}</button>
                     ))}
                   </div>
                 </div>
                 <div className="rx-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '8px' }}>
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                    <button onClick={() => { setShowCompletedJobs(false); setShowStarredJobs(false) }} style={{ padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${!showCompletedJobs && !showStarredJobs ? '#e8590c' : '#d1d5db'}`, background: !showCompletedJobs && !showStarredJobs ? '#fff7ed' : '#ffffff', color: !showCompletedJobs && !showStarredJobs ? '#e8590c' : '#555' }}>Active</button>
-                    <button onClick={() => { setShowCompletedJobs(false); setShowStarredJobs(true) }} style={{ padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${showStarredJobs ? '#d97706' : '#d1d5db'}`, background: showStarredJobs ? '#fefce8' : '#ffffff', color: showStarredJobs ? '#d97706' : '#555' }}>★ Starred ({[...starredJobIds].filter(sid => nonPreviewJobs.some(j => j.id === sid && !isResidentialJob(j))).length})</button>
-                    <button onClick={() => { setShowCompletedJobs(true); setShowStarredJobs(false) }} style={{ padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${showCompletedJobs ? '#16a34a' : '#d1d5db'}`, background: showCompletedJobs ? '#dcfce7' : '#ffffff', color: showCompletedJobs ? '#16a34a' : '#555' }}>Completed / Archived ({nonPreviewJobs.filter(j => !isResidentialJob(j) && inCompletedJobList(j)).length})</button>
+                    <button onClick={() => { setShowCompletedJobs(false); setShowStarredJobs(false) }} style={filterChipStyle(!showCompletedJobs && !showStarredJobs)}>Active</button>
+                    <button onClick={() => { setShowCompletedJobs(false); setShowStarredJobs(true) }} style={filterChipStyle(showStarredJobs)}>★ Starred ({[...starredJobIds].filter(sid => nonPreviewJobs.some(j => j.id === sid && !isResidentialJob(j))).length})</button>
+                    <button onClick={() => { setShowCompletedJobs(true); setShowStarredJobs(false) }} style={filterChipStyle(showCompletedJobs)}>Completed / archived ({nonPreviewJobs.filter(j => !isResidentialJob(j) && inCompletedJobList(j)).length})</button>
                   </div>
                   {!showCompletedJobs && <button style={s.btnSm('orange')} onClick={() => { const opening = !showNewJobForm; setShowNewJobForm(opening); setNewJob({ job_number: '', project_name: '', start_date: '', nv_role: 'gc', sub_billing_start: '', sub_billing_frequency: 'monthly', sub_billing_due: '', sub_billing_anchor: '', owner_billing_start: '', owner_billing_frequency: 'monthly', owner_billing_due: '', owner_billing_anchor: '' }); setJobMsg(''); if (opening) jobNums.seed('newJob', 'commercial', setNewJob) }}>
                     {showNewJobForm ? 'Cancel' : '+ New job'}
@@ -5816,26 +5842,26 @@ ${planLinks.map(p => p.url
                   const billedTotal = activeCommercial.reduce((a, j) => a + (billedByJob[j.id] || 0), 0)
                   if (activeContractTotal === 0) return null
                   return (
-                    <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '12px 18px', marginBottom: '14px', display: 'flex', gap: '28px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div style={s.jobsStrip}>
                       <div>
-                        <div style={{ fontSize: '9px', fontWeight: '700', color: '#3a5a8a', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '2px' }}>Active Contract Sum</div>
-                        <div style={{ fontSize: '20px', fontWeight: '900', color: '#2563eb', fontVariantNumeric: 'tabular-nums' }}>{fmtMoney(activeContractTotal)}</div>
+                        <div style={s.jobsStripLabel}>Active contract sum</div>
+                        <div style={s.jobsStripValue(null, true)}>{fmtMoney(activeContractTotal)}</div>
                       </div>
                       {gcTotal > 0 && <div>
-                        <div style={{ fontSize: '9px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '2px' }}>GC Contracts</div>
-                        <div style={{ fontSize: '14px', fontWeight: '700', color: '#111827', fontVariantNumeric: 'tabular-nums' }}>{fmtMoney(gcTotal)}</div>
+                        <div style={s.jobsStripLabel}>GC contracts</div>
+                        <div style={s.jobsStripValue()}>{fmtMoney(gcTotal)}</div>
                       </div>}
                       {subTotal > 0 && <div>
-                        <div style={{ fontSize: '9px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '2px' }}>Sub Contracts</div>
-                        <div style={{ fontSize: '14px', fontWeight: '700', color: '#2563eb', fontVariantNumeric: 'tabular-nums' }}>{fmtMoney(subTotal)}</div>
+                        <div style={s.jobsStripLabel}>Sub contracts</div>
+                        <div style={s.jobsStripValue()}>{fmtMoney(subTotal)}</div>
                       </div>}
                       {billedTotal > 0 && <div>
-                        <div style={{ fontSize: '9px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '2px' }}>Sub-Billed (Approved)</div>
-                        <div style={{ fontSize: '14px', fontWeight: '700', color: '#16a34a', fontVariantNumeric: 'tabular-nums' }}>{fmtMoney(billedTotal)}</div>
+                        <div style={s.jobsStripLabel}>Sub-billed (approved)</div>
+                        <div style={s.jobsStripValue()}>{fmtMoney(billedTotal)}</div>
                       </div>}
                       <div style={{ marginLeft: 'auto' }}>
-                        <div style={{ fontSize: '9px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '2px' }}>In Progress</div>
-                        <div style={{ fontSize: '14px', fontWeight: '700', color: '#6b7280' }}>{activeCommercial.length}</div>
+                        <div style={s.jobsStripLabel}>In progress</div>
+                        <div style={s.jobsStripValue()}>{activeCommercial.length}</div>
                       </div>
                     </div>
                   )
@@ -5871,38 +5897,46 @@ ${planLinks.map(p => p.url
                         const pendingCount = pendingByJob[j.id] || 0
                         const completion = jobCompletionFlag(j)
                         return (
-                          <div key={j.id} className="nv-project-card" style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '10px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                            <div style={{ position: 'relative', paddingBottom: '58%', background: '#f3f4f6', overflow: 'hidden', flexShrink: 0 }}>
+                          <div key={j.id} className="nv-project-card" style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', boxShadow: 'none', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                            <div style={{ position: 'relative', paddingBottom: '58%', background: 'var(--nv-surface-inset)', overflow: 'hidden', flexShrink: 0 }}>
                               {coverUrls[j.id]
                                 ? <img src={coverUrls[j.id]} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                                 : <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                                    <span style={{ fontSize: '15px', fontWeight: '700', color: '#d1d5db', letterSpacing: '1px' }}>#{j.job_number}</span>
-                                    <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ fontSize: '11px', color: '#9ca3af', background: 'none', border: '1px solid #e5e7eb', borderRadius: '5px', padding: '3px 10px', cursor: 'pointer' }}>+ Add cover</button>
+                                    <span style={{ fontSize: '15px', fontWeight: '600', color: 'var(--nv-text-disabled)', fontVariantNumeric: 'tabular-nums' }}>#{j.job_number}</span>
+                                    <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ fontSize: '11px', color: 'var(--nv-text-tertiary)', background: 'none', border: '1px solid var(--nv-border)', borderRadius: CHIP_RADIUS, padding: '3px 10px', cursor: 'pointer' }}>+ Add cover</button>
                                   </div>
                               }
-                              <button onClick={e => { e.stopPropagation(); toggleStar(j.id) }} style={{ position: 'absolute', top: '8px', right: '8px', background: 'rgba(0,0,0,0.28)', border: 'none', borderRadius: '50%', width: '28px', height: '28px', cursor: 'pointer', fontSize: '13px', color: isStarred ? '#fbbf24' : 'rgba(255,255,255,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, padding: 0 }} title={isStarred ? 'Unstar' : 'Star'}>{isStarred ? '★' : '☆'}</button>
+                              <button onClick={e => { e.stopPropagation(); toggleStar(j.id) }} style={{ position: 'absolute', top: '6px', right: '8px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px', lineHeight: 1, padding: '2px', color: coverUrls[j.id] ? (isStarred ? '#fff' : 'rgba(255,255,255,0.75)') : (isStarred ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)'), textShadow: coverUrls[j.id] ? '0 1px 2px rgba(0,0,0,0.4)' : 'none' }} title={isStarred ? 'Unstar' : 'Star'}>{isStarred ? '★' : '☆'}</button>
                               {coverUrls[j.id] && <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ position: 'absolute', bottom: '7px', right: '8px', background: 'rgba(0,0,0,0.38)', border: 'none', borderRadius: '4px', padding: '2px 8px', fontSize: '10px', color: 'rgba(255,255,255,0.88)', cursor: 'pointer', letterSpacing: '0.2px' }}>Change cover</button>}
-                              {pendingCount > 0 && <div style={{ position: 'absolute', top: '8px', left: '8px', background: '#e8590c', borderRadius: '99px', padding: '2px 8px', fontSize: '10px', fontWeight: '700', color: '#fff' }}>{pendingCount} pending</div>}
                             </div>
                             <div onClick={() => router.push(jobHref(j))} style={{ padding: '12px 14px', flex: 1, cursor: 'pointer' }}>
-                              <div style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '2px', fontVariantNumeric: 'tabular-nums' }}>#{j.job_number}</div>
-                              <p style={{ margin: '0 0 3px', fontSize: '14px', fontWeight: '700', color: '#111827', lineHeight: '1.3', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{j.project_name}</p>
-                              {j.location && <p style={{ margin: '0 0 8px', fontSize: '12px', color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{j.location}</p>}
+                              <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', marginBottom: '2px', fontVariantNumeric: 'tabular-nums' }}>#{j.job_number}</div>
+                              <p style={{ margin: '0 0 3px', fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)', lineHeight: '1.3', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{j.project_name}</p>
+                              {j.location && <p style={{ margin: '0 0 8px', fontSize: '12px', color: 'var(--nv-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{j.location}</p>}
                               <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-                                <span style={s.jobBadge(j.archived ? 'archived' : j.status)}>{j.archived ? 'Archived' : j.status}</span>
-                                {j.nv_role === 'sub' && <span style={{ fontSize: '10px', fontWeight: '700', padding: '2px 5px', borderRadius: '99px', background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe' }}>SUB</span>}
-                                {completion && <span title="Current contract completion (original + approved CO days)" style={{ fontSize: '10px', fontWeight: '700', padding: '2px 6px', borderRadius: '99px', ...completionBadgeStyle(completion) }}>{completion.label}</span>}
+                                <span style={s.jobBadge(j.archived ? 'archived' : j.status)}>{j.archived ? 'Archived' : sentenceLabel(j.status)}</span>
+                                {j.nv_role === 'sub' && <span style={chipStyle('neutral')}>Sub</span>}
+                                {pendingCount > 0 && <span style={chipStyle('warning')}>{pendingCount} pending</span>}
+                                {completion && <span title="Current contract completion (original + approved CO days)" style={completionBadgeStyle(completion)}>{completion.label}</span>}
                               </div>
-                              {pmFirst && <div style={{ marginTop: '5px', fontSize: '11px', color: '#6b7280' }}>PM: {pmFirst}</div>}
-                              {j.nv_role !== 'sub' && contract > 0 && (
-                                <div style={{ marginTop: '8px' }}>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
-                                    <span style={{ fontSize: '10px', color: '#9ca3af' }}>{pct.toFixed(0)}% sub-billed (approved)</span>
-                                    {over && <span style={{ fontSize: '10px', color: '#dc2626', fontWeight: '600' }}>Over</span>}
+                              {pmFirst && <div style={{ marginTop: '6px', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>PM: {pmFirst}</div>}
+                              {contract > 0 && (
+                                <div style={{ marginTop: '10px' }}>
+                                  <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'flex-end' }}>
+                                    <div>
+                                      <div style={s.jobsFigLabel}>{j.nv_role === 'sub' ? 'Our contract' : 'Contract'}</div>
+                                      <div style={s.jobsFigValue()}>{fmtMoney(contract)}</div>
+                                    </div>
+                                    {j.nv_role !== 'sub' && <div>
+                                      <div style={s.jobsFigLabel}>Billed</div>
+                                      <div style={s.jobsFigValue(over ? '#dc2626' : null)}>{fmtMoney(billed)}</div>
+                                    </div>}
+                                    {j.nv_role !== 'sub' && <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
+                                      <div style={s.jobsFigLabel}>Sub-billed (approved)</div>
+                                      <div style={s.jobsFigValue(over ? '#dc2626' : null)}>{pct.toFixed(0)}%{over ? ' · over' : ''}</div>
+                                    </div>}
                                   </div>
-                                  <div style={{ height: '3px', background: '#f0f0f0', borderRadius: '2px' }}>
-                                    <div style={{ height: '100%', width: Math.min(100, pct) + '%', background: over ? '#dc2626' : pct > 85 ? '#e8590c' : '#16a34a', borderRadius: '2px' }} />
-                                  </div>
+                                  {j.nv_role !== 'sub' && <div style={s.jobsTrack}><div style={s.jobsTrackFill(pct, over)} /></div>}
                                 </div>
                               )}
                             </div>
@@ -5911,44 +5945,68 @@ ${planLinks.map(p => p.url
                       })}
                     </div>
                   )
-                  return visibleJobs.map(j => {
-                    const billed = billedByJob[j.id] || 0
-                    const contract = parseFloat(j.adjusted_contract_value || j.contract_value || 0)
-                    const pct = contract > 0 ? Math.min(110, (billed / contract) * 100) : 0
-                    const over = pct > 100
-                    const isStarred = starredJobIds.has(j.id)
-                    const pendingCount = pendingByJob[j.id] || 0
-                    const completion = jobCompletionFlag(j)
-                    return (
-                      <div key={j.id} style={{ padding: '10px 8px', borderBottom: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div style={{ width: '52px', height: '38px', borderRadius: '5px', overflow: 'hidden', background: '#f3f4f6', flexShrink: 0 }}>
-                          {coverUrls[j.id] ? <img src={coverUrls[j.id]} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: '9px', color: '#d1d5db', fontWeight: '700' }}>#{j.job_number}</span></div>}
-                        </div>
-                        <button onClick={e => { e.stopPropagation(); toggleStar(j.id) }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px', color: isStarred ? '#d97706' : '#ccc', padding: '0 2px', flexShrink: 0, lineHeight: 1 }} title={isStarred ? 'Unstar' : 'Star'}>{isStarred ? '★' : '☆'}</button>
-                        <div onClick={() => router.push(jobHref(j))} style={{ flex: 1, cursor: 'pointer', minWidth: 0 }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                            <div style={{ minWidth: 0 }}>
-                              <p style={s.company}>#{j.job_number} — {j.project_name}</p>
-                              <p style={s.meta}>{j.location}{contract > 0 ? ' · ' + fmtMoney(contract) : ''}{j.start_date ? ' · ' + fmtDate(j.start_date) : ''}</p>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                              {pendingCount > 0 && <span style={{ fontSize: '10px', fontWeight: '700', padding: '2px 7px', borderRadius: '99px', background: '#fff7ed', color: '#c2410c', border: '1px solid #fed7aa' }}>{pendingCount} pending</span>}
-                              {completion && <span title="Current contract completion (original + approved CO days)" style={{ fontSize: '10px', fontWeight: '700', padding: '2px 7px', borderRadius: '99px', ...completionBadgeStyle(completion) }}>{completion.label}</span>}
-                              {j.nv_role === 'sub' ? (contract > 0 && <div style={{ textAlign: 'right' }}><div style={{ fontSize: '13px', fontWeight: '700', color: '#2563eb', fontVariantNumeric: 'tabular-nums' }}>{fmtMoney(contract)}</div><div style={{ fontSize: '10px', color: '#3a5a8a' }}>our contract</div></div>) : (contract > 0 && <div style={{ textAlign: 'right' }}><div style={{ fontSize: '13px', fontWeight: '700', color: over ? '#dc2626' : '#111827', fontVariantNumeric: 'tabular-nums' }}>${billed.toLocaleString()}</div><div style={{ fontSize: '10px', color: over ? '#dc2626' : '#6b7280' }}>{pct.toFixed(0)}% sub-billed</div></div>)}
-                              {j.nv_role === 'sub' && <span style={{ fontSize: '10px', fontWeight: '700', padding: '2px 6px', borderRadius: '99px', background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe' }}>SUB</span>}
-                              <span style={s.jobBadge(j.archived ? 'archived' : j.status)}>{j.archived ? 'Archived' : j.status}</span>
-                              <span style={{ color: '#9ca3af', fontSize: '16px' }}>›</span>
-                            </div>
-                          </div>
-                          {j.nv_role !== 'sub' && contract > 0 && (
-                            <div style={{ height: '2px', background: '#f3f4f6', borderRadius: '1px', marginTop: '7px' }}>
-                              <div style={{ height: '100%', width: Math.min(100, pct) + '%', background: over ? '#dc2626' : pct > 85 ? '#e8590c' : '#16a34a', borderRadius: '1px' }} />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )
-                  })
+                  return (
+                    <div className="rx-scroll-x">
+                      <table style={s.jobsTable}>
+                        <thead>
+                          <tr>
+                            <th style={s.jobsTh()}>Job</th>
+                            <th style={s.jobsTh()}>Location</th>
+                            <th style={s.jobsTh()}>PM</th>
+                            <th style={s.jobsTh()}>Status</th>
+                            <th style={s.jobsTh('right')}>Contract</th>
+                            <th style={s.jobsTh('right')}>Billed</th>
+                            <th style={s.jobsTh('right')}>%</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {visibleJobs.map(j => {
+                            const billed = billedByJob[j.id] || 0
+                            const contract = parseFloat(j.adjusted_contract_value || j.contract_value || 0)
+                            const pct = contract > 0 ? Math.min(110, (billed / contract) * 100) : 0
+                            const over = pct > 100
+                            const isStarred = starredJobIds.has(j.id)
+                            const pmFirst = teamByEmail[j.pm_email]?.full_name?.split(' ')[0] || null
+                            const pendingCount = pendingByJob[j.id] || 0
+                            const completion = jobCompletionFlag(j)
+                            const isSub = j.nv_role === 'sub'
+                            return (
+                              <tr key={j.id} onClick={() => router.push(jobHref(j))} style={{ cursor: 'pointer' }}>
+                                <td style={s.jobsTd}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                                    <div style={{ width: '40px', height: '30px', borderRadius: CHIP_RADIUS, overflow: 'hidden', background: 'var(--nv-surface-inset)', flexShrink: 0 }}>
+                                      {coverUrls[j.id] ? <img src={coverUrls[j.id]} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: '9px', color: 'var(--nv-text-disabled)', fontWeight: '600' }}>#{j.job_number}</span></div>}
+                                    </div>
+                                    <button onClick={e => { e.stopPropagation(); toggleStar(j.id) }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '15px', color: isStarred ? 'var(--nv-text-primary)' : 'var(--nv-text-disabled)', padding: '0 2px', flexShrink: 0, lineHeight: 1 }} title={isStarred ? 'Unstar' : 'Star'}>{isStarred ? '★' : '☆'}</button>
+                                    <div style={{ minWidth: 0 }}>
+                                      <p style={{ ...s.company, fontWeight: '600' }}>#{j.job_number} — {j.project_name}</p>
+                                      {j.start_date && <p style={s.meta}>Start {fmtDate(j.start_date)}</p>}
+                                    </div>
+                                  </div>
+                                </td>
+                                <td style={{ ...s.jobsTd, color: 'var(--nv-text-secondary)' }}>{j.location || '—'}</td>
+                                <td style={{ ...s.jobsTd, color: 'var(--nv-text-secondary)', whiteSpace: 'nowrap' }}>{pmFirst || '—'}</td>
+                                <td style={s.jobsTd}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                                    <span style={s.jobBadge(j.archived ? 'archived' : j.status)}>{j.archived ? 'Archived' : sentenceLabel(j.status)}</span>
+                                    {isSub && <span style={chipStyle('neutral')}>Sub</span>}
+                                    {pendingCount > 0 && <span style={chipStyle('warning')}>{pendingCount} pending</span>}
+                                    {completion && <span title="Current contract completion (original + approved CO days)" style={completionBadgeStyle(completion)}>{completion.label}</span>}
+                                  </div>
+                                </td>
+                                <td style={s.jobsTdMoney()}>
+                                  {contract > 0 ? fmtMoney(contract) : '—'}
+                                  {isSub && contract > 0 && <div style={{ fontSize: '11px', color: 'var(--nv-text-secondary)' }}>our contract</div>}
+                                </td>
+                                <td style={s.jobsTdMoney(!isSub && over ? '#dc2626' : null)}>{!isSub && contract > 0 ? fmtMoney(billed) : '—'}</td>
+                                <td style={s.jobsTdMoney(!isSub && over ? '#dc2626' : null)}>{!isSub && contract > 0 ? pct.toFixed(0) + '%' : '—'}</td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )
                 })()}
               </>
             )}
@@ -5963,17 +6021,17 @@ ${planLinks.map(p => p.url
                     <option value="contract">Sort: Contract ↓</option>
                     <option value="start">Sort: Start Date ↓</option>
                   </select>
-                  <div style={{ display: 'flex', border: '1px solid #d1d5db', borderRadius: '6px', overflow: 'hidden', flexShrink: 0 }}>
+                  <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
                     {[['grid', 'Grid'], ['list', 'List']].map(([m, label]) => (
-                      <button key={m} onClick={() => { setViewMode(m); try { localStorage.setItem('nvc_proj_view', m) } catch {} }} style={{ padding: '7px 13px', background: viewMode === m ? '#111827' : '#fff', border: 'none', borderRight: m === 'grid' ? '1px solid #d1d5db' : 'none', cursor: 'pointer', fontSize: '12px', fontWeight: viewMode === m ? '700' : '400', color: viewMode === m ? '#fff' : '#6b7280', lineHeight: 1 }}>{label}</button>
+                      <button key={m} onClick={() => { setViewMode(m); try { localStorage.setItem('nvc_proj_view', m) } catch {} }} style={filterChipStyle(viewMode === m)}>{label}</button>
                     ))}
                   </div>
                 </div>
                 <div className="rx-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '8px' }}>
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                    <button onClick={() => { setShowCompletedResJobs(false); setShowStarredResJobs(false) }} style={{ padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${!showCompletedResJobs && !showStarredResJobs ? '#e8590c' : '#d1d5db'}`, background: !showCompletedResJobs && !showStarredResJobs ? '#fff7ed' : '#ffffff', color: !showCompletedResJobs && !showStarredResJobs ? '#e8590c' : '#555' }}>Active ({jobs.filter(j => isResidentialJob(j) && inActiveJobList(j)).length})</button>
-                    <button onClick={() => { setShowCompletedResJobs(false); setShowStarredResJobs(true) }} style={{ padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${showStarredResJobs ? '#d97706' : '#d1d5db'}`, background: showStarredResJobs ? '#fefce8' : '#ffffff', color: showStarredResJobs ? '#d97706' : '#555' }}>★ Starred ({[...starredJobIds].filter(sid => jobs.some(j => j.id === sid && isResidentialJob(j))).length})</button>
-                    <button onClick={() => { setShowCompletedResJobs(true); setShowStarredResJobs(false) }} style={{ padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${showCompletedResJobs ? '#16a34a' : '#d1d5db'}`, background: showCompletedResJobs ? '#dcfce7' : '#ffffff', color: showCompletedResJobs ? '#16a34a' : '#555' }}>Completed / Archived ({jobs.filter(j => isResidentialJob(j) && inCompletedJobList(j)).length})</button>
+                    <button onClick={() => { setShowCompletedResJobs(false); setShowStarredResJobs(false) }} style={filterChipStyle(!showCompletedResJobs && !showStarredResJobs)}>Active ({jobs.filter(j => isResidentialJob(j) && inActiveJobList(j)).length})</button>
+                    <button onClick={() => { setShowCompletedResJobs(false); setShowStarredResJobs(true) }} style={filterChipStyle(showStarredResJobs)}>★ Starred ({[...starredJobIds].filter(sid => jobs.some(j => j.id === sid && isResidentialJob(j))).length})</button>
+                    <button onClick={() => { setShowCompletedResJobs(true); setShowStarredResJobs(false) }} style={filterChipStyle(showCompletedResJobs)}>Completed / archived ({jobs.filter(j => isResidentialJob(j) && inCompletedJobList(j)).length})</button>
                   </div>
                   {!showCompletedResJobs && <button style={s.btnSm('orange')} onClick={() => { const opening = !showNewResJobForm; setShowNewResJobForm(opening); setNewResJob({ job_number: '', project_name: '', location: '', start_date: '', owner_name: '', owner_phone: '', owner_email: '', contract_value: '', pm_email: '', sub_billing_start: '', sub_billing_frequency: 'monthly', sub_billing_due: '', sub_billing_anchor: '' }); setResJobMsg(''); if (opening) jobNums.seed('newResJob', 'residential', setNewResJob) }}>
                     {showNewResJobForm ? 'Cancel' : '+ New residential job'}
@@ -6065,26 +6123,26 @@ ${planLinks.map(p => p.url
                     }, { revised: 0, requested: 0, funded: 0, unknown: 0 })
                     const pct = totals.unknown === 0 && !resDraws.unknownFields && totals.revised > 0 ? (totals.funded / totals.revised) * 100 : null
                     return (
-                      <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '12px 18px', marginBottom: '14px', display: 'flex', gap: '28px', alignItems: 'center', flexWrap: 'wrap' }}>
+                      <div style={s.jobsStrip}>
                         <div>
-                          <div style={{ fontSize: '9px', fontWeight: '700', color: '#166534', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '2px' }}>Active Revised Contracts</div>
-                          <div style={{ fontSize: '20px', fontWeight: '900', color: '#15803d', fontVariantNumeric: 'tabular-nums' }}>{fmtMoney(totals.revised)}</div>
+                          <div style={s.jobsStripLabel}>Active revised contracts</div>
+                          <div style={s.jobsStripValue(null, true)}>{fmtMoney(totals.revised)}</div>
                         </div>
                         <div>
-                          <div style={{ fontSize: '9px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '2px' }}>Draws Requested</div>
-                          <div style={{ fontSize: '14px', fontWeight: '700', color: '#111827', fontVariantNumeric: 'tabular-nums' }}>{fmtMoney(totals.requested)}</div>
+                          <div style={s.jobsStripLabel}>Draws requested</div>
+                          <div style={s.jobsStripValue()}>{fmtMoney(totals.requested)}</div>
                         </div>
                         <div>
-                          <div style={{ fontSize: '9px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '2px' }}>Funded (recorded)</div>
-                          <div style={{ fontSize: '14px', fontWeight: '700', color: '#16a34a', fontVariantNumeric: 'tabular-nums' }}>{resDraws.unknownFields ? 'Unknown' : fmtMoney(totals.funded)}{!resDraws.unknownFields && totals.unknown > 0 ? ` + ${totals.unknown} unknown` : ''}</div>
+                          <div style={s.jobsStripLabel}>Funded (recorded)</div>
+                          <div style={s.jobsStripValue()}>{resDraws.unknownFields ? 'Unknown' : fmtMoney(totals.funded)}{!resDraws.unknownFields && totals.unknown > 0 ? ` + ${totals.unknown} unknown` : ''}</div>
                         </div>
                         <div>
-                          <div style={{ fontSize: '9px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '2px' }}>% Funded</div>
-                          <div style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{pct === null ? '—' : pct.toFixed(0) + '%'}</div>
+                          <div style={s.jobsStripLabel}>% funded</div>
+                          <div style={s.jobsStripValue()}>{pct === null ? '—' : pct.toFixed(0) + '%'}</div>
                         </div>
                         <div style={{ marginLeft: 'auto' }}>
-                          <div style={{ fontSize: '9px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '2px' }}>In Progress</div>
-                          <div style={{ fontSize: '14px', fontWeight: '700', color: '#6b7280' }}>{activeRes.length}</div>
+                          <div style={s.jobsStripLabel}>In progress</div>
+                          <div style={s.jobsStripValue()}>{activeRes.length}</div>
                         </div>
                       </div>
                     )
@@ -6119,34 +6177,43 @@ ${planLinks.map(p => p.url
                         const pendingCount = pendingByJob[j.id] || 0
                         const pmFirst = pmFirstOf(j)
                         return (
-                          <div key={j.id} className="nv-project-card" style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '10px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                            <div style={{ position: 'relative', paddingBottom: '58%', background: '#f3f4f6', overflow: 'hidden', flexShrink: 0 }}>
+                          <div key={j.id} className="nv-project-card" style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', boxShadow: 'none', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                            <div style={{ position: 'relative', paddingBottom: '58%', background: 'var(--nv-surface-inset)', overflow: 'hidden', flexShrink: 0 }}>
                               {coverUrls[j.id]
                                 ? <img src={coverUrls[j.id]} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                                 : <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                                    <span style={{ fontSize: '15px', fontWeight: '700', color: '#d1d5db', letterSpacing: '1px' }}>#{j.job_number}</span>
-                                    <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ fontSize: '11px', color: '#9ca3af', background: 'none', border: '1px solid #e5e7eb', borderRadius: '5px', padding: '3px 10px', cursor: 'pointer' }}>+ Add cover</button>
+                                    <span style={{ fontSize: '15px', fontWeight: '600', color: 'var(--nv-text-disabled)', fontVariantNumeric: 'tabular-nums' }}>#{j.job_number}</span>
+                                    <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ fontSize: '11px', color: 'var(--nv-text-tertiary)', background: 'none', border: '1px solid var(--nv-border)', borderRadius: CHIP_RADIUS, padding: '3px 10px', cursor: 'pointer' }}>+ Add cover</button>
                                   </div>
                               }
-                              <button onClick={e => { e.stopPropagation(); toggleStar(j.id) }} style={{ position: 'absolute', top: '8px', right: '8px', background: 'rgba(0,0,0,0.28)', border: 'none', borderRadius: '50%', width: '28px', height: '28px', cursor: 'pointer', fontSize: '13px', color: isStarred ? '#fbbf24' : 'rgba(255,255,255,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, padding: 0 }} title={isStarred ? 'Unstar' : 'Star'}>{isStarred ? '★' : '☆'}</button>
+                              <button onClick={e => { e.stopPropagation(); toggleStar(j.id) }} style={{ position: 'absolute', top: '6px', right: '8px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px', lineHeight: 1, padding: '2px', color: coverUrls[j.id] ? (isStarred ? '#fff' : 'rgba(255,255,255,0.75)') : (isStarred ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)'), textShadow: coverUrls[j.id] ? '0 1px 2px rgba(0,0,0,0.4)' : 'none' }} title={isStarred ? 'Unstar' : 'Star'}>{isStarred ? '★' : '☆'}</button>
                               {coverUrls[j.id] && <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ position: 'absolute', bottom: '7px', right: '8px', background: 'rgba(0,0,0,0.38)', border: 'none', borderRadius: '4px', padding: '2px 8px', fontSize: '10px', color: 'rgba(255,255,255,0.88)', cursor: 'pointer', letterSpacing: '0.2px' }}>Change cover</button>}
-                              {pendingCount > 0 && <div style={{ position: 'absolute', top: '8px', left: '8px', background: '#e8590c', borderRadius: '99px', padding: '2px 8px', fontSize: '10px', fontWeight: '700', color: '#fff' }}>{pendingCount} pending</div>}
                             </div>
                             <div onClick={() => router.push(jobHref(j))} style={{ padding: '12px 14px', flex: 1, cursor: 'pointer' }}>
-                              <div style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '2px', fontVariantNumeric: 'tabular-nums' }}>#{j.job_number}</div>
-                              <p style={{ margin: '0 0 3px', fontSize: '14px', fontWeight: '700', color: '#111827', lineHeight: '1.3', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{j.project_name}</p>
+                              <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', marginBottom: '2px', fontVariantNumeric: 'tabular-nums' }}>#{j.job_number}</div>
+                              <p style={{ margin: '0 0 3px', fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)', lineHeight: '1.3', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{j.project_name}</p>
                               {j.owner_name && <p style={{ margin: '0 0 2px', fontSize: '12px', color: '#374151', fontWeight: '500' }}>{j.owner_name}</p>}
-                              {j.location && <p style={{ margin: '0 0 8px', fontSize: '12px', color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{j.location}</p>}
+                              {j.location && <p style={{ margin: '0 0 8px', fontSize: '12px', color: 'var(--nv-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{j.location}</p>}
                               <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-                                <span style={s.jobBadge(j.archived ? 'archived' : j.status)}>{j.archived ? 'Archived' : j.status}</span>
-                                <span style={{ fontSize: '10px', fontWeight: '700', padding: '2px 5px', borderRadius: '99px', background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0' }}>RESIDENTIAL</span>
+                                <span style={s.jobBadge(j.archived ? 'archived' : j.status)}>{j.archived ? 'Archived' : sentenceLabel(j.status)}</span>
+                                <span style={chipStyle('neutral')}>Residential</span>
+                                {pendingCount > 0 && <span style={chipStyle('warning')}>{pendingCount} pending</span>}
                               </div>
-                              {pmFirst && <div style={{ marginTop: '5px', fontSize: '11px', color: '#6b7280' }}>PM: {pmFirst}</div>}
-                              {st.revised > 0 && <div style={{ marginTop: '6px', fontSize: '12px', color: '#6b7280', fontVariantNumeric: 'tabular-nums' }}>{fmtMoney(st.revised)} revised contract</div>}
+                              {pmFirst && <div style={{ marginTop: '6px', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>PM: {pmFirst}</div>}
                               {st.revised > 0 && (
-                                <div style={{ marginTop: '6px' }}>
-                                  <div style={{ fontSize: '10px', color: st.pct === null && st.hasDraws ? '#92400e' : '#9ca3af', marginBottom: '3px' }}>{fundedLine(st)}</div>
-                                  {st.pct !== null && <div style={{ height: '3px', background: '#f0f0f0', borderRadius: '2px' }}><div style={{ height: '100%', width: Math.min(100, st.pct) + '%', background: st.pct > 100 ? '#dc2626' : '#16a34a', borderRadius: '2px' }} /></div>}
+                                <div style={{ marginTop: '10px' }}>
+                                  <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'flex-end' }}>
+                                    <div>
+                                      <div style={s.jobsFigLabel}>Contract</div>
+                                      <div style={s.jobsFigValue()}>{fmtMoney(st.revised)}</div>
+                                    </div>
+                                    {st.hasDraws && st.pct !== null && !resDraws.unknownFields && <div>
+                                      <div style={s.jobsFigLabel}>Funded</div>
+                                      <div style={s.jobsFigValue(st.pct > 100 ? '#dc2626' : null)}>{fmtMoney(st.funding.fundedKnown)}</div>
+                                    </div>}
+                                  </div>
+                                  <div style={{ marginTop: '6px', fontSize: '12px', color: st.pct === null && st.hasDraws ? 'var(--nv-yellow)' : st.pct > 100 ? 'var(--nv-red)' : 'var(--nv-text-secondary)' }}>{fundedLine(st)}</div>
+                                  {st.pct !== null && <div style={s.jobsTrack}><div style={s.jobsTrackFill(st.pct, st.pct > 100)} /></div>}
                                 </div>
                               )}
                             </div>
@@ -6156,35 +6223,65 @@ ${planLinks.map(p => p.url
                     </div>
                     </>
                   )
-                  return (<>{banner}{resJobs.map(j => {
-                    const st = resStats(j)
-                    const isStarred = starredJobIds.has(j.id)
-                    const pendingCount = pendingByJob[j.id] || 0
-                    const pmFirst = pmFirstOf(j)
-                    return (
-                      <div key={j.id} style={{ padding: '10px 8px', borderBottom: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div style={{ width: '52px', height: '38px', borderRadius: '5px', overflow: 'hidden', background: '#f3f4f6', flexShrink: 0 }}>
-                          {coverUrls[j.id] ? <img src={coverUrls[j.id]} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: '9px', color: '#d1d5db', fontWeight: '700' }}>#{j.job_number}</span></div>}
-                        </div>
-                        <button onClick={e => { e.stopPropagation(); toggleStar(j.id) }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px', color: isStarred ? '#d97706' : '#ccc', padding: '0 2px', flexShrink: 0, lineHeight: 1 }} title={isStarred ? 'Unstar' : 'Star'}>{isStarred ? '★' : '☆'}</button>
-                        <div onClick={() => router.push(jobHref(j))} style={{ flex: 1, cursor: 'pointer', minWidth: 0 }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                            <div style={{ minWidth: 0 }}>
-                              <p style={s.company}>#{j.job_number} — {j.project_name}</p>
-                              <p style={s.meta}>{j.owner_name ? j.owner_name + ' · ' : ''}{j.location || ''}{st.revised > 0 ? ' · ' + fmtMoney(st.revised) : ''}{j.start_date ? ' · ' + fmtDate(j.start_date) : ''}{pmFirst ? ' · PM ' + pmFirst : ''}</p>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                              {pendingCount > 0 && <span style={{ fontSize: '10px', fontWeight: '700', padding: '2px 7px', borderRadius: '99px', background: '#fff7ed', color: '#c2410c', border: '1px solid #fed7aa' }}>{pendingCount} pending</span>}
-                              {st.revised > 0 && st.hasDraws && <span style={{ fontSize: '10px', color: st.pct === null ? '#92400e' : '#6b7280' }}>{fundedLine(st)}</span>}
-                              <span style={{ fontSize: '10px', fontWeight: '700', padding: '2px 6px', borderRadius: '99px', background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0' }}>RESIDENTIAL</span>
-                              <span style={s.jobBadge(j.archived ? 'archived' : j.status)}>{j.archived ? 'Archived' : j.status}</span>
-                              <span style={{ color: '#9ca3af', fontSize: '16px' }}>›</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  })}</>)
+                  return (<>{banner}
+                    <div className="rx-scroll-x">
+                      <table style={s.jobsTable}>
+                        <thead>
+                          <tr>
+                            <th style={s.jobsTh()}>Job</th>
+                            <th style={s.jobsTh()}>Location</th>
+                            <th style={s.jobsTh()}>PM</th>
+                            <th style={s.jobsTh()}>Status</th>
+                            <th style={s.jobsTh('right')}>Contract</th>
+                            <th style={s.jobsTh('right')}>Funded</th>
+                            <th style={s.jobsTh('right')}>%</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {resJobs.map(j => {
+                            const st = resStats(j)
+                            const isStarred = starredJobIds.has(j.id)
+                            const pendingCount = pendingByJob[j.id] || 0
+                            const pmFirst = pmFirstOf(j)
+                            const showFunding = st.revised > 0 && st.hasDraws
+                            const fundedOver = st.pct !== null && st.pct > 100
+                            return (
+                              <tr key={j.id} onClick={() => router.push(jobHref(j))} style={{ cursor: 'pointer' }}>
+                                <td style={s.jobsTd}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                                    <div style={{ width: '40px', height: '30px', borderRadius: CHIP_RADIUS, overflow: 'hidden', background: 'var(--nv-surface-inset)', flexShrink: 0 }}>
+                                      {coverUrls[j.id] ? <img src={coverUrls[j.id]} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: '9px', color: 'var(--nv-text-disabled)', fontWeight: '600' }}>#{j.job_number}</span></div>}
+                                    </div>
+                                    <button onClick={e => { e.stopPropagation(); toggleStar(j.id) }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '15px', color: isStarred ? 'var(--nv-text-primary)' : 'var(--nv-text-disabled)', padding: '0 2px', flexShrink: 0, lineHeight: 1 }} title={isStarred ? 'Unstar' : 'Star'}>{isStarred ? '★' : '☆'}</button>
+                                    <div style={{ minWidth: 0 }}>
+                                      <p style={{ ...s.company, fontWeight: '600' }}>#{j.job_number} — {j.project_name}</p>
+                                      {(j.owner_name || j.start_date) && <p style={s.meta}>{j.owner_name || ''}{j.owner_name && j.start_date ? ' · ' : ''}{j.start_date ? 'Start ' + fmtDate(j.start_date) : ''}</p>}
+                                    </div>
+                                  </div>
+                                </td>
+                                <td style={{ ...s.jobsTd, color: 'var(--nv-text-secondary)' }}>{j.location || '—'}</td>
+                                <td style={{ ...s.jobsTd, color: 'var(--nv-text-secondary)', whiteSpace: 'nowrap' }}>{pmFirst || '—'}</td>
+                                <td style={s.jobsTd}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                                    <span style={s.jobBadge(j.archived ? 'archived' : j.status)}>{j.archived ? 'Archived' : sentenceLabel(j.status)}</span>
+                                    <span style={chipStyle('neutral')}>Residential</span>
+                                    {pendingCount > 0 && <span style={chipStyle('warning')}>{pendingCount} pending</span>}
+                                  </div>
+                                </td>
+                                <td style={s.jobsTdMoney()}>{st.revised > 0 ? fmtMoney(st.revised) : '—'}</td>
+                                <td style={s.jobsTdMoney(fundedOver ? '#dc2626' : null)}>
+                                  {!showFunding ? '—'
+                                    : st.pct === null || resDraws.unknownFields ? <span style={{ fontSize: '12px', color: 'var(--nv-yellow)', whiteSpace: 'normal' }}>{fundedLine(st)}</span>
+                                    : fmtMoney(st.funding.fundedKnown)}
+                                </td>
+                                <td style={s.jobsTdMoney(fundedOver ? '#dc2626' : null)}>{showFunding && st.pct !== null ? st.pct.toFixed(0) + '%' : '—'}</td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>)
                 })()}
               </>
             )}

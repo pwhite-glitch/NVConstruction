@@ -18,7 +18,7 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
 
   const subOptions = uniqueSubOptions(contracts, activityForm.sub_id)
   const problem = activityProblem(activityForm)
-  const help = { fontSize: '12px', color: 'var(--nv-text-secondary)', margin: '2px 0 0 24px', lineHeight: 1.4 }
+  const help = { fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '2px 0 0 24px', lineHeight: 1.4 }
   const checkRow = { display: 'flex', gap: '8px', alignItems: 'center', fontSize: '14px', color: 'var(--nv-text-primary)', cursor: 'pointer' }
 
   function addCompany() {
@@ -102,7 +102,7 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
               <button
                 type="button"
                 onClick={addCompany}
-                style={{ background: '#1a2e4a', border: '1px solid #2d4a6a', color: '#2563eb', borderRadius: '6px', fontSize: '12px', padding: '4px 10px', cursor: 'pointer', fontWeight: 600 }}>
+                style={{ background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)', color: 'var(--nv-blue)', borderRadius: '6px', fontSize: '13px', padding: '4px 10px', cursor: 'pointer', fontWeight: 600 }}>
                 + Add Company
               </button>
             </div>
@@ -120,7 +120,7 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
           <div>
             <label style={s.label}>Company Equipment Needed</label>
             {companyEquipment.length === 0 ? (
-              <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', padding: '8px 0' }}>No company equipment added yet — use the ⚙ Equipment button in the header to add your fleet.</div>
+              <div style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', padding: '8px 0' }}>No company equipment added yet — use the ⚙ Equipment button in the header to add your fleet.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '180px', overflowY: 'auto' }}>
                 {companyEquipment.map(eq => (
@@ -136,7 +136,7 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
                       }}
                     />
                     <span>{eq.name}</span>
-                    {eq.category && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>({eq.category})</span>}
+                    {eq.category && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>({eq.category})</span>}
                   </label>
                 ))}
               </div>
@@ -147,7 +147,7 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
                   onChange={() => setActivityForm(f => ({ ...f, company_equipment_ids: (f.company_equipment_ids || []).filter(i => i !== eq.id) }))}
                 />
                 <span>{eq.name} (Retired)</span>
-                <span style={{ fontSize: '12px' }}>— uncheck to remove; retired equipment can't be added again</span>
+                <span style={{ fontSize: '13px' }}>— uncheck to remove; retired equipment can't be added again</span>
               </label>
             ))}
           </div>
@@ -195,7 +195,7 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
           </div>
         </div>
         {error && (
-          <div style={{ marginTop: '16px', padding: '10px 12px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '6px', color: 'var(--nv-red)', fontSize: '14px' }}>
+          <div style={{ marginTop: '16px', padding: '10px 12px', background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '6px', color: 'var(--nv-red)', fontSize: '14px' }}>
             Could not save: {error}
           </div>
         )}
@@ -203,15 +203,15 @@ export default function LookaheadActivityModal({ s, initialForm, editing, contra
           <div style={{ display: 'flex', gap: '8px' }}>
             {editing && (
               <button onClick={() => { onDelete(editing.id); onClose() }}
-                style={{ background: 'none', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-text-secondary)', padding: '8px 14px', cursor: 'pointer', fontSize: '13px' }}>Delete</button>
+                style={{ background: 'none', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-text-secondary)', padding: '8px 14px', cursor: 'pointer', fontSize: '14px' }}>Delete</button>
             )}
             {editing && onDuplicate && (
               <button onClick={() => { onDuplicate(editing); onClose() }}
-                style={{ background: 'none', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-text-secondary)', padding: '8px 14px', cursor: 'pointer', fontSize: '13px' }}>Duplicate</button>
+                style={{ background: 'none', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-text-secondary)', padding: '8px 14px', cursor: 'pointer', fontSize: '14px' }}>Duplicate</button>
             )}
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button onClick={onClose} style={{ background: 'none', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-text-secondary)', padding: '8px 16px', cursor: 'pointer', fontSize: '13px' }}>Cancel</button>
+            <button onClick={onClose} style={{ background: 'none', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-text-secondary)', padding: '8px 16px', cursor: 'pointer', fontSize: '14px' }}>Cancel</button>
             <button onClick={save} disabled={saving || !!problem} style={{ ...s.btn, opacity: problem ? 0.5 : 1 }}>
               {saving ? 'Saving…' : editing ? 'Save Changes' : 'Add Activity'}
             </button>

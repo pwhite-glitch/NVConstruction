@@ -26,7 +26,7 @@ export default function MeetingsTab({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <div>
           <p style={s.cardTitle}>Meeting Minutes</p>
-          <p style={{ fontSize: '14px', color: '#555', margin: 0 }}>Paste Plaud transcripts to extract action items, decisions, and contacts.</p>
+          <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: 0 }}>Paste Plaud transcripts to extract action items, decisions, and contacts.</p>
         </div>
         {!showNewMeeting && (
           <button style={s.btnSmallOrange} onClick={() => { setShowNewMeeting(true); setParsedMeeting(null); setMeetingTranscript('') }}>+ New Meeting</button>
@@ -34,7 +34,7 @@ export default function MeetingsTab({
       </div>
 
       {meetingMsg && (
-        <div style={{ padding: '10px 14px', borderRadius: '8px', marginBottom: '1rem', fontSize: '14px', background: meetingMsg.ok ? '#dcfce7' : '#fef2f2', color: meetingMsg.ok ? '#4ade80' : '#ff6b6b', border: meetingMsg.ok ? '1px solid #bbf7d0' : '1px solid #fecaca' }}>
+        <div style={{ padding: '10px 14px', borderRadius: '8px', marginBottom: '1rem', fontSize: '14px', background: meetingMsg.ok ? 'var(--nv-green-bg)' : 'var(--nv-red-bg)', color: meetingMsg.ok ? 'var(--nv-green)' : 'var(--nv-red)', border: meetingMsg.ok ? '1px solid var(--nv-green-border)' : '1px solid var(--nv-red-border)' }}>
           {meetingMsg.text}
         </div>
       )}
@@ -67,7 +67,7 @@ export default function MeetingsTab({
               placeholder="Paste your Plaud meeting minutes or notes here..."
               value={meetingTranscript}
               onChange={e => setMeetingTranscript(e.target.value)} />
-            <p style={{ fontSize: '12px', color: meetingTranscript.length > MEETING_TRANSCRIPT_MAX ? 'var(--nv-red)' : '#444', margin: '4px 0 0' }}>
+            <p style={{ fontSize: '13px', color: meetingTranscript.length > MEETING_TRANSCRIPT_MAX ? 'var(--nv-red)' : 'var(--nv-text-secondary)', margin: '4px 0 0' }}>
               {meetingTranscript.length.toLocaleString()} / {MEETING_TRANSCRIPT_MAX.toLocaleString()} characters
               {meetingTranscript.length > MEETING_TRANSCRIPT_MAX && ' — too long for AI parsing; split it into parts'}
             </p>
@@ -83,8 +83,8 @@ export default function MeetingsTab({
           </div>
 
           {parsedMeeting && (
-            <div style={{ borderTop: '1px solid #222', paddingTop: '1.5rem' }}>
-              <p style={{ fontSize: '13px', fontWeight: '700', color: '#e8590c', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '1.25rem' }}>
+            <div style={{ borderTop: '1px solid var(--nv-border)', paddingTop: '1.5rem' }}>
+              <p style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-orange-text)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '1.25rem' }}>
                 ✦ AI Extraction — Review Before Saving
               </p>
 
@@ -93,7 +93,7 @@ export default function MeetingsTab({
                   <p style={s.label}>Topics Discussed</p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                     {parsedMeeting.topics.map((t, i) => (
-                      <span key={i} style={{ padding: '3px 10px', borderRadius: '99px', background: '#1a1a2a', color: '#818cf8', border: '1px solid #2a2a4a', fontSize: '13px' }}>{t}</span>
+                      <span key={i} style={{ padding: '3px 10px', borderRadius: '99px', background: '#faf5ff', color: '#7e22ce', border: '1px solid #e9d5ff', fontSize: '14px' }}>{t}</span>
                     ))}
                   </div>
                 </div>
@@ -114,7 +114,7 @@ export default function MeetingsTab({
                             <input type="date" style={{ ...s.input, width: '150px' }} value={a.due_date || ''}
                               onChange={e => setParsedMeeting(p => ({ ...p, action_items: p.action_items.map((x, j) => j === i ? { ...x, due_date: e.target.value, due_date_flag: null } : x) }))} />
                           </div>
-                          {a.due_date_flag && <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#b45309' }}>⚠ {dueFlagText(a)}</p>}
+                          {a.due_date_flag && <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--nv-yellow)' }}>⚠ {dueFlagText(a)}</p>}
                         </div>
                         <button style={s.btnSmallRed} onClick={() => setParsedMeeting(p => ({ ...p, action_items: p.action_items.filter((_, j) => j !== i) }))}>&#x2715;</button>
                       </div>
@@ -143,9 +143,9 @@ export default function MeetingsTab({
                     {parsedMeeting.contacts.map((c, i) => (
                       <div key={i} style={{ ...s.inlineForm, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div>
-                          <p style={{ margin: '0 0 2px', fontSize: '14px', fontWeight: '600', color: '#f1f1f1' }}>{c.name}</p>
-                          {c.company && <p style={{ margin: 0, fontSize: '13px', color: '#888' }}>{c.company}</p>}
-                          {c.role && <p style={{ margin: 0, fontSize: '12px', color: '#60a5fa' }}>{c.role}</p>}
+                          <p style={{ margin: '0 0 2px', fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{c.name}</p>
+                          {c.company && <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-tertiary)' }}>{c.company}</p>}
+                          {c.role && <p style={{ margin: 0, fontSize: '13px', color: 'var(--nv-blue)' }}>{c.role}</p>}
                         </div>
                         <button style={s.btnSmallOrange}
                           onClick={() => addContactFromMeeting({ name: c.name, company: c.company || '', role: c.role || '', phone: c.phone || '', email: c.email || '', notes: '' })}>
@@ -182,18 +182,18 @@ export default function MeetingsTab({
               <div className="nv-row" key={m.id} style={s.contractRow}>
                 <div style={{ ...s.contractRowHeader, cursor: 'pointer' }} onClick={() => setExpandedMeetingId(isExpanded ? null : m.id)}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <span style={{ fontSize: '15px', fontWeight: '700', color: '#f1f1f1' }}>{m.title || 'Meeting'}</span>
-                    <span style={{ fontSize: '14px', color: '#555' }}>{fmtDate(m.meeting_date)}</span>
+                    <span style={{ fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{m.title || 'Meeting'}</span>
+                    <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{fmtDate(m.meeting_date)}</span>
                     {openItems.length > 0 && (
-                      <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: '#2a1200', color: '#e8590c', border: '1px solid #4a2200' }}>{openItems.length} open</span>
+                      <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '13px', fontWeight: '700', background: '#fff7ed', color: 'var(--nv-orange-text)', border: '1px solid #fdba74' }}>{openItems.length} open</span>
                     )}
                     {m.meeting_action_items && m.meeting_action_items.length > 0 && openItems.length === 0 && (
-                      <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: '#dcfce7', color: '#16a34a', border: '1px solid #bbf7d0' }}>all done</span>
+                      <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '13px', fontWeight: '700', background: 'var(--nv-green-bg)', color: 'var(--nv-green)', border: '1px solid var(--nv-green-border)' }}>all done</span>
                     )}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {m.attendees && <span style={{ fontSize: '13px', color: '#555' }}>{m.attendees}</span>}
-                    <span style={{ color: '#444', fontSize: '18px' }}>{isExpanded ? '▲' : '▼'}</span>
+                    {m.attendees && <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{m.attendees}</span>}
+                    <span style={{ color: 'var(--nv-text-secondary)', fontSize: '18px' }}>{isExpanded ? '▲' : '▼'}</span>
                   </div>
                 </div>
 
@@ -206,14 +206,14 @@ export default function MeetingsTab({
                           <div key={a.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '10px 0', borderBottom: '1px solid var(--nv-border-dim)' }}>
                             <button
                               onClick={() => toggleActionItem(a.id, a.status)}
-                              style={{ width: '20px', height: '20px', borderRadius: '4px', border: '2px solid', flexShrink: 0, marginTop: '2px', cursor: 'pointer', background: a.status === 'done' ? '#bbf7d0' : 'transparent', borderColor: a.status === 'done' ? '#4ade80' : '#333', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#16a34a', fontSize: '13px', fontWeight: '700' }}>
+                              style={{ width: '20px', height: '20px', borderRadius: '4px', border: '2px solid', flexShrink: 0, marginTop: '2px', cursor: 'pointer', background: a.status === 'done' ? 'var(--nv-green-border)' : 'transparent', borderColor: a.status === 'done' ? 'var(--nv-green)' : 'var(--nv-border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--nv-green)', fontSize: '14px', fontWeight: '700' }}>
                               {a.status === 'done' ? '✓' : ''}
                             </button>
                             <div style={{ flex: 1 }}>
-                              <p style={{ margin: '0 0 3px', fontSize: '14px', color: a.status === 'done' ? '#444' : '#f1f1f1', textDecoration: a.status === 'done' ? 'line-through' : 'none' }}>{a.description}</p>
+                              <p style={{ margin: '0 0 3px', fontSize: '14px', color: a.status === 'done' ? 'var(--nv-text-secondary)' : 'var(--nv-text-primary)', textDecoration: a.status === 'done' ? 'line-through' : 'none' }}>{a.description}</p>
                               <div style={{ display: 'flex', gap: '12px' }}>
-                                {a.assigned_to && <span style={{ fontSize: '13px', color: '#60a5fa' }}>→ {a.assigned_to}</span>}
-                                {a.due_date && <span style={{ fontSize: '13px', color: '#888' }}>Due {formatDuePill(a.due_date)}</span>}
+                                {a.assigned_to && <span style={{ fontSize: '14px', color: 'var(--nv-blue)' }}>→ {a.assigned_to}</span>}
+                                {a.due_date && <span style={{ fontSize: '14px', color: 'var(--nv-text-tertiary)' }}>Due {formatDuePill(a.due_date)}</span>}
                               </div>
                             </div>
                           </div>
@@ -226,8 +226,8 @@ export default function MeetingsTab({
                         <p style={s.label}>Decisions</p>
                         {m.meeting_decisions.map(d => (
                           <div key={d.id} style={{ display: 'flex', gap: '10px', padding: '8px 0', borderBottom: '1px solid var(--nv-border-dim)', alignItems: 'flex-start' }}>
-                            <span style={{ color: '#e8590c', fontSize: '14px', flexShrink: 0 }}>&#x25c6;</span>
-                            <p style={{ margin: 0, fontSize: '14px', color: '#ccc', lineHeight: '1.5' }}>{d.description}</p>
+                            <span style={{ color: 'var(--nv-orange-text)', fontSize: '14px', flexShrink: 0 }}>&#x25c6;</span>
+                            <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-tertiary)', lineHeight: '1.5' }}>{d.description}</p>
                           </div>
                         ))}
                       </div>
@@ -235,8 +235,8 @@ export default function MeetingsTab({
 
                     {m.raw_transcript && (
                       <details style={{ marginBottom: '1rem' }}>
-                        <summary style={{ fontSize: '13px', color: '#555', cursor: 'pointer', userSelect: 'none' }}>View original transcript</summary>
-                        <pre style={{ marginTop: '8px', padding: '12px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-dim)', borderRadius: '6px', fontSize: '13px', color: '#555', lineHeight: '1.6', whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxHeight: '300px', overflowY: 'auto' }}>{m.raw_transcript}</pre>
+                        <summary style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', cursor: 'pointer', userSelect: 'none' }}>View original transcript</summary>
+                        <pre style={{ marginTop: '8px', padding: '12px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-dim)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-secondary)', lineHeight: '1.6', whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxHeight: '300px', overflowY: 'auto' }}>{m.raw_transcript}</pre>
                       </details>
                     )}
 
@@ -251,7 +251,7 @@ export default function MeetingsTab({
 
       {meetings.length === 0 && !showNewMeeting && (
         <div style={{ ...s.card, textAlign: 'center', padding: '3rem' }}>
-          <p style={{ color: '#555', margin: '0 0 1rem' }}>No meetings logged yet.</p>
+          <p style={{ color: 'var(--nv-text-secondary)', margin: '0 0 1rem' }}>No meetings logged yet.</p>
           <button style={s.btnSmallOrange} onClick={() => setShowNewMeeting(true)}>+ Log First Meeting</button>
         </div>
       )}

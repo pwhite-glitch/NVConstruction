@@ -235,7 +235,7 @@ describe('NoBudgetLinePill', () => {
 
   test('a warning still shows the amber "No budget line" pill', () => {
     expect(warnOut).toContain('No budget line')
-    expect(warnOut).toContain('#f59e0b')
+    expect(warnOut).toContain('var(--nv-yellow-border)')
   })
 
   test('warning wins over a split count', () => {
@@ -247,7 +247,7 @@ describe('NoBudgetLinePill', () => {
     expect(etrOut).toContain('Split: 2 lines')
     expect(etrOut).toContain('This subcontract is split across 2 budget lines.')
     expect(etrOut).not.toContain('No budget line')
-    expect(etrOut).not.toContain('#f59e0b')
+    expect(etrOut).not.toContain('var(--nv-yellow-border)')
     expect(etrOut).not.toMatch(/cursor:\s*pointer/)
   })
 

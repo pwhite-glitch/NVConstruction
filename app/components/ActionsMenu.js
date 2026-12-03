@@ -14,7 +14,7 @@ const EDGE = 12
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 const triggerBase = {
-  padding: '5px 12px', background: '#f9fafb', color: '#374151', border: '1px solid #e5e7eb', borderRadius: '5px',
+  padding: '5px 12px', background: 'var(--nv-surface-alt)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border)', borderRadius: '5px',
   fontSize: '12px', fontWeight: '600', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px',
 }
 
@@ -151,14 +151,14 @@ export default function ActionsMenu({ open, onOpenChange, groups = [], label = '
       style={{
         position: 'fixed', zIndex: 50, ...(pos || { top: 0, left: 0, visibility: 'hidden' }),
         minWidth: '220px', maxWidth: 'calc(100vw - 24px)', overflowY: 'auto', ...(pos ? {} : { maxHeight: '60vh' }),
-        background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 8px 24px rgba(17,24,39,0.12)',
+        background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', boxShadow: '0 8px 24px rgba(17,24,39,0.12)',
         padding: '4px 0', boxSizing: 'border-box',
       }}>
       {visibleGroups.map((g, gi) => (
         <div key={g.key} role="presentation">
-          {gi > 0 && <div role="presentation" aria-hidden="true" style={{ height: '1px', background: '#e5e7eb', margin: '4px 0' }} />}
+          {gi > 0 && <div role="presentation" aria-hidden="true" style={{ height: '1px', background: 'var(--nv-border)', margin: '4px 0' }} />}
           {g.label ? (
-            <div role="presentation" aria-hidden="true" style={{ padding: '6px 12px 2px', fontSize: '10px', fontWeight: '700', letterSpacing: '0.6px', textTransform: 'uppercase', color: '#9ca3af' }}>
+            <div role="presentation" aria-hidden="true" style={{ padding: '6px 12px 2px', fontSize: '12px', fontWeight: '700', letterSpacing: '0.6px', textTransform: 'uppercase', color: 'var(--nv-text-tertiary)' }}>
               {g.label}
             </div>
           ) : null}
@@ -182,8 +182,8 @@ export default function ActionsMenu({ open, onOpenChange, groups = [], label = '
                   display: 'flex', alignItems: 'center', width: '100%', minHeight: isPhone ? '44px' : '40px',
                   padding: '8px 12px', border: 'none', outline: 'none', textAlign: 'left', fontSize: '13px', fontWeight: '500',
                   lineHeight: '1.3', boxSizing: 'border-box',
-                  color: item.disabled ? '#9ca3af' : item.danger ? '#dc2626' : '#111827',
-                  background: active ? (item.danger ? '#fef2f2' : '#f9fafb') : 'transparent',
+                  color: item.disabled ? 'var(--nv-text-tertiary)' : item.danger ? 'var(--nv-red)' : 'var(--nv-text-primary)',
+                  background: active ? (item.danger ? 'var(--nv-red-bg)' : 'var(--nv-surface-alt)') : 'transparent',
                   cursor: item.disabled ? 'not-allowed' : 'pointer',
                 }}>
                 {item.label}

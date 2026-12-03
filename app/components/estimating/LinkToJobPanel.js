@@ -14,20 +14,20 @@ function fmt$(n, d = 2) {
 }
 
 const st = {
-  lbl:   { display: 'block', fontSize: '12px', fontWeight: '600', color: '#374151', margin: '0 0 6px' },
-  note:  { fontSize: '12px', color: '#6b7280', margin: '4px 0 0' },
-  warn:  { background: '#fffbeb', border: '1px solid #fcd34d', color: '#92400e', borderRadius: '6px', padding: '8px 12px', fontSize: '12px', margin: '0 0 12px' },
-  err:   { background: '#fef2f2', border: '1px solid #fca5a5', color: '#991b1b', borderRadius: '6px', padding: '8px 12px', fontSize: '12px', margin: '8px 0' },
-  list:  { border: '1px solid #e5e7eb', borderRadius: '6px', maxHeight: '240px', overflowY: 'auto' },
-  row:   sel => ({ display: 'grid', gridTemplateColumns: '90px 1fr 110px 60px', gap: '8px', padding: '7px 10px', fontSize: '12px', cursor: 'pointer', borderBottom: '1px solid #f3f4f6', background: sel ? '#fff7ed' : '#fff', color: '#111827', width: '100%', textAlign: 'left', border: 'none' }),
-  hdr:   { display: 'grid', gridTemplateColumns: '90px 1fr 110px 60px', gap: '8px', padding: '6px 10px', fontSize: '10px', fontWeight: '700', color: '#6b7280', letterSpacing: '0.6px', textTransform: 'uppercase', background: '#f9fafb', borderBottom: '1px solid #e5e7eb' },
-  sec:   { borderTop: '1px solid #f3f4f6', paddingTop: '12px', marginTop: '12px' },
-  radio: { display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#374151', margin: '4px 0', cursor: 'pointer' },
-  table: { width: '100%', borderCollapse: 'collapse', fontSize: '12px' },
-  td:    { padding: '5px 6px', borderBottom: '1px solid #f3f4f6', verticalAlign: 'top' },
-  btn:   { padding: '8px 18px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
-  btnGr: { padding: '8px 18px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' },
-  btnSm: { padding: '3px 10px', background: '#f9fafb', color: '#374151', border: '1px solid #e5e7eb', borderRadius: '5px', fontSize: '11px', cursor: 'pointer' },
+  lbl:   { display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-primary)', margin: '0 0 6px' },
+  note:  { fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '4px 0 0' },
+  warn:  { background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', color: 'var(--nv-yellow)', borderRadius: '6px', padding: '8px 12px', fontSize: '13px', margin: '0 0 12px' },
+  err:   { background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', borderRadius: '6px', padding: '8px 12px', fontSize: '13px', margin: '8px 0' },
+  list:  { border: '1px solid var(--nv-border)', borderRadius: '6px', maxHeight: '240px', overflowY: 'auto' },
+  row:   sel => ({ display: 'grid', gridTemplateColumns: '90px 1fr 110px 60px', gap: '8px', padding: '7px 10px', fontSize: '13px', cursor: 'pointer', borderBottom: '1px solid var(--nv-border-dim)', background: sel ? '#fff7ed' : 'var(--nv-surface)', color: 'var(--nv-text-primary)', width: '100%', textAlign: 'left', border: 'none' }),
+  hdr:   { display: 'grid', gridTemplateColumns: '90px 1fr 110px 60px', gap: '8px', padding: '6px 10px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '0.6px', textTransform: 'uppercase', background: 'var(--nv-surface-alt)', borderBottom: '1px solid var(--nv-border)' },
+  sec:   { borderTop: '1px solid var(--nv-border-dim)', paddingTop: '12px', marginTop: '12px' },
+  radio: { display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', margin: '4px 0', cursor: 'pointer' },
+  table: { width: '100%', borderCollapse: 'collapse', fontSize: '13px' },
+  td:    { padding: '5px 6px', borderBottom: '1px solid var(--nv-border-dim)', verticalAlign: 'top' },
+  btn:   { padding: '8px 18px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
+  btnGr: { padding: '8px 18px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', fontWeight: '500', cursor: 'pointer' },
+  btnSm: { padding: '3px 10px', background: 'var(--nv-surface-alt)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border)', borderRadius: '5px', fontSize: '12px', cursor: 'pointer' },
 }
 
 const lineLabel = l => `${l.cost_code ? l.cost_code + ' · ' : ''}${l.description || '(no description)'}`
@@ -202,17 +202,17 @@ export default function LinkToJobPanel({ estimateId, getBase, dirty, postToJob, 
                 <button style={st.btnSm} onClick={() => setDupActions(Object.fromEntries(dups.map(d => [d.sort_order, 'keep_both'])))}>Keep all</button>
               </div>
               <table style={st.table}>
-                <thead><tr style={{ color: '#6b7280', textAlign: 'left' }}><th style={st.td}>Estimate line</th><th style={st.td}>Existing line</th><th style={st.td}>Action</th></tr></thead>
+                <thead><tr style={{ color: 'var(--nv-text-secondary)', textAlign: 'left' }}><th style={st.td}>Estimate line</th><th style={st.td}>Existing line</th><th style={st.td}>Action</th></tr></thead>
                 <tbody>
                   {dups.map(d => {
                     const n = newBySort[d.sort_order]
                     const e = existingById[d.existing_id]
                     return (
                       <tr key={d.sort_order}>
-                        <td style={st.td}>{lineLabel(n)}<br /><span style={{ color: '#6b7280' }}>{fmt$(n.budget_amount)} cost · {fmt$(n.owner_amount)} price</span></td>
-                        <td style={st.td}>{lineLabel(e)}<br /><span style={{ color: '#6b7280' }}>{fmt$(e.budget_amount)} · same {d.match === 'description' ? 'description' : 'cost code'}</span></td>
+                        <td style={st.td}>{lineLabel(n)}<br /><span style={{ color: 'var(--nv-text-secondary)' }}>{fmt$(n.budget_amount)} cost · {fmt$(n.owner_amount)} price</span></td>
+                        <td style={st.td}>{lineLabel(e)}<br /><span style={{ color: 'var(--nv-text-secondary)' }}>{fmt$(e.budget_amount)} · same {d.match === 'description' ? 'description' : 'cost code'}</span></td>
                         <td style={st.td}>
-                          <select value={dupActions[d.sort_order] || ''} onChange={ev => setDupActions(a => ({ ...a, [d.sort_order]: ev.target.value }))} style={{ fontSize: '12px', padding: '3px' }}>
+                          <select value={dupActions[d.sort_order] || ''} onChange={ev => setDupActions(a => ({ ...a, [d.sort_order]: ev.target.value }))} style={{ fontSize: '13px', padding: '3px' }}>
                             <option value="">— Choose —</option>
                             <option value="merge">Merge (add amounts)</option>
                             <option value="keep_both">Keep both</option>

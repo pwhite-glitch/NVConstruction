@@ -20,7 +20,8 @@ import { findDirectoryEntry, coiBadgeModel, confirmCoiOrProceed } from '../../li
 import { billingPaymentSummary, billingPaidAmount, buildPaymentRequest, paymentMismatchWarning } from '../../lib/billing-payment'
 import { signedWaiverTerms, waiverTermChanges } from '../../lib/lien-waiver-terms'
 import { normalizeDcAmount, isNegativeDcInput, dcReturnHint, dcAmountInputState, dcCreditInputState, signedDcAmount } from '../../lib/dc-amount'
-import { STATUS_LABELS as PO_PAY_LABELS, STATUS_COLORS as PO_PAY_COLORS, MIGRATION_082_SHORT, invoiceRemaining } from '../../lib/po-invoices'
+import { STATUS_LABELS as PO_PAY_LABELS, MIGRATION_082_SHORT, invoiceRemaining } from '../../lib/po-invoices'
+import { statusTone, pillStyle, pillClassName } from '../components/statusTones'
 import { isBlankAddress } from '../../lib/sub-address'
 import { ownerPaysBilling } from '../../lib/payment-route'
 
@@ -36,15 +37,15 @@ const TRADES = ['Concrete', 'Masonry', 'Structural Steel', 'Carpentry / Framing'
 
 const s = {
   // ── Layout ──
-  page: { minHeight: '100vh', background: '#f4f6f8', display: 'flex' },
+  page: { minHeight: '100vh', background: 'var(--nv-page)', display: 'flex' },
 
   // ── Sidebar — dark charcoal ──
   sidebar: { width: '220px', flexShrink: 0, background: '#1a2332', borderRight: '1px solid rgba(0,0,0,0.2)', position: 'sticky', top: 0, height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' },
   sidebarTop: { padding: '1.25rem 1rem 1rem', borderBottom: '1px solid rgba(255,255,255,0.06)' },
   sidebarLogo: { width: '28px', height: '28px', objectFit: 'contain', display: 'block', marginBottom: '8px', filter: 'brightness(0) invert(1)' },
-  sidebarBrand: { fontSize: '13px', fontWeight: '700', color: '#fff', letterSpacing: '0.5px', margin: '0 0 1px' },
-  sidebarRole: { fontSize: '10px', color: '#64748b', letterSpacing: '1.5px', textTransform: 'uppercase', margin: 0 },
-  sidebarUser: { fontSize: '12px', color: '#94a3b8', margin: '8px 0 0' },
+  sidebarBrand: { fontSize: '14px', fontWeight: '700', color: '#fff', letterSpacing: '0.5px', margin: '0 0 1px' },
+  sidebarRole: { fontSize: '13px', color: 'rgba(255,255,255,0.65)', letterSpacing: 0, margin: 0 },
+  sidebarUser: { fontSize: '13px', color: '#94a3b8', margin: '8px 0 0' },
   sidebarNav: { flex: 1, padding: '0.5rem 0', overflowY: 'auto' },
   navItem: (active) => ({
     display: 'flex', alignItems: 'center', gap: '9px',
@@ -52,54 +53,50 @@ const s = {
     cursor: 'pointer',
     background: active ? 'rgba(232,89,12,0.14)' : 'transparent',
     color: active ? '#e8590c' : 'rgba(255,255,255,0.58)',
-    fontSize: '13px', fontWeight: active ? '600' : '400',
+    fontSize: '14px', fontWeight: active ? '600' : '400',
     border: 'none',
     borderLeft: active ? '3px solid #e8590c' : '3px solid transparent',
     width: '100%', textAlign: 'left', outline: 'none',
   }),
-  navBadge: { background: '#e8590c', color: '#fff', fontSize: '10px', fontWeight: '700', borderRadius: '99px', padding: '1px 6px', marginLeft: 'auto', flexShrink: 0 },
+  navBadge: { background: '#e8590c', color: '#fff', fontSize: '12px', fontWeight: '700', borderRadius: '99px', padding: '1px 6px', marginLeft: 'auto', flexShrink: 0 },
   sidebarBottom: { padding: '0.875rem 1rem', borderTop: '1px solid rgba(255,255,255,0.06)' },
-  sidebarSignOut: { width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', color: '#64748b', cursor: 'pointer', fontSize: '12px', textAlign: 'left' },
+  sidebarSignOut: { width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', color: 'rgba(255,255,255,0.65)', cursor: 'pointer', fontSize: '13px', textAlign: 'left' },
 
   // ── Content ──
   content: { flex: 1, minHeight: '100vh', padding: '2rem', overflowX: 'hidden' },
 
   // ── Forms ──
-  label: { display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', marginBottom: '5px' },
-  input: { width: '100%', padding: '9px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px', color: '#111827', boxSizing: 'border-box', outline: 'none' },
+  label: { display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--nv-text-primary)', marginBottom: '5px' },
+  input: { width: '100%', padding: '9px 12px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', boxSizing: 'border-box', outline: 'none' },
   grid2: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' },
   grid3: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' },
 
   // ── Buttons ──
-  btn: { padding: '9px 20px', background: '#e8590c', color: 'white', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
-  btnGray: { padding: '9px 20px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' },
+  btn: { padding: '9px 20px', background: '#e8590c', color: 'white', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
+  btnGray: { padding: '9px 20px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', fontWeight: '500', cursor: 'pointer' },
   btnSm: (c) => ({
     padding: '5px 12px',
-    background: c === 'red' ? '#fef2f2' : c === 'green' ? '#f0fdf4' : c === 'orange' ? '#fff7ed' : c === 'blue' ? '#eff6ff' : '#f9fafb',
-    color: c === 'red' ? '#dc2626' : c === 'green' ? '#16a34a' : c === 'orange' ? '#c2410c' : c === 'blue' ? '#1d4ed8' : '#374151',
-    border: `1px solid ${c === 'red' ? '#fecaca' : c === 'green' ? '#bbf7d0' : c === 'orange' ? '#fdba74' : c === 'blue' ? '#bfdbfe' : '#e5e7eb'}`,
-    borderRadius: '5px', fontSize: '12px', fontWeight: '600', cursor: 'pointer'
+    background: c === 'red' ? 'var(--nv-red-bg)' : c === 'green' ? 'var(--nv-green-bg)' : c === 'orange' ? '#fff7ed' : c === 'blue' ? 'var(--nv-blue-bg)' : 'var(--nv-surface-alt)',
+    color: c === 'red' ? 'var(--nv-red)' : c === 'green' ? 'var(--nv-green)' : c === 'orange' ? 'var(--nv-orange-text)' : c === 'blue' ? 'var(--nv-blue)' : 'var(--nv-text-primary)',
+    border: `1px solid ${c === 'red' ? 'var(--nv-red-border)' : c === 'green' ? 'var(--nv-green-border)' : c === 'orange' ? '#fdba74' : c === 'blue' ? 'var(--nv-blue-border)' : 'var(--nv-border)'}`,
+    borderRadius: '5px', fontSize: '13px', fontWeight: '600', cursor: 'pointer'
   }),
 
   // ── Filters ──
   filterRow: { display: 'flex', gap: '10px', marginBottom: '1.25rem', flexWrap: 'wrap', alignItems: 'center' },
-  filterSelect: { padding: '8px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', color: '#374151', outline: 'none' },
+  filterSelect: { padding: '8px 12px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', outline: 'none' },
 
   // ── Tables ──
-  th: { textAlign: 'left', padding: '9px 12px', fontSize: '11px', fontWeight: '600', color: '#6b7280', letterSpacing: '0.5px', textTransform: 'uppercase', borderBottom: '1px solid #e5e7eb', background: '#f9fafb' },
-  td: { padding: '11px 12px', fontSize: '13px', color: '#111827', borderBottom: '1px solid #f3f4f6', verticalAlign: 'middle' },
+  th: { textAlign: 'left', padding: '10px 12px', fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', letterSpacing: 0, borderBottom: '1px solid var(--nv-border)', background: 'var(--nv-surface-alt)' },
+  td: { padding: '14px 12px', fontVariantNumeric: 'tabular-nums', fontSize: '14px', color: 'var(--nv-text-primary)', borderBottom: '1px solid var(--nv-border-dim)', verticalAlign: 'middle' },
 
   // ── Status badges ──
-  badge: (st) => ({
-    padding: '2px 9px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase',
-    background: (st === 'approved' || st === 'paid') ? '#dcfce7' : (st === 'rejected' || st === 'expired') ? '#fee2e2' : st === 'warning' ? '#fff7ed' : '#f9fafb',
-    color: (st === 'approved' || st === 'paid') ? '#15803d' : (st === 'rejected' || st === 'expired') ? '#dc2626' : st === 'warning' ? '#c2410c' : '#6b7280',
-    border: `1px solid ${(st === 'approved' || st === 'paid') ? '#bbf7d0' : (st === 'rejected' || st === 'expired') ? '#fecaca' : st === 'warning' ? '#fed7aa' : '#e5e7eb'}`
-  }),
+  // Prompt 127: same tones as the job pages (statusTones.js). COI 'expired' reads as rejected, 'warning' as pending.
+  badge: (st) => ({ ...pillStyle(st === 'expired' ? 'rejected' : st === 'warning' ? 'pending' : statusTone(st)), padding: '2px 9px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase' }),
 
   // ── Form containers ──
-  formBox: { background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.25rem' },
-  emptyMsg: { textAlign: 'center', color: '#9ca3af', fontSize: '14px', padding: '3rem 0' },
+  formBox: { background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.25rem' },
+  emptyMsg: { textAlign: 'center', color: 'var(--nv-text-tertiary)', fontSize: '14px', padding: '3rem 0' },
 }
 
 const IconCal      = () => <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -937,7 +934,7 @@ export default function AdminPortal() {
 
   const lienList = billing.filter(b => b.status === 'approved' && (!filterLienJob || b.job_id === filterLienJob))
 
-  if (loading) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#ffffff', color: '#111827' }}>Loading...</div>
+  if (loading) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)' }}>Loading...</div>
 
   const pendingBillingCount = unpaidNvBilling.length // NV-pays unpaid only (prompt 123)
   const navItems = [
@@ -1059,23 +1056,23 @@ export default function AdminPortal() {
           return (
             <div>
               <div style={{ marginBottom: '1.5rem' }}>
-                <p style={{ margin: '0 0 2px', fontSize: '20px', fontWeight: '700', color: '#111827' }}>{monthNames[month]} {year}</p>
-                <p style={{ margin: 0, fontSize: '12px', color: '#6b7280' }}>{jobs.length} jobs tracked</p>
+                <p style={{ margin: '0 0 2px', fontSize: '20px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{monthNames[month]} {year}</p>
+                <p style={{ margin: 0, fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{jobs.length} jobs tracked</p>
               </div>
 
               {/* Stats row */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '1.5rem' }}>
                 {[
-                  { label: 'Submitted this month', value: `$${monthBilling.reduce((a, b) => a + Number(b.amount_billed || 0), 0).toLocaleString()}`, count: monthBilling.length, accent: '#2563eb' },
+                  { label: 'Submitted this month', value: `$${monthBilling.reduce((a, b) => a + Number(b.amount_billed || 0), 0).toLocaleString()}`, count: monthBilling.length, accent: 'var(--nv-blue)' },
                   // Settled (paid in full) this month, by actual paid amount; legacy null amount = net.
-                  { label: 'Paid in full this month', value: `$${monthPaid.reduce((a, b) => a + billingPaidAmount(b), 0).toLocaleString()}`, count: monthPaid.length, accent: '#16a34a' },
+                  { label: 'Paid in full this month', value: `$${monthPaid.reduce((a, b) => a + billingPaidAmount(b), 0).toLocaleString()}`, count: monthPaid.length, accent: 'var(--nv-green)' },
                   // NV-pays unpaid only — same count as the Billing badge (prompt 123).
-                  { label: 'Unpaid approved', value: `${unpaidNvBilling.length}`, count: null, accent: unpaidNvBilling.length > 0 ? '#e8590c' : '#555' },
+                  { label: 'Unpaid approved', value: `${unpaidNvBilling.length}`, count: null, accent: unpaidNvBilling.length > 0 ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)' },
                 ].map(stat => (
-                  <div key={stat.label} style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '1rem 1.25rem' }}>
-                    <p style={{ margin: '0 0 6px', fontSize: '10px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>{stat.label}</p>
+                  <div key={stat.label} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '10px', padding: '1rem 1.25rem' }}>
+                    <p style={{ margin: '0 0 6px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '2px', textTransform: 'uppercase' }}>{stat.label}</p>
                     <p style={{ margin: 0, fontSize: '22px', fontWeight: '800', color: stat.accent }}>{stat.value}</p>
-                    {stat.count !== null && <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#6b7280' }}>{stat.count} submission{stat.count !== 1 ? 's' : ''}</p>}
+                    {stat.count !== null && <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{stat.count} submission{stat.count !== 1 ? 's' : ''}</p>}
                   </div>
                 ))}
               </div>
@@ -1083,21 +1080,21 @@ export default function AdminPortal() {
               {/* Nav + legend */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                 <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#bfdbfe' }} /><span style={{ fontSize: '11px', color: '#4b5563' }}>Billing submitted</span></div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#dcfce7' }} /><span style={{ fontSize: '11px', color: '#4b5563' }}>Payment made</span></div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#3a1a00' }} /><span style={{ fontSize: '11px', color: '#4b5563' }}>COI expiration</span></div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#bfdbfe' }} /><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Billing submitted</span></div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '10px', height: '10px', borderRadius: '2px', background: 'var(--nv-green-bg)' }} /><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Payment made</span></div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#fed7aa' }} /><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>COI expiration</span></div>
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  <button style={{ padding: '6px 14px', background: '#ffffff', border: '1px solid #222', borderRadius: '6px', color: '#6b7280', cursor: 'pointer', fontSize: '13px' }} onClick={() => setCalMonth(m => { const d = new Date(m.year, m.month - 1, 1); return { year: d.getFullYear(), month: d.getMonth() } })}>‹</button>
-                  <button style={{ padding: '6px 14px', background: '#ffffff', border: '1px solid #222', borderRadius: '6px', color: '#e8590c', cursor: 'pointer', fontSize: '12px', fontWeight: '700' }} onClick={() => setCalMonth({ year: today.getFullYear(), month: today.getMonth() })}>Today</button>
-                  <button style={{ padding: '6px 14px', background: '#ffffff', border: '1px solid #222', borderRadius: '6px', color: '#6b7280', cursor: 'pointer', fontSize: '13px' }} onClick={() => setCalMonth(m => { const d = new Date(m.year, m.month + 1, 1); return { year: d.getFullYear(), month: d.getMonth() } })}>›</button>
+                  <button style={{ padding: '6px 14px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-dim)', borderRadius: '6px', color: 'var(--nv-text-secondary)', cursor: 'pointer', fontSize: '14px' }} onClick={() => setCalMonth(m => { const d = new Date(m.year, m.month - 1, 1); return { year: d.getFullYear(), month: d.getMonth() } })}>‹</button>
+                  <button style={{ padding: '6px 14px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-dim)', borderRadius: '6px', color: 'var(--nv-orange-text)', cursor: 'pointer', fontSize: '13px', fontWeight: '700' }} onClick={() => setCalMonth({ year: today.getFullYear(), month: today.getMonth() })}>Today</button>
+                  <button style={{ padding: '6px 14px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-dim)', borderRadius: '6px', color: 'var(--nv-text-secondary)', cursor: 'pointer', fontSize: '14px' }} onClick={() => setCalMonth(m => { const d = new Date(m.year, m.month + 1, 1); return { year: d.getFullYear(), month: d.getMonth() } })}>›</button>
                 </div>
               </div>
 
-              <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', overflow: 'hidden' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', borderBottom: '1px solid #e5e7eb' }}>
+              <div style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', overflow: 'hidden' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', borderBottom: '1px solid var(--nv-border)' }}>
                   {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
-                    <div key={d} style={{ textAlign: 'center', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', padding: '10px 0', textTransform: 'uppercase' }}>{d}</div>
+                    <div key={d} style={{ textAlign: 'center', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', padding: '10px 0', textTransform: 'uppercase' }}>{d}</div>
                   ))}
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
@@ -1110,22 +1107,22 @@ export default function AdminPortal() {
                     const row = Math.floor(i / 7)
                     const totalRows = cells.length / 7
                     return (
-                      <div key={i} style={{ minHeight: '88px', padding: '6px', borderRight: col < 6 ? '1px solid #f0f0f0' : 'none', borderBottom: row < totalRows - 1 ? '1px solid #f0f0f0' : 'none', background: isToday ? 'rgba(232,89,12,0.04)' : 'transparent' }}>
+                      <div key={i} style={{ minHeight: '88px', padding: '6px', borderRight: col < 6 ? '1px solid var(--nv-border-dim)' : 'none', borderBottom: row < totalRows - 1 ? '1px solid var(--nv-border-dim)' : 'none', background: isToday ? 'rgba(232,89,12,0.04)' : 'transparent' }}>
                         {day && (
                           <>
-                            <div style={{ fontSize: '12px', fontWeight: isToday ? '800' : '500', color: isToday ? '#e8590c' : '#555', marginBottom: '4px' }}>{day}</div>
+                            <div style={{ fontSize: '13px', fontWeight: isToday ? '800' : '500', color: isToday ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)', marginBottom: '4px' }}>{day}</div>
                             {bills.map((b, idx) => (
-                              <div key={`bill-${idx}`} onClick={() => setActiveTab('billing')} style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '4px', padding: '2px 6px', marginBottom: '3px', fontSize: '10px', color: '#93c5fd', lineHeight: '1.3', fontWeight: '600', cursor: 'pointer' }}>
+                              <div key={`bill-${idx}`} onClick={() => setActiveTab('billing')} style={{ background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)', borderRadius: '4px', padding: '2px 6px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-blue)', lineHeight: '1.3', fontWeight: '600', cursor: 'pointer' }}>
                                 #{b.jobs?.job_number}
                               </div>
                             ))}
                             {paids.map((b, idx) => (
-                              <div key={`paid-${idx}`} onClick={() => setActiveTab('payments')} style={{ background: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '4px', padding: '2px 6px', marginBottom: '3px', fontSize: '10px', color: '#86efac', lineHeight: '1.3', fontWeight: '600', cursor: 'pointer' }}>
+                              <div key={`paid-${idx}`} onClick={() => setActiveTab('payments')} style={{ background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '4px', padding: '2px 6px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-green)', lineHeight: '1.3', fontWeight: '600', cursor: 'pointer' }}>
                                 paid #{b.jobs?.job_number}
                               </div>
                             ))}
                             {cois.map((c, idx) => (
-                              <div key={`coi-${idx}`} onClick={() => setActiveTab('coi')} style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '4px', padding: '2px 6px', marginBottom: '3px', fontSize: '10px', color: '#e8590c', lineHeight: '1.3', fontWeight: '600', cursor: 'pointer' }}>
+                              <div key={`coi-${idx}`} onClick={() => setActiveTab('coi')} style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '4px', padding: '2px 6px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-orange-text)', lineHeight: '1.3', fontWeight: '600', cursor: 'pointer' }}>
                                 COI {c.company_name?.split(' ')[0]}
                               </div>
                             ))}
@@ -1170,7 +1167,7 @@ export default function AdminPortal() {
 
                 {showAddCost && (
                   <div style={s.formBox}>
-                    <p style={{ margin: '0 0 1rem', fontSize: '12px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>New direct cost</p>
+                    <p style={{ margin: '0 0 1rem', fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>New direct cost</p>
                     <form onSubmit={addCost}>
                       <div style={{ ...s.grid3, marginBottom: '12px' }} className="rx-grid-3">
                         <div>
@@ -1199,8 +1196,8 @@ export default function AdminPortal() {
                         <div>
                           <label style={s.label}>Amount *</label>
                           <input type="number" step="0.01" inputMode="decimal" style={s.input} value={costForm.amount} onChange={e => { const v = e.target.value; setCostAmountErr(''); setCostForm(f => dcAmountInputState(f, v)) }} required placeholder="Use − for a return" />
-                          {dcReturnHint(costForm.amount) && <div style={{ fontSize: '12px', color: '#dc2626', fontWeight: '600', marginTop: '4px' }}>{dcReturnHint(costForm.amount)}</div>}
-                          {costAmountErr && <div style={{ fontSize: '12px', color: '#dc2626', marginTop: '4px' }}>{costAmountErr}</div>}
+                          {dcReturnHint(costForm.amount) && <div style={{ fontSize: '13px', color: 'var(--nv-red)', fontWeight: '600', marginTop: '4px' }}>{dcReturnHint(costForm.amount)}</div>}
+                          {costAmountErr && <div style={{ fontSize: '13px', color: 'var(--nv-red)', marginTop: '4px' }}>{costAmountErr}</div>}
                         </div>
                       </div>
                       <div style={{ ...s.grid2, marginBottom: '12px' }} className="rx-grid-2">
@@ -1219,7 +1216,7 @@ export default function AdminPortal() {
                       <div style={{ marginBottom: '12px' }}>
                         <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                           <input type="checkbox" checked={!!costForm.is_credit || isNegativeDcInput(costForm.amount)} disabled={isNegativeDcInput(costForm.amount)} onChange={e => { const checked = e.target.checked; setCostAmountErr(''); setCostForm(f => dcCreditInputState(f, checked)) }} />
-                          <span style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600' }}>This is a return / credit (reduces job cost total)</span>
+                          <span style={{ fontSize: '14px', color: 'var(--nv-red)', fontWeight: '600' }}>This is a return / credit (reduces job cost total)</span>
                         </label>
                       </div>
                       <button type="submit" style={{ ...s.btn, opacity: savingCost ? 0.6 : 1 }} disabled={savingCost}>{savingCost ? 'Saving...' : 'Add cost'}</button>
@@ -1257,19 +1254,19 @@ export default function AdminPortal() {
                               </button>
                             </td>
                             <td style={s.td}>{c.cost_date ? new Date(c.cost_date).toLocaleDateString() : '—'}</td>
-                            <td style={s.td}><span style={{ color: '#111827', fontWeight: '600' }}>#{c.jobs?.job_number}</span><br /><span style={{ fontSize: '11px', color: '#6b7280' }}>{c.jobs?.project_name}</span></td>
-                            <td style={s.td}>{c.description}{c.notes ? <><br /><span style={{ fontSize: '11px', color: '#6b7280' }}>{c.notes}</span></> : ''}</td>
-                            <td style={s.td}><span style={{ fontSize: '12px', background: '#f0f0f0', border: '1px solid #d1d5db', borderRadius: '4px', padding: '2px 8px' }}>{c.category}</span></td>
-                            <td style={s.td}>{c.budget_items ? <>{c.budget_items.cost_code ? <span style={{ color: '#6b7280', fontSize: '11px' }}>{c.budget_items.cost_code} · </span> : ''}{c.budget_items.description}</> : <span style={{ color: '#6b7280' }}>No budget line</span>}</td>
-                            <td style={{ ...s.td, textAlign: 'right', fontWeight: '700', color: signedDcAmount(c) < 0 ? '#dc2626' : '#111827' }}>{signedDcAmount(c) < 0 ? '−' : ''}${Math.abs(signedDcAmount(c)).toLocaleString()}</td>
+                            <td style={s.td}><span style={{ color: 'var(--nv-text-primary)', fontWeight: '600' }}>#{c.jobs?.job_number}</span><br /><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{c.jobs?.project_name}</span></td>
+                            <td style={s.td}>{c.description}{c.notes ? <><br /><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{c.notes}</span></> : ''}</td>
+                            <td style={s.td}><span style={{ fontSize: '13px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '4px', padding: '2px 8px' }}>{c.category}</span></td>
+                            <td style={s.td}>{c.budget_items ? <>{c.budget_items.cost_code ? <span style={{ color: 'var(--nv-text-secondary)', fontSize: '12px' }}>{c.budget_items.cost_code} · </span> : ''}{c.budget_items.description}</> : <span style={{ ...pillStyle('neutral'), padding: '1px 7px', whiteSpace: 'nowrap' }}>No budget line</span>}</td>
+                            <td style={{ ...s.td, textAlign: 'right', fontWeight: '700', color: signedDcAmount(c) < 0 ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>{signedDcAmount(c) < 0 ? '−' : ''}${Math.abs(signedDcAmount(c)).toLocaleString()}</td>
                             <td style={s.td}><span style={s.badge(c.status)}>{c.status}</span></td>
-                            <td style={s.td}>{teamMap[c.submitted_by] || '—'}<br /><span style={{ fontSize: '11px', color: '#6b7280' }}>{c.created_at ? new Date(c.created_at).toLocaleDateString() : ''}</span></td>
+                            <td style={s.td}>{teamMap[c.submitted_by] || '—'}<br /><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{c.created_at ? new Date(c.created_at).toLocaleDateString() : ''}</span></td>
                           </tr>
                         ))}
                         <tr>
                           <td style={s.td} />
-                          <td colSpan={5} style={{ ...s.td, fontWeight: '700', color: '#6b7280', fontSize: '12px', letterSpacing: '1px', textTransform: 'uppercase' }}>Total</td>
-                          <td style={{ ...s.td, textAlign: 'right', fontWeight: '800', color: '#e8590c', fontSize: '16px' }}>{(() => { const t = filteredCosts.reduce((a, c) => a + signedDcAmount(c), 0); return `${t < 0 ? '−' : ''}$${Math.abs(t).toLocaleString()}` })()}</td>
+                          <td colSpan={5} style={{ ...s.td, fontWeight: '700', color: 'var(--nv-text-secondary)', fontSize: '13px' }}>Total</td>
+                          <td style={{ ...s.td, textAlign: 'right', fontWeight: '800', color: 'var(--nv-orange-text)', fontSize: '16px' }}>{(() => { const t = filteredCosts.reduce((a, c) => a + signedDcAmount(c), 0); return `${t < 0 ? '−' : ''}$${Math.abs(t).toLocaleString()}` })()}</td>
                           <td style={s.td} />
                           <td style={s.td} />
                         </tr>
@@ -1297,42 +1294,42 @@ export default function AdminPortal() {
                 const pay = billingPaymentSummary(sub) // net / paid-to-date / remaining, in cents-safe dollars
                 const isOwnerPays = ownerPaysBilling(sub.jobs, sub) // never true in the NV queue; kept for the badges
                 return (
-                  <div key={sub.id} style={{ border: `1px solid ${sub.ready_to_pay ? '#bbf7d0' : sub.nv_cuts_check ? '#fed7aa' : '#e5e7eb'}`, borderRadius: '8px', marginBottom: '8px', overflow: 'hidden' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: sub.ready_to_pay ? '#f0fdf4' : sub.nv_cuts_check ? '#fff7ed' : '#f9fafb', cursor: 'pointer', flexWrap: 'wrap', gap: '10px' }} onClick={() => { setExpandedBill(isExpanded ? null : sub.id); setPayingId(null) }}>
+                  <div key={sub.id} style={{ border: `1px solid ${sub.ready_to_pay ? 'var(--nv-st-ready-bd)' : sub.nv_cuts_check ? '#fed7aa' : 'var(--nv-border)'}`, borderRadius: '8px', marginBottom: '8px', overflow: 'hidden' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: sub.ready_to_pay ? 'var(--nv-st-ready-bg)' : sub.nv_cuts_check ? '#fff7ed' : 'var(--nv-surface-alt)', cursor: 'pointer', flexWrap: 'wrap', gap: '10px' }} onClick={() => { setExpandedBill(isExpanded ? null : sub.id); setPayingId(null) }}>
                       <div style={{ flex: 1, minWidth: '200px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{sub.company_name}</span>
-                          {String(sub.company_name || '').trim() && (() => { const m = coiBadgeModel(findDirectoryEntry(directory, sub.company_name)); return <span style={{ fontSize: '10px', fontWeight: '700', padding: '2px 7px', borderRadius: '10px', background: m.bg, color: m.color, border: `1px solid ${m.border}`, whiteSpace: 'nowrap' }}>{m.label}</span> })()}
-                          {sub.ready_to_pay && <span style={{ fontSize: '10px', color: '#16a34a', background: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '4px', padding: '2px 8px', fontWeight: '800', letterSpacing: '0.5px' }}>✓ Ready to Pay</span>}
-                          {isOwnerPays && <span style={{ fontSize: '10px', color: '#2563eb', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>Owner Pays</span>}
-                          {!isOwnerPays && <span style={{ fontSize: '10px', color: '#e8590c', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>NV Invoice</span>}
+                          <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{sub.company_name}</span>
+                          {String(sub.company_name || '').trim() && (() => { const m = coiBadgeModel(findDirectoryEntry(directory, sub.company_name)); return <span style={{ fontSize: '12px', fontWeight: '700', padding: '2px 7px', borderRadius: '10px', background: m.bg, color: m.color, border: `1px solid ${m.border}`, whiteSpace: 'nowrap' }}>{m.label}</span> })()}
+                          {sub.ready_to_pay && <span style={{ ...pillStyle('ready'), fontWeight: '700' }} className={pillClassName('ready')}>✓ Ready to Pay</span>}
+                          {isOwnerPays && <span style={{ fontSize: '12px', color: 'var(--nv-blue)', background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>Owner Pays</span>}
+                          {!isOwnerPays && <span style={{ fontSize: '12px', color: 'var(--nv-orange-text)', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>NV Invoice</span>}
                         </div>
-                        <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '3px' }}>#{sub.jobs?.job_number} — {sub.jobs?.project_name}{sub.submitted_at ? ' · ' + new Date(sub.submitted_at).toLocaleDateString() : ''}{sub.invoice_number ? <span style={{ color: '#6b7280', marginLeft: '6px' }}>· INV# {sub.invoice_number}</span> : null}</div>
+                        <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '3px' }}>#{sub.jobs?.job_number} — {sub.jobs?.project_name}{sub.submitted_at ? ' · ' + new Date(sub.submitted_at).toLocaleDateString() : ''}{sub.invoice_number ? <span style={{ color: 'var(--nv-text-secondary)', marginLeft: '6px' }}>· INV# {sub.invoice_number}</span> : null}</div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontSize: '18px', fontWeight: '800', color: sub.ready_to_pay ? '#16a34a' : '#111827', fontFamily: 'monospace' }}>{fmtAmt(netAmt)}</div>
-                          {retainageAmt > 0 && <div style={{ fontSize: '11px', color: '#6b7280' }}>gross {fmtAmt(grossAmt)} · −{fmtAmt(retainageAmt)} ret.</div>}
-                          {pay.partial && <div style={{ fontSize: '11px', color: '#b45309', fontWeight: '700' }}>Partially paid {fmtAmt(pay.paid)} · {fmtAmt(pay.remaining)} remaining</div>}
+                          <div style={{ fontSize: '18px', fontWeight: '800', color: sub.ready_to_pay ? 'var(--nv-st-ready-fg)' : 'var(--nv-text-primary)', fontFamily: 'monospace' }}>{fmtAmt(netAmt)}</div>
+                          {retainageAmt > 0 && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>gross {fmtAmt(grossAmt)} · −{fmtAmt(retainageAmt)} ret.</div>}
+                          {pay.partial && <div style={{ fontSize: '12px', color: 'var(--nv-yellow)', fontWeight: '700' }}>Partially paid {fmtAmt(pay.paid)} · {fmtAmt(pay.remaining)} remaining</div>}
                         </div>
-                        <span style={{ color: '#6b7280', fontSize: '18px' }}>{isExpanded ? '∧' : '∨'}</span>
+                        <span style={{ color: 'var(--nv-text-secondary)', fontSize: '18px' }}>{isExpanded ? '∧' : '∨'}</span>
                       </div>
                     </div>
                     {isExpanded && (
-                      <div style={{ padding: '1rem 1.25rem', borderTop: '1px solid #f0f0f0' }}>
+                      <div style={{ padding: '1rem 1.25rem', borderTop: '1px solid var(--nv-border-dim)' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '10px', marginBottom: '1rem' }}>
-                          <div><div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px', textTransform: 'uppercase', letterSpacing: '1px' }}>Period</div><div style={{ fontSize: '13px', color: '#374151' }}>{sub.billing_period ? new Date(sub.billing_period).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : '—'}</div></div>
-                          <div><div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px', textTransform: 'uppercase', letterSpacing: '1px' }}>% Complete</div><div style={{ fontSize: '13px', color: '#374151' }}>{sub.pct_complete ?? '—'}%</div></div>
-                          <div><div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px', textTransform: 'uppercase', letterSpacing: '1px' }}>Gross Invoice</div><div style={{ fontSize: '13px', color: '#374151' }}>{fmtAmt(grossAmt)}</div></div>
-                          <div><div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px', textTransform: 'uppercase', letterSpacing: '1px' }}>Retainage Held</div><div style={{ fontSize: '13px', color: '#e8590c' }}>−{fmtAmt(retainageAmt)}</div></div>
-                          <div><div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px', textTransform: 'uppercase', letterSpacing: '1px' }}>Net to Pay</div><div style={{ fontSize: '15px', fontWeight: '700', color: '#111827', fontFamily: 'monospace' }}>{fmtAmt(netAmt)}</div></div>
-                          {pay.partial && <div><div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px', textTransform: 'uppercase', letterSpacing: '1px' }}>Paid to date</div><div style={{ fontSize: '13px', color: '#16a34a', fontFamily: 'monospace' }}>{fmtAmt(pay.paid)}</div></div>}
-                          {pay.partial && <div><div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px', textTransform: 'uppercase', letterSpacing: '1px' }}>Remaining</div><div style={{ fontSize: '15px', fontWeight: '700', color: '#b45309', fontFamily: 'monospace' }}>{fmtAmt(pay.remaining)}</div></div>}
+                          <div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '3px', textTransform: 'uppercase' }}>Period</div><div style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{sub.billing_period ? new Date(sub.billing_period).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : '—'}</div></div>
+                          <div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '3px', textTransform: 'uppercase' }}>% Complete</div><div style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{sub.pct_complete ?? '—'}%</div></div>
+                          <div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '3px', textTransform: 'uppercase' }}>Gross Invoice</div><div style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{fmtAmt(grossAmt)}</div></div>
+                          <div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '3px', textTransform: 'uppercase' }}>Retainage Held</div><div style={{ fontSize: '14px', color: 'var(--nv-orange-text)' }}>−{fmtAmt(retainageAmt)}</div></div>
+                          <div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '3px', textTransform: 'uppercase' }}>Net to Pay</div><div style={{ fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)', fontFamily: 'monospace' }}>{fmtAmt(netAmt)}</div></div>
+                          {pay.partial && <div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '3px', textTransform: 'uppercase' }}>Paid to date</div><div style={{ fontSize: '14px', color: 'var(--nv-green)', fontFamily: 'monospace' }}>{fmtAmt(pay.paid)}</div></div>}
+                          {pay.partial && <div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '3px', textTransform: 'uppercase' }}>Remaining</div><div style={{ fontSize: '15px', fontWeight: '700', color: 'var(--nv-yellow)', fontFamily: 'monospace' }}>{fmtAmt(pay.remaining)}</div></div>}
                         </div>
-                        {sub.work_description && <div style={{ fontSize: '13px', color: '#6b7280', marginBottom: '1rem', lineHeight: '1.6' }}>{sub.work_description}</div>}
+                        {sub.work_description && <div style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', marginBottom: '1rem', lineHeight: '1.6' }}>{sub.work_description}</div>}
                         {editingBillId === sub.id ? (
                           <div style={{ ...s.formBox, marginTop: 0 }}>
-                            <p style={{ margin: '0 0 12px', fontSize: '12px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Edit billing</p>
+                            <p style={{ margin: '0 0 12px', fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Edit billing</p>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
                               <div><label style={s.label}>Invoice #</label><input style={s.input} value={editBillForm.invoice_number} onChange={e => setEditBillForm(f => ({ ...f, invoice_number: e.target.value }))} placeholder={sub.invoice_number || 'Invoice number'} /></div>
                               <div><label style={s.label}>Amount billed ($)</label><input type="number" step="0.01" min="0" style={s.input} value={editBillForm.amount_billed} onChange={e => setEditBillForm(f => ({ ...f, amount_billed: e.target.value }))} placeholder={grossAmt.toFixed(2)} /></div>
@@ -1346,8 +1343,8 @@ export default function AdminPortal() {
                           </div>
                         ) : payingId === sub.id ? (
                           <div style={{ ...s.formBox, marginTop: 0 }}>
-                            <p style={{ margin: '0 0 6px', fontSize: '12px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Record payment</p>
-                            <p style={{ margin: '0 0 12px', fontSize: '12px', color: '#4b5563' }}>Net due {fmtAmt(pay.net)} · paid to date {fmtAmt(pay.paid)} · <strong>remaining {fmtAmt(pay.remaining)}</strong>. Enter the amount of <em>this</em> check; it is added to paid to date. The billing is marked paid only when the remaining balance is covered.</p>
+                            <p style={{ margin: '0 0 6px', fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Record payment</p>
+                            <p style={{ margin: '0 0 12px', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Net due {fmtAmt(pay.net)} · paid to date {fmtAmt(pay.paid)} · <strong>remaining {fmtAmt(pay.remaining)}</strong>. Enter the amount of <em>this</em> check; it is added to paid to date. The billing is marked paid only when the remaining balance is covered.</p>
                             <div style={{ ...s.grid3, marginBottom: '10px' }} className="rx-grid-3">
                               <div><label style={s.label}>Payment date</label><input type="date" style={{ ...s.input, colorScheme: 'dark' }} value={payForm.paid_at} onChange={e => setPayForm(f => ({ ...f, paid_at: e.target.value }))} /></div>
                               <div><label style={s.label}>Amount of this payment ($)</label><input type="number" step="0.01" min="0.01" style={s.input} placeholder={pay.remaining.toFixed(2)} value={payForm.payment_amount} onChange={e => setPayForm(f => ({ ...f, payment_amount: e.target.value }))} /></div>
@@ -1359,7 +1356,7 @@ export default function AdminPortal() {
                             </div>
                             {(() => {
                               const w = paymentMismatchWarning(sub, payForm.payment_amount)
-                              return w ? <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', padding: '8px 12px', borderRadius: '6px', fontSize: '12px', marginBottom: '10px' }}>⚠ {w}</div> : null
+                              return w ? <div style={{ background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', color: 'var(--nv-yellow)', padding: '8px 12px', borderRadius: '6px', fontSize: '13px', marginBottom: '10px' }}>⚠ {w}</div> : null
                             })()}
                             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                               <button style={{ ...s.btn, opacity: savingPay ? 0.6 : 1 }} disabled={savingPay} onClick={() => markPaid(sub.id)}>{savingPay ? 'Saving...' : 'Save payment'}</button>
@@ -1381,7 +1378,7 @@ export default function AdminPortal() {
 
               return (
                 <>
-                  {payMsg && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '12px 16px', borderRadius: '8px', fontSize: '13px', marginBottom: '1rem' }}>{payMsg}</div>}
+                  {payMsg && <div style={{ background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', padding: '12px 16px', borderRadius: '8px', fontSize: '14px', marginBottom: '1rem' }}>{payMsg}</div>}
 
                   <div style={s.filterRow}>
                     <select style={s.filterSelect} value={filterBillJob} onChange={e => setFilterBillJob(e.target.value)}>
@@ -1395,9 +1392,9 @@ export default function AdminPortal() {
 
                   {readyBills.length > 0 && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: '800', color: '#16a34a', letterSpacing: '2px', textTransform: 'uppercase' }}>✓ Ready to Pay — {readyBills.length}</span>
-                      <div style={{ flex: 1, height: '1px', background: '#bbf7d0' }} />
-                      <span style={{ fontSize: '11px', color: '#3a6a3a', fontFamily: 'monospace' }}>{fmtAmt(readyBills.reduce((s, b) => s + billingPaymentSummary(b).remaining, 0))} remaining</span>
+                      <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--nv-st-ready-fg)' }}>✓ Ready to Pay — {readyBills.length}</span>
+                      <div style={{ flex: 1, height: '1px', background: 'var(--nv-st-ready-bd)' }} />
+                      <span style={{ fontSize: '12px', color: 'var(--nv-st-ready-fg)', fontFamily: 'monospace' }}>{fmtAmt(readyBills.reduce((s, b) => s + billingPaymentSummary(b).remaining, 0))} remaining</span>
                     </div>
                   )}
 
@@ -1405,15 +1402,15 @@ export default function AdminPortal() {
 
                   {readyBills.length > 0 && pendingBills.length > 0 && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '16px 0 10px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: '800', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>Pending — {pendingBills.length}</span>
-                      <div style={{ flex: 1, height: '1px', background: '#e5e7eb' }} />
+                      <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--nv-st-pending-fg)' }}>Pending — {pendingBills.length}</span>
+                      <div style={{ flex: 1, height: '1px', background: 'var(--nv-st-pending-bd)' }} />
                     </div>
                   )}
 
                   {pendingBills.length > 0 && !readyBills.length && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: '800', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>Pending — {pendingBills.length}</span>
-                      <div style={{ flex: 1, height: '1px', background: '#e5e7eb' }} />
+                      <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--nv-st-pending-fg)' }}>Pending — {pendingBills.length}</span>
+                      <div style={{ flex: 1, height: '1px', background: 'var(--nv-st-pending-bd)' }} />
                     </div>
                   )}
 
@@ -1424,26 +1421,26 @@ export default function AdminPortal() {
                       count, even when the PM marked them ready to pay. Payment is recorded on the job. */}
                   {ownerPaysUnpaidBilling.length > 0 && (
                     <details id="owner-pays-billings" style={{ marginTop: '24px' }}>
-                      <summary style={{ cursor: 'pointer', fontSize: '11px', fontWeight: '800', color: '#2563eb', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '10px' }}>
+                      <summary style={{ cursor: 'pointer', fontSize: '12px', fontWeight: '800', color: 'var(--nv-blue)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '10px' }}>
                         Owner Pays — {ownerPaysUnpaidBilling.length}
-                        <span style={{ fontSize: '11px', fontWeight: '400', color: '#6b7280', letterSpacing: 0, textTransform: 'none', marginLeft: '8px' }}>The owner writes these checks — not in NV&apos;s check queue</span>
+                        <span style={{ fontSize: '12px', fontWeight: '400', color: 'var(--nv-text-secondary)', letterSpacing: 0, textTransform: 'none', marginLeft: '8px' }}>The owner writes these checks — not in NV&apos;s check queue</span>
                       </summary>
                       {ownerPaysUnpaidBilling.map(sub => {
                         const grossAmt = parseFloat(sub.amount_billed || 0)
                         const retainageAmt = parseFloat(sub.retainage_held || 0)
                         return (
-                          <div key={sub.id} data-owner-pays-card style={{ border: '1px solid #bfdbfe', borderRadius: '8px', marginBottom: '8px', padding: '10px 16px', background: '#f8fbff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                          <div key={sub.id} data-owner-pays-card style={{ border: '1px solid var(--nv-blue-border)', borderRadius: '8px', marginBottom: '8px', padding: '10px 16px', background: 'var(--nv-tint-blue)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                             <div style={{ flex: 1, minWidth: '200px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{sub.company_name}</span>
-                                <span style={{ fontSize: '10px', color: '#2563eb', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>Owner Pays</span>
+                                <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{sub.company_name}</span>
+                                <span style={{ fontSize: '12px', color: 'var(--nv-blue)', background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)', borderRadius: '4px', padding: '2px 7px', fontWeight: '700' }}>Owner Pays</span>
                               </div>
-                              <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '3px' }}>#{sub.jobs?.job_number} — {sub.jobs?.project_name}{sub.submitted_at ? ' · ' + new Date(sub.submitted_at).toLocaleDateString() : ''}{sub.invoice_number ? ' · INV# ' + sub.invoice_number : ''}</div>
+                              <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '3px' }}>#{sub.jobs?.job_number} — {sub.jobs?.project_name}{sub.submitted_at ? ' · ' + new Date(sub.submitted_at).toLocaleDateString() : ''}{sub.invoice_number ? ' · INV# ' + sub.invoice_number : ''}</div>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                               <div style={{ textAlign: 'right' }}>
-                                <div style={{ fontSize: '15px', fontWeight: '700', color: '#111827', fontFamily: 'monospace' }}>{fmtAmt(grossAmt - retainageAmt)}</div>
-                                {retainageAmt > 0 && <div style={{ fontSize: '11px', color: '#6b7280' }}>gross {fmtAmt(grossAmt)} · −{fmtAmt(retainageAmt)} ret.</div>}
+                                <div style={{ fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)', fontFamily: 'monospace' }}>{fmtAmt(grossAmt - retainageAmt)}</div>
+                                {retainageAmt > 0 && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>gross {fmtAmt(grossAmt)} · −{fmtAmt(retainageAmt)} ret.</div>}
                               </div>
                               {sub.doc_url && <button style={s.btnSm('blue')} onClick={() => openStorageFile(supabase, 'billing-docs', sub.doc_url, 3600)}>View Invoice</button>}
                               <button style={s.btnSm('gray')} onClick={() => router.push(jobHrefById(sub.job_id, jobs, 'billing'))}>Open job</button>
@@ -1475,7 +1472,7 @@ export default function AdminPortal() {
                       <option value="">All jobs</option>
                       {jobs.map(j => <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>)}
                     </select>
-                    <span style={{ fontSize: '12px', color: '#6b7280', alignSelf: 'center' }}>{paidList.length} payment{paidList.length !== 1 ? 's' : ''}</span>
+                    <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', alignSelf: 'center' }}>{paidList.length} payment{paidList.length !== 1 ? 's' : ''}</span>
                   </div>
 
                   {paidList.length === 0 ? <div style={s.emptyMsg}>{partialList.length ? 'No billings paid in full yet.' : 'No payments recorded yet.'}</div> : (
@@ -1501,19 +1498,19 @@ export default function AdminPortal() {
                             const paidAmt = paySum.paid
                             return (
                               <tr key={sub.id}>
-                                <td style={s.td}><span style={{ fontWeight: '600', color: '#111827' }}>{sub.company_name}</span></td>
-                                <td style={s.td}><span style={{ color: '#111827' }}>#{sub.jobs?.job_number}</span><br /><span style={{ fontSize: '11px', color: '#6b7280' }}>{sub.jobs?.project_name}</span></td>
+                                <td style={s.td}><span style={{ fontWeight: '600', color: 'var(--nv-text-primary)' }}>{sub.company_name}</span></td>
+                                <td style={s.td}><span style={{ color: 'var(--nv-text-primary)' }}>#{sub.jobs?.job_number}</span><br /><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{sub.jobs?.project_name}</span></td>
                                 <td style={s.td}>{sub.billing_period ? new Date(sub.billing_period).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '—'}</td>
-                                <td style={{ ...s.td, textAlign: 'right', color: '#6b7280' }}>${grossAmt.toLocaleString()}</td>
-                                <td style={{ ...s.td, textAlign: 'right', color: '#e8590c' }}>{retainageAmt > 0 ? `-$${retainageAmt.toLocaleString()}` : '—'}</td>
-                                <td style={{ ...s.td, textAlign: 'right', fontWeight: '700', color: '#16a34a' }}>${paidAmt.toLocaleString()}{paySum.mismatch && <div title="Marked paid with an amount different from net (billed − retainage). Recorded before partial payments were tracked — review." style={{ fontSize: '10px', color: '#b45309', fontWeight: '600' }}>≠ net ${paySum.net.toLocaleString()} — review</div>}</td>
+                                <td style={{ ...s.td, textAlign: 'right', color: 'var(--nv-text-secondary)' }}>${grossAmt.toLocaleString()}</td>
+                                <td style={{ ...s.td, textAlign: 'right', color: 'var(--nv-orange-text)' }}>{retainageAmt > 0 ? `-$${retainageAmt.toLocaleString()}` : '—'}</td>
+                                <td style={{ ...s.td, textAlign: 'right', fontWeight: '700', color: 'var(--nv-green)' }}>${paidAmt.toLocaleString()}{paySum.mismatch && <div title="Marked paid with an amount different from net (billed − retainage). Recorded before partial payments were tracked — review." style={{ fontSize: '12px', color: 'var(--nv-yellow)', fontWeight: '600' }}>≠ net ${paySum.net.toLocaleString()} — review</div>}</td>
                                 <td style={s.td}>{new Date(sub.paid_at).toLocaleDateString()}</td>
                                 <td style={s.td}>
                                   {sub.payment_method || '—'}
                                   {editingCheckFor === sub.id ? (
                                     <div style={{ display: 'flex', gap: '4px', marginTop: '4px', alignItems: 'center' }}>
                                       <input
-                                        style={{ ...s.input, padding: '4px 8px', fontSize: '12px', width: '100px' }}
+                                        style={{ ...s.input, padding: '4px 8px', fontSize: '13px', width: '100px' }}
                                         value={editCheckNum}
                                         onChange={e => setEditCheckNum(e.target.value)}
                                         placeholder="Check #"
@@ -1524,8 +1521,8 @@ export default function AdminPortal() {
                                     </div>
                                   ) : (
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: sub.check_number ? '4px' : '0' }}>
-                                      {sub.check_number && <span style={{ fontSize: '11px', color: '#6b7280' }}>Check #{sub.check_number}</span>}
-                                      <button style={{ ...s.btnSm('gray'), padding: '2px 8px', fontSize: '10px' }} onClick={() => { setEditingCheckFor(sub.id); setEditCheckNum(sub.check_number || '') }}>
+                                      {sub.check_number && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Check #{sub.check_number}</span>}
+                                      <button style={{ ...s.btnSm('gray'), padding: '2px 8px', fontSize: '12px' }} onClick={() => { setEditingCheckFor(sub.id); setEditCheckNum(sub.check_number || '') }}>
                                         {sub.check_number ? 'Edit #' : '+ Check #'}
                                       </button>
                                     </div>
@@ -1535,8 +1532,8 @@ export default function AdminPortal() {
                             )
                           })}
                           <tr>
-                            <td colSpan={5} style={{ ...s.td, fontWeight: '700', color: '#6b7280', fontSize: '12px', letterSpacing: '1px', textTransform: 'uppercase' }}>Total paid in full</td>
-                            <td style={{ ...s.td, textAlign: 'right', fontWeight: '800', color: '#16a34a', fontSize: '16px' }}>${totalPaid.toLocaleString()}</td>
+                            <td colSpan={5} style={{ ...s.td, fontWeight: '700', color: 'var(--nv-text-secondary)', fontSize: '13px' }}>Total paid in full</td>
+                            <td style={{ ...s.td, textAlign: 'right', fontWeight: '800', color: 'var(--nv-green)', fontSize: '16px' }}>${totalPaid.toLocaleString()}</td>
                             <td colSpan={2} style={s.td} />
                           </tr>
                         </tbody>
@@ -1546,7 +1543,7 @@ export default function AdminPortal() {
 
                   {partialList.length > 0 && (
                     <div style={{ marginTop: '1.5rem' }}>
-                      <p style={{ margin: '0 0 8px', fontSize: '12px', fontWeight: '800', color: '#b45309', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Partial payments — billing still unpaid ({partialList.length})</p>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: '800', color: 'var(--nv-yellow)', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Partial payments — billing still unpaid ({partialList.length})</p>
                       <div className="rx-table-scroll" style={{ overflowX: 'auto' }}>
                         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                           <thead>
@@ -1564,24 +1561,24 @@ export default function AdminPortal() {
                               const ps = billingPaymentSummary(sub)
                               return (
                                 <tr key={sub.id}>
-                                  <td style={s.td}><span style={{ fontWeight: '600', color: '#111827' }}>{sub.company_name}</span></td>
+                                  <td style={s.td}><span style={{ fontWeight: '600', color: 'var(--nv-text-primary)' }}>{sub.company_name}</span></td>
                                   <td style={s.td}>#{sub.jobs?.job_number}</td>
                                   <td style={{ ...s.td, textAlign: 'right' }}>${ps.net.toLocaleString()}</td>
-                                  <td style={{ ...s.td, textAlign: 'right', fontWeight: '700', color: '#16a34a' }}>${ps.paid.toLocaleString()}</td>
-                                  <td style={{ ...s.td, textAlign: 'right', fontWeight: '700', color: '#b45309' }}>${ps.remaining.toLocaleString()}</td>
-                                  <td style={{ ...s.td, fontSize: '11px', color: '#6b7280', whiteSpace: 'pre-wrap' }}>{sub.payment_notes || '—'}</td>
+                                  <td style={{ ...s.td, textAlign: 'right', fontWeight: '700', color: 'var(--nv-green)' }}>${ps.paid.toLocaleString()}</td>
+                                  <td style={{ ...s.td, textAlign: 'right', fontWeight: '700', color: 'var(--nv-yellow)' }}>${ps.remaining.toLocaleString()}</td>
+                                  <td style={{ ...s.td, fontSize: '12px', color: 'var(--nv-text-secondary)', whiteSpace: 'pre-wrap' }}>{sub.payment_notes || '—'}</td>
                                 </tr>
                               )
                             })}
                             <tr>
-                              <td colSpan={3} style={{ ...s.td, fontWeight: '700', color: '#6b7280', fontSize: '12px', letterSpacing: '1px', textTransform: 'uppercase' }}>Total partial payments</td>
-                              <td style={{ ...s.td, textAlign: 'right', fontWeight: '800', color: '#16a34a' }}>${totalPartial.toLocaleString()}</td>
+                              <td colSpan={3} style={{ ...s.td, fontWeight: '700', color: 'var(--nv-text-secondary)', fontSize: '13px' }}>Total partial payments</td>
+                              <td style={{ ...s.td, textAlign: 'right', fontWeight: '800', color: 'var(--nv-green)' }}>${totalPartial.toLocaleString()}</td>
                               <td colSpan={2} style={s.td} />
                             </tr>
                           </tbody>
                         </table>
                       </div>
-                      <p style={{ margin: '8px 0 0', fontSize: '12px', color: '#4b5563' }}>All money recorded: ${(totalPaid + totalPartial).toLocaleString()} (paid in full ${totalPaid.toLocaleString()} + partial ${totalPartial.toLocaleString()}).</p>
+                      <p style={{ margin: '8px 0 0', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>All money recorded: ${(totalPaid + totalPartial).toLocaleString()} (paid in full ${totalPaid.toLocaleString()} + partial ${totalPartial.toLocaleString()}).</p>
                     </div>
                   )}
                 </>
@@ -1612,7 +1609,7 @@ export default function AdminPortal() {
                 if (!r.ok || !r.data?.signedUrl) { alert('Could not open the invoice: ' + (r.ok ? 'no link returned' : r.error)); return null }
                 return r.data.signedUrl
               })
-              const pill = st => { const c = PO_PAY_COLORS[st] || PO_PAY_COLORS.no_invoice; return <span style={{ padding: '2px 9px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase', color: c.color, background: c.bg, border: `1px solid ${c.border}`, whiteSpace: 'nowrap' }}>{PO_PAY_LABELS[st] || st}</span> }
+              const pill = st => { const tone = statusTone(st); return <span style={{ ...pillStyle(tone), padding: '2px 9px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase', whiteSpace: 'nowrap' }} className={pillClassName(tone)}>{PO_PAY_LABELS[st] || st}</span> }
               return (
                 <>
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
@@ -1621,9 +1618,9 @@ export default function AdminPortal() {
                       const active = poView === c.key
                       return (
                         <button key={c.key} onClick={() => { setPoView(c.key); setPayingInvId(null); setPoInvMsg('') }}
-                          style={{ padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', textAlign: 'left', border: active ? '2px solid #e8590c' : '1px solid #e5e7eb', background: active ? '#fff7ed' : '#fff' }}>
-                          <div style={{ fontSize: '12px', fontWeight: '700', color: active ? '#c2410c' : '#374151' }}>{c.label}{st ? ` · ${st.count}` : ''}</div>
-                          {st && <div style={{ fontSize: '11px', color: '#6b7280', fontFamily: 'monospace' }}>{fmtAmt(st.total)}{st.overdue ? <span style={{ color: '#dc2626', fontWeight: '700' }}> · {st.overdue} overdue</span> : null}</div>}
+                          style={{ padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', textAlign: 'left', border: active ? '2px solid var(--nv-orange)' : '1px solid var(--nv-border)', background: active ? '#fff7ed' : 'var(--nv-surface)' }}>
+                          <div style={{ fontSize: '13px', fontWeight: '700', color: active ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)' }}>{c.label}{st ? ` · ${st.count}` : ''}</div>
+                          {st && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontFamily: 'monospace' }}>{fmtAmt(st.total)}{st.overdue ? <span style={{ color: 'var(--nv-red)', fontWeight: '700' }}> · {st.overdue} overdue</span> : null}</div>}
                         </button>
                       )
                     })}
@@ -1636,16 +1633,16 @@ export default function AdminPortal() {
                           <option value="">All jobs</option>
                           {jobs.map(j => <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>)}
                         </select>
-                        <span style={{ fontSize: '12px', color: '#6b7280', alignSelf: 'center' }}>
+                        <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', alignSelf: 'center' }}>
                           {poView === 'ready_to_pay' && 'Approved by the job PM/APM or an Owner. Earliest due first.'}
                           {poView === 'needs_approval' && 'Waiting on the job PM/APM (or an Owner) to approve. The office cannot approve.'}
                           {poView === 'paid' && 'Paid in full by NV.'}
                           {poView === 'owner' && 'The owner pays these vendors directly — not on the NV check list.'}
                         </span>
                       </div>
-                      {poInvMissing && <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', padding: '12px 16px', borderRadius: '8px', fontSize: '13px', marginBottom: '1rem' }}>{MIGRATION_082_SHORT} Ask Peyton to apply supabase/migrations/082_po_invoices_ready_to_pay.sql.</div>}
-                      {poInvError && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '12px 16px', borderRadius: '8px', fontSize: '13px', marginBottom: '1rem' }}>{poInvError}</div>}
-                      {poInvMsg && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '12px 16px', borderRadius: '8px', fontSize: '13px', marginBottom: '1rem' }}>{poInvMsg}</div>}
+                      {poInvMissing && <div style={{ background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', color: 'var(--nv-yellow)', padding: '12px 16px', borderRadius: '8px', fontSize: '14px', marginBottom: '1rem' }}>{MIGRATION_082_SHORT} Ask Peyton to apply supabase/migrations/082_po_invoices_ready_to_pay.sql.</div>}
+                      {poInvError && <div style={{ background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', padding: '12px 16px', borderRadius: '8px', fontSize: '14px', marginBottom: '1rem' }}>{poInvError}</div>}
+                      {poInvMsg && <div style={{ background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', padding: '12px 16px', borderRadius: '8px', fontSize: '14px', marginBottom: '1rem' }}>{poInvMsg}</div>}
                       {!poInvMissing && (rows.length === 0 ? <div style={s.emptyMsg}>{poView === 'ready_to_pay' ? 'Nothing is ready to pay.' : 'No invoices here.'}</div> : (
                         <div className="rx-table-scroll" style={{ overflowX: 'auto' }}>
                           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -1669,23 +1666,23 @@ export default function AdminPortal() {
                                 const paying = payingInvId === inv.id
                                 return (
                                   <React.Fragment key={inv.id}>
-                                    <tr style={{ background: inv.overdue ? '#fffbeb' : undefined }}>
+                                    <tr style={{ background: inv.overdue ? 'var(--nv-tint-amber)' : undefined }}>
                                       <td style={{ ...s.td, whiteSpace: 'nowrap' }}>
                                         {inv.status === 'paid' || inv.status === 'paid_by_owner' ? fmtD(inv.last_payment_date || inv.paid_at) : fmtD(inv.due_date)}
-                                        {inv.overdue && <div style={{ fontSize: '10px', fontWeight: '800', color: '#dc2626', letterSpacing: '0.5px' }}>OVERDUE</div>}
+                                        {inv.overdue && <div style={{ fontSize: '12px', fontWeight: '800', color: 'var(--nv-red)' }}>OVERDUE</div>}
                                       </td>
                                       <td style={s.td}><span style={{ fontWeight: '600' }}>{inv.po?.vendor_name || '—'}</span></td>
-                                      <td style={s.td}><span style={{ cursor: 'pointer', color: '#111827' }} onClick={() => router.push(jobHrefById(inv.po?.job_id, jobs, 'po'))}>#{inv.job?.job_number}</span><br /><span style={{ fontSize: '11px', color: '#6b7280' }}>{inv.job?.project_name}</span></td>
-                                      <td style={s.td}>{inv.po?.po_number}{inv.payer_source === 'override' && <div style={{ fontSize: '10px', color: '#6b7280' }}>payer set on PO</div>}</td>
-                                      <td style={s.td}>{inv.invoice_number}<div style={{ fontSize: '11px', color: '#6b7280' }}>{fmtD(inv.invoice_date)}</div></td>
+                                      <td style={s.td}><span style={{ cursor: 'pointer', color: 'var(--nv-text-primary)' }} onClick={() => router.push(jobHrefById(inv.po?.job_id, jobs, 'po'))}>#{inv.job?.job_number}</span><br /><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{inv.job?.project_name}</span></td>
+                                      <td style={s.td}>{inv.po?.po_number}{inv.payer_source === 'override' && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>payer set on PO</div>}</td>
+                                      <td style={s.td}>{inv.invoice_number}<div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{fmtD(inv.invoice_date)}</div></td>
                                       <td style={{ ...s.td, textAlign: 'right', fontWeight: '700', fontFamily: 'monospace' }}>
                                         {fmtAmt(poView === 'ready_to_pay' ? remaining : inv.amount)}
-                                        {Number(inv.paid_amount) > 0 && inv.status === 'ready_to_pay' && <div style={{ fontSize: '11px', color: '#b45309', fontWeight: '600' }}>of {fmtAmt(inv.amount)} · {fmtAmt(inv.paid_amount)} paid</div>}
-                                        {inv.check_number && inv.status !== 'ready_to_pay' && <div style={{ fontSize: '11px', color: '#6b7280', fontWeight: '400' }}>Check # {inv.check_number}</div>}
+                                        {Number(inv.paid_amount) > 0 && inv.status === 'ready_to_pay' && <div style={{ fontSize: '12px', color: 'var(--nv-yellow)', fontWeight: '600' }}>of {fmtAmt(inv.amount)} · {fmtAmt(inv.paid_amount)} paid</div>}
+                                        {inv.check_number && inv.status !== 'ready_to_pay' && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontWeight: '400' }}>Check # {inv.check_number}</div>}
                                       </td>
                                       <td style={{ ...s.td, textAlign: 'right' }}>{inv.status === 'paid' || inv.status === 'paid_by_owner' ? '—' : (inv.days_waiting ?? '—')}</td>
-                                      <td style={s.td}>{inv.has_attachment ? <button style={s.btnSm('blue')} onClick={() => openInvoice(inv)}>📎 View</button> : <span style={{ color: '#dc2626', fontSize: '11px', fontWeight: '600' }}>No file</span>}</td>
-                                      <td style={s.td}>{pill(inv.status)}{inv.sent_back_reason && inv.status === 'needs_approval' && <div style={{ fontSize: '11px', color: '#b91c1c', marginTop: '3px', maxWidth: '220px' }}>Sent back: {inv.sent_back_reason}</div>}</td>
+                                      <td style={s.td}>{inv.has_attachment ? <button style={s.btnSm('blue')} onClick={() => openInvoice(inv)}>📎 View</button> : <span style={{ color: 'var(--nv-red)', fontSize: '12px', fontWeight: '600' }}>No file</span>}</td>
+                                      <td style={s.td}>{pill(inv.status)}{inv.sent_back_reason && inv.status === 'needs_approval' && <div style={{ fontSize: '12px', color: 'var(--nv-red)', marginTop: '3px', maxWidth: '220px' }}>Sent back: {inv.sent_back_reason}</div>}</td>
                                       <td style={{ ...s.td, whiteSpace: 'nowrap' }}>
                                         {inv.status === 'ready_to_pay' && poInvCan.mark_paid && !paying && <button style={s.btnSm('green')} onClick={() => { setPayingInvId(inv.id); setPoInvMsg(''); setPayInvForm({ check_number: '', paid_on: todayCentral(), amount: remaining.toFixed(2), payment_notes: '' }) }}>Mark paid</button>}{' '}
                                         {inv.status === 'needs_approval' && poInvCan.approve && <button style={s.btnSm('green')} onClick={() => approvePOInvoice(inv)}>Approve</button>}{' '}
@@ -1694,7 +1691,7 @@ export default function AdminPortal() {
                                     </tr>
                                     {paying && (
                                       <tr>
-                                        <td colSpan={10} style={{ ...s.td, background: '#f9fafb' }}>
+                                        <td colSpan={10} style={{ ...s.td, background: 'var(--nv-surface-alt)' }}>
                                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px', alignItems: 'end' }}>
                                             <div><label style={s.label}>Check #</label><input style={s.input} value={payInvForm.check_number} onChange={e => setPayInvForm(f => ({ ...f, check_number: e.target.value }))} autoFocus /></div>
                                             <div><label style={s.label}>Check date</label><input type="date" style={s.input} value={payInvForm.paid_on} onChange={e => setPayInvForm(f => ({ ...f, paid_on: e.target.value }))} /></div>
@@ -1705,7 +1702,7 @@ export default function AdminPortal() {
                                               <button style={s.btnGray} onClick={() => setPayingInvId(null)}>Cancel</button>
                                             </div>
                                           </div>
-                                          {Number(payInvForm.amount) > 0 && Number(payInvForm.amount) < remaining - 0.005 && <div style={{ fontSize: '12px', color: '#b45309', marginTop: '6px' }}>Partial payment: {fmtAmt(remaining - Number(payInvForm.amount))} stays on Ready to pay.</div>}
+                                          {Number(payInvForm.amount) > 0 && Number(payInvForm.amount) < remaining - 0.005 && <div style={{ fontSize: '13px', color: 'var(--nv-yellow)', marginTop: '6px' }}>Partial payment: {fmtAmt(remaining - Number(payInvForm.amount))} stays on Ready to pay.</div>}
                                         </td>
                                       </tr>
                                     )}
@@ -1722,10 +1719,10 @@ export default function AdminPortal() {
                   {poView === 'all_pos' && (() => {
               const PO_STATUSES = ['draft', 'issued', 'received', 'closed']
               const PO_BADGE = {
-                draft:    { color: '#6b7280', bg: '#f3f4f6', border: '#d1d5db' },
-                issued:   { color: '#c2410c', bg: '#fff7ed', border: '#fed7aa' },
-                received: { color: '#15803d', bg: '#dcfce7', border: '#bbf7d0' },
-                closed:   { color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
+                draft:    { color: 'var(--nv-text-secondary)', bg: 'var(--nv-surface-inset)', border: 'var(--nv-border-strong)' },
+                issued:   { color: 'var(--nv-orange-text)', bg: '#fff7ed', border: '#fed7aa' },
+                received: { color: 'var(--nv-green)', bg: 'var(--nv-green-bg)', border: 'var(--nv-green-border)' },
+                closed:   { color: 'var(--nv-blue)', bg: 'var(--nv-blue-bg)', border: 'var(--nv-blue-border)' },
               }
               const fmtAmt = n => '$' + parseFloat(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
               const poList = purchaseOrders.filter(po =>
@@ -1749,10 +1746,10 @@ export default function AdminPortal() {
                       <option value="">All statuses</option>
                       {PO_STATUSES.map(st => <option key={st} value={st}>{st === 'closed' ? 'Closed (legacy)' : st.charAt(0).toUpperCase() + st.slice(1)}</option>)}
                     </select>
-                    <span style={{ fontSize: '12px', color: '#6b7280', alignSelf: 'center' }}>{poList.length} purchase order{poList.length !== 1 ? 's' : ''}</span>
+                    <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', alignSelf: 'center' }}>{poList.length} purchase order{poList.length !== 1 ? 's' : ''}</span>
                   </div>
 
-                  {poError && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '12px 16px', borderRadius: '8px', fontSize: '13px', marginBottom: '1rem' }}>{poError}</div>}
+                  {poError && <div style={{ background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', padding: '12px 16px', borderRadius: '8px', fontSize: '14px', marginBottom: '1rem' }}>{poError}</div>}
 
                   {poLoading && purchaseOrders.length === 0 ? <div style={s.emptyMsg}>Loading...</div> : poList.length === 0 ? <div style={s.emptyMsg}>No purchase orders found.</div> : (
                     <div className="rx-table-scroll" style={{ overflowX: 'auto' }}>
@@ -1774,23 +1771,23 @@ export default function AdminPortal() {
                             const date = po.issued_date || po.created_at
                             return (
                               <tr key={po.id} style={{ cursor: 'pointer' }} onClick={() => router.push(jobHrefById(po.job_id, jobs, 'po'))}>
-                                <td style={s.td}><span style={{ color: '#111827' }}>#{po.jobs?.job_number}</span><br /><span style={{ fontSize: '11px', color: '#6b7280' }}>{po.jobs?.project_name}</span></td>
-                                <td style={s.td}><span style={{ fontWeight: '600', color: '#111827' }}>{po.po_number}</span>{po.description && <><br /><span style={{ fontSize: '11px', color: '#6b7280' }}>{po.description}</span></>}</td>
+                                <td style={s.td}><span style={{ color: 'var(--nv-text-primary)' }}>#{po.jobs?.job_number}</span><br /><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{po.jobs?.project_name}</span></td>
+                                <td style={s.td}><span style={{ fontWeight: '600', color: 'var(--nv-text-primary)' }}>{po.po_number}</span>{po.description && <><br /><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{po.description}</span></>}</td>
                                 <td style={s.td}>{po.vendor_name}</td>
                                 <td style={{ ...s.td, textAlign: 'right', fontWeight: '600' }}>{fmtAmt(po.amount)}</td>
-                                <td style={s.td}><span style={{ padding: '2px 9px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase', color: badge.color, background: badge.bg, border: `1px solid ${badge.border}` }}>{po.status}</span></td>
+                                <td style={s.td}><span style={{ padding: '2px 9px', borderRadius: '4px', fontSize: '12px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase', color: badge.color, background: badge.bg, border: `1px solid ${badge.border}` }}>{po.status}</span></td>
                                 <td style={s.td}>{date ? new Date(po.issued_date ? date + 'T00:00:00' : date).toLocaleDateString() : '—'}</td>
                                 <td style={s.td}>
                                   {po.attachment_url
                                     ? <button style={s.btnSm('blue')} onClick={e => { e.stopPropagation(); openAttachment(po.attachment_url) }}>View</button>
-                                    : <span style={{ color: '#9ca3af' }}>—</span>}
+                                    : <span style={{ color: 'var(--nv-text-tertiary)' }}>—</span>}
                                 </td>
                               </tr>
                             )
                           })}
                           <tr>
-                            <td colSpan={3} style={{ ...s.td, fontWeight: '700', color: '#6b7280', fontSize: '12px', letterSpacing: '1px', textTransform: 'uppercase' }}>Total</td>
-                            <td style={{ ...s.td, textAlign: 'right', fontWeight: '800', color: '#111827' }}>{fmtAmt(totalAmt)}</td>
+                            <td colSpan={3} style={{ ...s.td, fontWeight: '700', color: 'var(--nv-text-secondary)', fontSize: '13px' }}>Total</td>
+                            <td style={{ ...s.td, textAlign: 'right', fontWeight: '800', color: 'var(--nv-text-primary)' }}>{fmtAmt(totalAmt)}</td>
                             <td colSpan={3} style={s.td} />
                           </tr>
                         </tbody>
@@ -1818,11 +1815,11 @@ export default function AdminPortal() {
               })
               return (
                 <>
-                  {dirMsg && <div style={{ background: dirMsg.startsWith('✓') ? '#dcfce7' : '#fef2f2', border: `1px solid ${dirMsg.startsWith('✓') ? '#bbf7d0' : '#fecaca'}`, color: dirMsg.startsWith('✓') ? '#16a34a' : '#dc2626', padding: '12px 16px', borderRadius: '8px', fontSize: '13px', marginBottom: '1rem' }}>{dirMsg}</div>}
+                  {dirMsg && <div style={{ background: dirMsg.startsWith('✓') ? 'var(--nv-green-bg)' : 'var(--nv-red-bg)', border: `1px solid ${dirMsg.startsWith('✓') ? 'var(--nv-green-border)' : 'var(--nv-red-border)'}`, color: dirMsg.startsWith('✓') ? 'var(--nv-green)' : 'var(--nv-red)', padding: '12px 16px', borderRadius: '8px', fontSize: '14px', marginBottom: '1rem' }}>{dirMsg}</div>}
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '8px' }}>
                     <div style={s.filterRow} style={{ margin: 0, flexWrap: 'wrap', gap: '8px', display: 'flex', alignItems: 'center' }}>
-                      <input style={{ ...s.filterSelect, minWidth: '220px', color: '#111827' }} placeholder="Search company, contact, email..." value={dirSearch} onChange={e => setDirSearch(e.target.value)} />
+                      <input style={{ ...s.filterSelect, minWidth: '220px', color: 'var(--nv-text-primary)' }} placeholder="Search company, contact, email..." value={dirSearch} onChange={e => setDirSearch(e.target.value)} />
                       <select style={s.filterSelect} value={filterDirTrade} onChange={e => setFilterDirTrade(e.target.value)}>
                         <option value="">All trades</option>
                         {TRADES.map(t => <option key={t} value={t}>{t}</option>)}
@@ -1834,7 +1831,7 @@ export default function AdminPortal() {
                         <option value="missing-coi">COI missing/expired</option>
                         <option value="missing-address">Missing address</option>
                       </select>
-                      <span style={{ fontSize: '12px', color: '#6b7280' }}>{dirFiltered.length} sub{dirFiltered.length !== 1 ? 's' : ''}</span>
+                      <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{dirFiltered.length} sub{dirFiltered.length !== 1 ? 's' : ''}</span>
                     </div>
                     <button style={s.btnSm('orange')} onClick={() => { setShowAddDir(v => !v); setDirMsg('') }}>
                       {showAddDir ? 'Cancel' : '+ Add subcontractor'}
@@ -1843,7 +1840,7 @@ export default function AdminPortal() {
 
                   {showAddDir && (
                     <div style={s.formBox}>
-                      <p style={{ margin: '0 0 1rem', fontSize: '12px', fontWeight: '700', color: '#e8590c', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Add subcontractor</p>
+                      <p style={{ margin: '0 0 1rem', fontSize: '13px', fontWeight: '700', color: 'var(--nv-orange-text)' }}>Add subcontractor</p>
                       <form onSubmit={addDirEntry}>
                         <div style={{ ...s.grid2, marginBottom: '10px' }} className="rx-grid-2">
                           <div><label style={s.label}>Company name *</label><input style={s.input} required value={addDirForm.company_name} onChange={e => setAddDirForm(f => ({ ...f, company_name: e.target.value }))} placeholder="ABC Framing LLC" /></div>
@@ -1882,40 +1879,40 @@ export default function AdminPortal() {
                         const bothKey = `${d.id}-both`
                         const isExpanded = expandedDirId === d.id
                         return (
-                          <div key={d.id} style={{ border: '1px solid #e5e7eb', borderRadius: '10px', marginBottom: '8px', overflow: 'hidden' }}>
+                          <div key={d.id} style={{ border: '1px solid var(--nv-border)', borderRadius: '10px', marginBottom: '8px', overflow: 'hidden' }}>
                             {/* Row header */}
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', cursor: 'pointer', background: '#f9fafb' }}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', cursor: 'pointer', background: 'var(--nv-surface-alt)' }}
                               onClick={() => { setExpandedDirId(isExpanded ? null : d.id); setEditingDirId(null) }}>
                               <div style={{ flex: 1, minWidth: 0 }}>
-                                <span style={{ fontWeight: '700', color: '#111827', fontSize: '14px' }}>{d.company_name}</span>
-                                {d.trade && <span style={{ fontSize: '12px', color: '#6b7280', marginLeft: '10px' }}>{d.trade}</span>}
-                                {d.contact_name && <span style={{ fontSize: '12px', color: '#6b7280', marginLeft: '10px' }}>{d.contact_name}</span>}
-                                {d.email && <span style={{ fontSize: '11px', color: '#6b7280', marginLeft: '10px' }}>{d.email}</span>}
+                                <span style={{ fontWeight: '700', color: 'var(--nv-text-primary)', fontSize: '14px' }}>{d.company_name}</span>
+                                {d.trade && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginLeft: '10px' }}>{d.trade}</span>}
+                                {d.contact_name && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginLeft: '10px' }}>{d.contact_name}</span>}
+                                {d.email && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginLeft: '10px' }}>{d.email}</span>}
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                                {isBlankAddress(d.address) && <span style={{ ...s.badge('warning'), fontSize: '10px' }}>No address</span>}
-                                <span style={{ ...s.badge(hasW9 ? 'approved' : 'rejected'), fontSize: '10px' }}>{hasW9 ? 'W-9 ✓' : 'W-9 ✗'}</span>
-                                <span style={{ ...s.badge(st === 'active' ? 'approved' : st === 'expired' ? 'rejected' : st === 'warning' ? 'warning' : 'none'), fontSize: '10px' }}>
+                                {isBlankAddress(d.address) && <span style={{ ...s.badge('warning'), fontSize: '12px' }}>No address</span>}
+                                <span style={{ ...s.badge(hasW9 ? 'approved' : 'rejected'), fontSize: '12px' }}>{hasW9 ? 'W-9 ✓' : 'W-9 ✗'}</span>
+                                <span style={{ ...s.badge(st === 'active' ? 'approved' : st === 'expired' ? 'rejected' : st === 'warning' ? 'warning' : 'none'), fontSize: '12px' }}>
                                   COI {st === 'active' ? '✓' : st === 'expired' ? 'Exp' : st === 'warning' ? '~30d' : '✗'}
                                 </span>
-                                <span style={{ color: '#6b7280', fontSize: '16px' }}>{isExpanded ? '▲' : '▼'}</span>
+                                <span style={{ color: 'var(--nv-text-secondary)', fontSize: '16px' }}>{isExpanded ? '▲' : '▼'}</span>
                               </div>
                             </div>
 
                             {/* Expanded detail */}
                             {isExpanded && (
-                              <div style={{ padding: '1.25rem', borderTop: '1px solid #e5e7eb', background: '#f9fafb' }}>
+                              <div style={{ padding: '1.25rem', borderTop: '1px solid var(--nv-border)', background: 'var(--nv-surface-alt)' }}>
 
                                 {/* Info / Edit */}
                                 {editingDirId !== d.id ? (
                                   <div style={{ marginBottom: '1.25rem' }}>
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '10px' }} className="rx-grid-3">
-                                      <div><div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px', letterSpacing: '1px', textTransform: 'uppercase' }}>Email</div><div style={{ fontSize: '13px', color: '#374151' }}>{d.email || '—'}</div></div>
-                                      <div><div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px', letterSpacing: '1px', textTransform: 'uppercase' }}>Phone</div><div style={{ fontSize: '13px', color: '#374151' }}>{d.phone || '—'}</div></div>
-                                      <div><div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px', letterSpacing: '1px', textTransform: 'uppercase' }}>License</div><div style={{ fontSize: '13px', color: '#374151' }}>{d.license_number || '—'}</div></div>
-                                      <div><div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px', letterSpacing: '1px', textTransform: 'uppercase' }}>Address</div><div style={{ fontSize: '13px', color: '#374151' }}>{d.address || '—'}</div></div>
-                                      <div><div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px', letterSpacing: '1px', textTransform: 'uppercase' }}>COI Expiration</div><div style={{ fontSize: '13px', color: st === 'expired' ? '#dc2626' : st === 'warning' ? '#e8590c' : '#374151' }}>{d.coi_expiration ? new Date(d.coi_expiration).toLocaleDateString() : '—'}</div></div>
-                                      {d.scope_description && <div style={{ gridColumn: 'span 3' }}><div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px', letterSpacing: '1px', textTransform: 'uppercase' }}>Scope</div><div style={{ fontSize: '13px', color: '#374151', lineHeight: '1.6' }}>{d.scope_description}</div></div>}
+                                      <div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '3px' }}>Email</div><div style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{d.email || '—'}</div></div>
+                                      <div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '3px' }}>Phone</div><div style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{d.phone || '—'}</div></div>
+                                      <div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '3px' }}>License</div><div style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{d.license_number || '—'}</div></div>
+                                      <div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '3px' }}>Address</div><div style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{d.address || '—'}</div></div>
+                                      <div><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '3px' }}>COI Expiration</div><div style={{ fontSize: '14px', color: st === 'expired' ? 'var(--nv-red)' : st === 'warning' ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)' }}>{d.coi_expiration ? new Date(d.coi_expiration).toLocaleDateString() : '—'}</div></div>
+                                      {d.scope_description && <div style={{ gridColumn: 'span 3' }}><div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '3px' }}>Scope</div><div style={{ fontSize: '14px', color: 'var(--nv-text-primary)', lineHeight: '1.6' }}>{d.scope_description}</div></div>}
                                     </div>
                                     <button style={s.btnSm('orange')} onClick={() => {
                                       setEditingDirId(d.id)
@@ -1929,8 +1926,8 @@ export default function AdminPortal() {
                                     }}>Edit info</button>
                                   </div>
                                 ) : (
-                                  <div style={{ background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '8px', padding: '1rem', marginBottom: '1.25rem' }}>
-                                    <p style={{ margin: '0 0 1rem', fontSize: '12px', fontWeight: '700', color: '#e8590c', letterSpacing: '1px', textTransform: 'uppercase' }}>Editing {d.company_name}</p>
+                                  <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', padding: '1rem', marginBottom: '1.25rem' }}>
+                                    <p style={{ margin: '0 0 1rem', fontSize: '13px', fontWeight: '700', color: 'var(--nv-orange-text)', letterSpacing: '1px', textTransform: 'uppercase' }}>Editing {d.company_name}</p>
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }} className="rx-grid-2">
                                       <div><label style={s.label}>Company name</label><input style={s.input} value={editDirForm.company_name} onChange={e => setEditDirForm(f => ({ ...f, company_name: e.target.value }))} /></div>
                                       <div><label style={s.label}>Contact name</label><input style={s.input} value={editDirForm.contact_name} onChange={e => setEditDirForm(f => ({ ...f, contact_name: e.target.value }))} /></div>
@@ -1950,13 +1947,13 @@ export default function AdminPortal() {
                                 )}
 
                                 {/* Documents */}
-                                <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1rem', marginBottom: '1rem' }}>
-                                  <p style={{ margin: '0 0 12px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Documents</p>
+                                <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1rem', marginBottom: '1rem' }}>
+                                  <p style={{ margin: '0 0 12px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Documents</p>
 
                                   {/* W-9 */}
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px', flexWrap: 'wrap' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 14px', background: hasW9 ? '#dcfce7' : '#1a0a0a', border: `1px solid ${hasW9 ? '#bbf7d0' : '#3a1a1a'}`, borderRadius: '8px', minWidth: '100px' }}>
-                                      <span style={{ fontSize: '12px', fontWeight: '700', color: hasW9 ? '#16a34a' : '#dc2626' }}>{hasW9 ? '✓' : '✗'} W-9</span>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 14px', background: hasW9 ? 'var(--nv-green-bg)' : 'var(--nv-red-bg)', border: `1px solid ${hasW9 ? 'var(--nv-green-border)' : 'var(--nv-red-border)'}`, borderRadius: '8px', minWidth: '100px' }}>
+                                      <span style={{ fontSize: '13px', fontWeight: '700', color: hasW9 ? 'var(--nv-green)' : 'var(--nv-red)' }}>{hasW9 ? '✓' : '✗'} W-9</span>
                                     </div>
                                     {hasW9 && (
                                       <>
@@ -1973,8 +1970,8 @@ export default function AdminPortal() {
 
                                   {/* COI */}
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 14px', background: hasCOI && st === 'active' ? '#dcfce7' : '#1a0a0a', border: `1px solid ${hasCOI && st === 'active' ? '#bbf7d0' : '#3a1a1a'}`, borderRadius: '8px', minWidth: '100px' }}>
-                                      <span style={{ fontSize: '12px', fontWeight: '700', color: hasCOI && st === 'active' ? '#16a34a' : st === 'warning' ? '#e8590c' : '#dc2626' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 14px', background: hasCOI && st === 'active' ? 'var(--nv-green-bg)' : 'var(--nv-red-bg)', border: `1px solid ${hasCOI && st === 'active' ? 'var(--nv-green-border)' : 'var(--nv-red-border)'}`, borderRadius: '8px', minWidth: '100px' }}>
+                                      <span style={{ fontSize: '13px', fontWeight: '700', color: hasCOI && st === 'active' ? 'var(--nv-green)' : st === 'warning' ? 'var(--nv-orange-text)' : 'var(--nv-red)' }}>
                                         {hasCOI && st === 'active' ? '✓' : hasCOI ? '⚠' : '✗'} COI{d.coi_expiration ? ` · ${st === 'expired' ? 'expired ' : ''}${fmtCoiDate(d.coi_expiration)}` : hasCOI ? ' · no expiration date' : ''}
                                       </span>
                                     </div>
@@ -1990,8 +1987,8 @@ export default function AdminPortal() {
                                         onChange={e => { if (e.target.files?.[0]) setPendingCoi({ dirId: d.id, file: e.target.files[0], exp: '' }); e.target.value = '' }} />
                                     </label>
                                     {pendingCoi?.dirId === d.id && (
-                                      <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', flexWrap: 'wrap', flexBasis: '100%', padding: '10px 12px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px' }}>
-                                        <div style={{ fontSize: '12px', color: '#92400e', flexBasis: '100%' }}>New COI: <strong>{pendingCoi.file.name}</strong>. Enter the expiration date on this certificate.</div>
+                                      <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', flexWrap: 'wrap', flexBasis: '100%', padding: '10px 12px', background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '8px' }}>
+                                        <div style={{ fontSize: '13px', color: 'var(--nv-yellow)', flexBasis: '100%' }}>New COI: <strong>{pendingCoi.file.name}</strong>. Enter the expiration date on this certificate.</div>
                                         <div>
                                           <label style={s.label}>COI expiration *</label>
                                           <input type="date" required style={s.input} value={pendingCoi.exp} onChange={e => setPendingCoi(p => ({ ...p, exp: e.target.value }))} />
@@ -2009,7 +2006,7 @@ export default function AdminPortal() {
                                 {/* Request buttons */}
                                 {d.email && (needsW9 || needsCOI) && (
                                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '1rem' }}>
-                                    <span style={{ fontSize: '11px', color: '#6b7280', alignSelf: 'center', letterSpacing: '1px', textTransform: 'uppercase' }}>Request via email:</span>
+                                    <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', alignSelf: 'center' }}>Request via email:</span>
                                     {needsW9 && !docRequestSent[w9Key] && (
                                       <button style={{ ...s.btnSm('blue'), opacity: requestingDoc === w9Key ? 0.6 : 1 }} disabled={requestingDoc === w9Key} onClick={() => sendDocRequest(d.id, 'w9')}>
                                         {requestingDoc === w9Key ? '...' : 'Request W-9'}
@@ -2026,7 +2023,7 @@ export default function AdminPortal() {
                                       </button>
                                     )}
                                     {(docRequestSent[w9Key] || docRequestSent[coiKey] || docRequestSent[bothKey]) && (
-                                      <span style={{ fontSize: '12px', color: '#16a34a', alignSelf: 'center' }}>✓ Request sent</span>
+                                      <span style={{ fontSize: '13px', color: 'var(--nv-green)', alignSelf: 'center' }}>✓ Request sent</span>
                                     )}
                                   </div>
                                 )}
@@ -2034,9 +2031,9 @@ export default function AdminPortal() {
                                 {/* Portal access */}
                                 {d.email && (
                                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap' }}>
-                                    <span style={{ fontSize: '11px', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>Portal access:</span>
+                                    <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Portal access:</span>
                                     {inviteSentFor[d.id] ? (
-                                      <span style={{ fontSize: '12px', color: '#16a34a' }}>
+                                      <span style={{ fontSize: '13px', color: 'var(--nv-green)' }}>
                                         ✓ {inviteSentFor[d.id] === 'reset' ? 'Password reset sent' : 'Invite sent'} to {d.email}
                                       </span>
                                     ) : (
@@ -2055,27 +2052,27 @@ export default function AdminPortal() {
                                   const isInviting = teamInviteLoading === d.id
                                   const invResult = teamInviteResult[d.id]
                                   return (
-                                    <div style={{ border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1rem', marginBottom: '1rem' }}>
-                                      <p style={{ margin: '0 0 10px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Team members ({members.length})</p>
-                                      {members.length === 0 && <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 10px' }}>No users yet — invite someone below.</p>}
+                                    <div style={{ border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1rem', marginBottom: '1rem' }}>
+                                      <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Team members ({members.length})</p>
+                                      {members.length === 0 && <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0 0 10px' }}>No users yet — invite someone below.</p>}
                                       {members.map(m => {
                                         const isRegistered = !!m.full_name
                                         return (
-                                          <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 0', borderBottom: '1px solid #f0f0f0' }}>
+                                          <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 0', borderBottom: '1px solid var(--nv-border-dim)' }}>
                                             <div style={{ flex: 1, minWidth: 0 }}>
-                                              <div style={{ fontSize: '13px', color: isRegistered ? '#111827' : '#888' }}>{m.full_name || m.invite_email || 'Unknown'}</div>
-                                              {isRegistered && m.phone && <div style={{ fontSize: '11px', color: '#6b7280' }}>{m.phone}</div>}
-                                              {!isRegistered && m.invite_email && <div style={{ fontSize: '11px', color: '#6b7280' }}>{m.invite_email}</div>}
+                                              <div style={{ fontSize: '14px', color: isRegistered ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)' }}>{m.full_name || m.invite_email || 'Unknown'}</div>
+                                              {isRegistered && m.phone && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{m.phone}</div>}
+                                              {!isRegistered && m.invite_email && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{m.invite_email}</div>}
                                             </div>
                                             {isRegistered
-                                              ? <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '99px', background: '#dcfce7', color: '#16a34a', border: '1px solid #bbf7d0', flexShrink: 0 }}>Registered</span>
-                                              : <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '99px', background: '#fff7ed', color: '#e8590c', border: '1px solid #fed7aa', flexShrink: 0 }}>Invite sent</span>
+                                              ? <span style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '99px', background: 'var(--nv-green-bg)', color: 'var(--nv-green)', border: '1px solid var(--nv-green-border)', flexShrink: 0 }}>Registered</span>
+                                              : <span style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '99px', background: '#fff7ed', color: 'var(--nv-orange-text)', border: '1px solid #fed7aa', flexShrink: 0 }}>Invite sent</span>
                                             }
                                           </div>
                                         )
                                       })}
                                       <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '10px' }}>
-                                        <input type="email" style={{ ...s.input, flex: 1, padding: '7px 10px', fontSize: '12px' }}
+                                        <input type="email" style={{ ...s.input, flex: 1, padding: '7px 10px', fontSize: '13px' }}
                                           placeholder="Invite additional team member by email…"
                                           value={teamInviteForm[d.id] || ''}
                                           onChange={e => setTeamInviteForm(prev => ({ ...prev, [d.id]: e.target.value }))} />
@@ -2084,8 +2081,8 @@ export default function AdminPortal() {
                                           onClick={() => inviteTeamMember(d.id, d.company_name)}>
                                           {isInviting ? '…' : 'Invite'}
                                         </button>
-                                        {invResult === 'sent' && <span style={{ fontSize: '12px', color: '#16a34a' }}>✓ Sent</span>}
-                                        {invResult && invResult !== 'sent' && <span style={{ fontSize: '12px', color: '#dc2626' }}>{invResult}</span>}
+                                        {invResult === 'sent' && <span style={{ fontSize: '13px', color: 'var(--nv-green)' }}>✓ Sent</span>}
+                                        {invResult && invResult !== 'sent' && <span style={{ fontSize: '13px', color: 'var(--nv-red)' }}>{invResult}</span>}
                                       </div>
                                     </div>
                                   )
@@ -2105,7 +2102,7 @@ export default function AdminPortal() {
             {activeTab === 'liens' && (
               <>
                 {lienMsg && (
-                  <div style={{ background: lienMsg.startsWith('✓') ? '#f0fdf4' : '#fef2f2', border: `1px solid ${lienMsg.startsWith('✓') ? '#bbf7d0' : '#fecaca'}`, color: lienMsg.startsWith('✓') ? '#16a34a' : '#dc2626', padding: '12px 16px', borderRadius: '8px', fontSize: '13px', marginBottom: '1rem' }}>
+                  <div style={{ background: lienMsg.startsWith('✓') ? 'var(--nv-green-bg)' : 'var(--nv-red-bg)', border: `1px solid ${lienMsg.startsWith('✓') ? 'var(--nv-green-border)' : 'var(--nv-red-border)'}`, color: lienMsg.startsWith('✓') ? 'var(--nv-green)' : 'var(--nv-red)', padding: '12px 16px', borderRadius: '8px', fontSize: '14px', marginBottom: '1rem' }}>
                     {lienMsg}
                   </div>
                 )}
@@ -2114,7 +2111,7 @@ export default function AdminPortal() {
                     <option value="">All jobs</option>
                     {jobs.map(j => <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>)}
                   </select>
-                  <span style={{ fontSize: '12px', color: '#6b7280' }}>Showing approved billing submissions</span>
+                  <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Showing approved billing submissions</span>
                 </div>
 
                 {lienList.length === 0 ? <div style={s.emptyMsg}>No approved billing submissions found.</div> : (
@@ -2134,19 +2131,19 @@ export default function AdminPortal() {
                       <tbody>
                         {lienList.map(sub => (
                           <tr key={sub.id}>
-                            <td style={s.td}><span style={{ fontWeight: '600', color: '#111827' }}>{sub.company_name}</span><br /><span style={{ fontSize: '11px', color: '#6b7280' }}>{sub.sub_email}</span></td>
-                            <td style={s.td}>#{sub.jobs?.job_number}<br /><span style={{ fontSize: '11px', color: '#6b7280' }}>{sub.jobs?.project_name}</span></td>
-                            <td style={{ ...s.td, fontWeight: '700', color: '#111827' }}>${parseFloat(sub.amount_billed || 0).toLocaleString()}</td>
+                            <td style={s.td}><span style={{ fontWeight: '600', color: 'var(--nv-text-primary)' }}>{sub.company_name}</span><br /><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{sub.sub_email}</span></td>
+                            <td style={s.td}>#{sub.jobs?.job_number}<br /><span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{sub.jobs?.project_name}</span></td>
+                            <td style={{ ...s.td, fontWeight: '700', color: 'var(--nv-text-primary)' }}>${parseFloat(sub.amount_billed || 0).toLocaleString()}</td>
                             <td style={s.td}>{sub.billing_period ? new Date(sub.billing_period).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '—'}</td>
                             <td style={s.td}>
                               {sub.lien_waiver_sent_at
-                                ? <span style={{ color: '#16a34a', fontSize: '12px' }}>✓ {new Date(sub.lien_waiver_sent_at).toLocaleDateString()}</span>
-                                : <span style={{ color: '#6b7280', fontSize: '12px' }}>Not sent</span>}
+                                ? <span style={{ color: 'var(--nv-green)', fontSize: '13px' }}>✓ {new Date(sub.lien_waiver_sent_at).toLocaleDateString()}</span>
+                                : <span style={{ color: 'var(--nv-text-secondary)', fontSize: '13px' }}>Not sent</span>}
                             </td>
                             <td style={s.td}>
                               {sub.lien_waiver_received
-                                ? <span style={{ color: '#16a34a', fontSize: '12px' }}>✓ Received{sub.lien_waiver_received_at ? ` ${new Date(sub.lien_waiver_received_at).toLocaleDateString()}` : ''}</span>
-                                : <span style={{ color: '#6b7280', fontSize: '12px' }}>Pending</span>}
+                                ? <span style={{ color: 'var(--nv-green)', fontSize: '13px' }}>✓ Received{sub.lien_waiver_received_at ? ` ${new Date(sub.lien_waiver_received_at).toLocaleDateString()}` : ''}</span>
+                                : <span style={{ color: 'var(--nv-text-secondary)', fontSize: '13px' }}>Pending</span>}
                             </td>
                             <td style={s.td}>
                               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -2168,29 +2165,29 @@ export default function AdminPortal() {
             {activeTab === 'permissions' && (
               <div>
                 <div style={{ marginBottom: '1.5rem' }}>
-                  <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: '#111827' }}>Role Permissions</h2>
-                  <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#6b7280' }}>
+                  <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Role Permissions</h2>
+                  <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--nv-text-secondary)' }}>
                     Current permission settings — read only. Project Managers can edit these from their dashboard.
                   </p>
                 </div>
                 {permsError && (
-                  <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '12px 16px', borderRadius: '8px', fontSize: '13px', marginBottom: '1rem' }}>
+                  <div style={{ background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', padding: '12px 16px', borderRadius: '8px', fontSize: '14px', marginBottom: '1rem' }}>
                     {permsError}
                   </div>
                 )}
                 {permsLoading ? (
-                  <div style={{ color: '#6b7280', padding: '2rem', textAlign: 'center', fontSize: '14px' }}>Loading permissions…</div>
+                  <div style={{ color: 'var(--nv-text-secondary)', padding: '2rem', textAlign: 'center', fontSize: '14px' }}>Loading permissions…</div>
                 ) : !rolePerms ? (
-                  <div style={{ color: '#6b7280', padding: '2rem', textAlign: 'center', fontSize: '14px' }}>Could not load permissions.</div>
+                  <div style={{ color: 'var(--nv-text-secondary)', padding: '2rem', textAlign: 'center', fontSize: '14px' }}>Could not load permissions.</div>
                 ) : (
                   <div className="rx-table-scroll" style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: '820px' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '820px' }}>
                       <thead>
-                        <tr style={{ borderBottom: '2px solid #e5e7eb' }}>
-                          <th style={{ textAlign: 'left', padding: '10px 12px', color: '#374151', fontWeight: '600', width: '220px', position: 'sticky', left: 0, background: '#f9fafb' }}>Feature</th>
+                        <tr style={{ borderBottom: '2px solid var(--nv-border)' }}>
+                          <th style={{ textAlign: 'left', padding: '10px 12px', color: 'var(--nv-text-primary)', fontWeight: '600', width: '220px', position: 'sticky', left: 0, background: 'var(--nv-surface-alt)' }}>Feature</th>
                           {PERM_ROLES.map(r => (
-                            <th key={r.key} style={{ textAlign: 'center', padding: '10px 6px', color: '#374151', fontWeight: '600', width: '78px' }}>
-                              <div style={{ fontSize: '11px' }}>{r.label}</div>
+                            <th key={r.key} style={{ textAlign: 'center', padding: '10px 6px', color: 'var(--nv-text-primary)', fontWeight: '600', width: '78px' }}>
+                              <div style={{ fontSize: '12px' }}>{r.label}</div>
                             </th>
                           ))}
                         </tr>
@@ -2199,15 +2196,15 @@ export default function AdminPortal() {
                         {PERM_GROUPS.map(group => (
                           <>
                             <tr key={group.label}>
-                              <td colSpan={9} style={{ padding: '10px 12px 4px', fontSize: '10px', fontWeight: '700', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.6px', background: '#f9fafb', borderTop: '1px solid #e5e7eb' }}>
+                              <td colSpan={9} style={{ padding: '10px 12px 4px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.6px', background: 'var(--nv-surface-alt)', borderTop: '1px solid var(--nv-border)' }}>
                                 {group.label}
                               </td>
                             </tr>
                             {group.features.map((f, fi) => (
-                              <tr key={f.key} style={{ borderBottom: '1px solid #f3f4f6', background: fi % 2 === 0 ? '#ffffff' : '#fafafa' }}>
-                                <td style={{ padding: '8px 12px', position: 'sticky', left: 0, background: fi % 2 === 0 ? '#ffffff' : '#fafafa' }}>
-                                  <div style={{ fontWeight: '500', color: '#111827', fontSize: '12px' }}>{f.label}</div>
-                                  <div style={{ fontSize: '11px', color: '#9ca3af', marginTop: '1px' }}>{f.desc}</div>
+                              <tr key={f.key} style={{ borderBottom: '1px solid var(--nv-border-dim)', background: fi % 2 === 0 ? 'var(--nv-surface)' : 'var(--nv-surface-alt)' }}>
+                                <td style={{ padding: '8px 12px', position: 'sticky', left: 0, background: fi % 2 === 0 ? 'var(--nv-surface)' : 'var(--nv-surface-alt)' }}>
+                                  <div style={{ fontWeight: '500', color: 'var(--nv-text-primary)', fontSize: '13px' }}>{f.label}</div>
+                                  <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', marginTop: '1px' }}>{f.desc}</div>
                                 </td>
                                 {PERM_ROLES.map(r => {
                                   const enabled = !!(rolePerms[r.key]?.[f.key])
@@ -2215,8 +2212,8 @@ export default function AdminPortal() {
                                     <td key={r.key} style={{ textAlign: 'center', padding: '8px 6px' }}>
                                       <div style={{
                                         width: '34px', height: '19px', margin: '0 auto',
-                                        background: enabled ? '#bbf7d0' : '#f3f4f6',
-                                        borderRadius: '10px', border: `1px solid ${enabled ? '#86efac' : '#e5e7eb'}`,
+                                        background: enabled ? '#bbf7d0' : 'var(--nv-surface-inset)',
+                                        borderRadius: '10px', border: `1px solid ${enabled ? '#86efac' : 'var(--nv-border)'}`,
                                         position: 'relative', display: 'inline-block',
                                         cursor: 'default',
                                       }}>
@@ -2224,7 +2221,7 @@ export default function AdminPortal() {
                                           position: 'absolute', top: '2px',
                                           left: enabled ? '15px' : '2px',
                                           width: '13px', height: '13px',
-                                          background: enabled ? '#16a34a' : '#d1d5db',
+                                          background: enabled ? 'var(--nv-green)' : 'var(--nv-border-strong)',
                                           borderRadius: '50%', display: 'block',
                                         }} />
                                       </div>

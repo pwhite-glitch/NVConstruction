@@ -133,7 +133,7 @@ describe('links on the named dashboard surfaces (item 3)', () => {
     expect(dash).toContain("jobHrefById(c.job_id, jobs, 'budget')")
     expect(dash).toContain('router.push(jobHrefById(n.job_id, jobs))')
     expect(dash).toContain('router.push(jobHrefById(item.jobs.id, jobs, navTab || null))')
-    expect(dash).toContain('onClick={() => router.push(jobHref(j))} style={{ background: \'#eff6ff\'')
+    expect(dash).toContain('onClick={() => router.push(jobHref(j))} style={{ background: \'var(--nv-blue-bg)\'') // prompt 127 B: calendar chip fill is the token
     expect(dash).toContain('onClick={() => router.push(jobHref(job))}>')
     expect(dash).toContain("router.push(jobHrefById(item.id, jobs))}>Open Job")
     // Only job-creation redirects (type known at insert) still hard-code a page.
@@ -151,7 +151,7 @@ describe('DEV badge vs Ask AI (item 7)', () => {
     const sw = src('app/components/DevRoleSwitcher.js')
     expect(sw).toMatch(/className="nv-dev-badge" style=\{\{ position: 'fixed', bottom: [^}]*left: '16px'/)
     expect(sw).not.toMatch(/right: '20px'/)
-    expect(src('app/globals.css')).toMatch(/\.nv-dev-badge \{ bottom: calc\(72px/)
+    expect(src('app/globals.css')).toMatch(/\.nv-dev-badge \{ position: static !important; margin: 16px 16px calc\(80px/) // Prompt 127: phones show it at the end of the page, not floating
     for (const f of ['app/residentialjobdetail/page.js', 'app/jobdetail/page.js']) {
       const p = src(f)
       // prompt116a: the bottom-right FAB is gone; the panel opens under the sticky header (clear of the bottom nav)

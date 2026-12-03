@@ -94,7 +94,7 @@ describe('prompt121: UI grids are 7 columns', () => {
     expect(tab).toMatch(/overflowX: 'auto'/)
     // Prompt 125: weekend / weekday cell fills moved to the (warm, .nv-job-scoped) surface tokens.
     expect(tab).toMatch(/weekend \? 'var\(--nv-surface-inset\)' : 'var\(--nv-surface-alt\)'/)
-    expect(tab).toMatch(/isDropTarget \? '#eff6ff' : weekend/)
+    expect(tab).toMatch(/isDropTarget \? 'var\(--nv-blue-bg\)' : weekend/) // Prompt 127: drop-target fill is the blue-bg token
   })
 
   test('field app lookahead slices 7-day weeks and labels through the last day', () => {

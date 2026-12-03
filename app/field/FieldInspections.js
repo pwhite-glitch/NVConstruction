@@ -15,12 +15,12 @@ import { inspectionTypesFor } from '../../lib/res-inspections'
 
 const fmtDate = d => (d ? new Date(d + 'T12:00:00').toLocaleDateString() : '—')
 const RESULT_COLORS = {
-  pending: { background: '#fff7ed', color: '#c2410c', border: '1px solid #fed7aa' },
-  passed: { background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' },
-  failed: { background: '#fee2e2', color: '#dc2626', border: '1px solid #fecaca' },
-  rescheduled: { background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' },
+  pending: { background: '#fff7ed', color: 'var(--nv-orange-text)', border: '1px solid #fed7aa' },
+  passed: { background: 'var(--nv-green-bg)', color: 'var(--nv-green)', border: '1px solid var(--nv-green-border)' },
+  failed: { background: 'var(--nv-red-bg)', color: 'var(--nv-red)', border: '1px solid var(--nv-red-border)' },
+  rescheduled: { background: 'var(--nv-blue-bg)', color: 'var(--nv-blue)', border: '1px solid var(--nv-blue-border)' },
 }
-const badge = r => ({ ...(RESULT_COLORS[r] || RESULT_COLORS.pending), fontSize: '11px', fontWeight: '700', padding: '2px 8px', borderRadius: '99px', textTransform: 'uppercase', letterSpacing: '0.5px' })
+const badge = r => ({ ...(RESULT_COLORS[r] || RESULT_COLORS.pending), fontSize: '12px', fontWeight: '700', padding: '2px 8px', borderRadius: '99px', textTransform: 'uppercase', letterSpacing: '0.5px' })
 const OTHER = '__other'
 const EMPTY_FORM = { inspection_type: 'Framing', other_type: '', scheduled_date: '', inspector_name: '', agency: '', notes: '', lookahead_activity_id: null }
 
@@ -129,10 +129,10 @@ export default function FieldInspections({ jobId, jobType, userId, s, onCount, o
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <span style={{ fontSize: '13px', color: '#6b7280' }}>{items.length} inspection{items.length !== 1 ? 's' : ''}</span>
+        <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{items.length} inspection{items.length !== 1 ? 's' : ''}</span>
         <button style={s.btnSm('orange')} onClick={() => { if (showForm) setForm(EMPTY_FORM); setShowForm(v => !v) }}>{showForm ? 'Cancel' : '+ Schedule'}</button>
       </div>
-      {msg && <div style={{ fontSize: '13px', color: msg === 'Punch item created.' ? '#15803d' : '#dc2626', marginBottom: '10px' }}>{msg}</div>}
+      {msg && <div style={{ fontSize: '14px', color: msg === 'Punch item created.' ? 'var(--nv-green)' : 'var(--nv-red)', marginBottom: '10px' }}>{msg}</div>}
 
       {showForm && (
         <div style={s.card}>
@@ -164,7 +164,7 @@ export default function FieldInspections({ jobId, jobType, userId, s, onCount, o
                 <input style={s.input} value={form.agency} maxLength={200} onChange={e => setForm(f => ({ ...f, agency: e.target.value }))} placeholder="City building dept, Fire Marshal, Health Dept..." />
               </div>
             )}
-            {has064 && form.lookahead_activity_id && <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '12px' }}>Linked to a lookahead activity.</div>}
+            {has064 && form.lookahead_activity_id && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '12px' }}>Linked to a lookahead activity.</div>}
             <div style={{ marginBottom: '12px' }}>
               <label style={s.label}>Notes</label>
               <input style={s.input} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Notes..." />
@@ -185,13 +185,13 @@ export default function FieldInspections({ jobId, jobType, userId, s, onCount, o
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{ins.inspection_type}</span>
+                    <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{ins.inspection_type}</span>
                     <span style={badge(result)}>{result}</span>
                   </div>
-                  <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>
+                  <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>
                     Scheduled {fmtDate(ins.scheduled_date)}{ins.actual_date ? ` · Inspected ${fmtDate(ins.actual_date)}` : ''}{ins.agency ? ' · ' + ins.agency : ''}{ins.inspector_name ? ' · ' + ins.inspector_name : ''}
                   </div>
-                  {ins.notes && <div style={{ fontSize: '12px', color: '#666', marginTop: '2px', whiteSpace: 'pre-wrap' }}>{ins.notes}</div>}
+                  {ins.notes && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '2px', whiteSpace: 'pre-wrap' }}>{ins.notes}</div>}
                 </div>
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                   {result === 'pending' && <>
@@ -208,7 +208,7 @@ export default function FieldInspections({ jobId, jobType, userId, s, onCount, o
                 </div>
               </div>
               {editing && (
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end', flexWrap: 'wrap', marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #f3f4f6' }}>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end', flexWrap: 'wrap', marginTop: '10px', paddingTop: '10px', borderTop: '1px solid var(--nv-border-dim)' }}>
                   {editing.mode === 'result' && (
                     <div>
                       <label style={s.label}>Result</label>

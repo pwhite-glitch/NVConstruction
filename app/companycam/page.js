@@ -12,19 +12,19 @@ import { importStatusLabel, importRangeLabel, centralDateTimeLabel } from '../..
 // Also registers / updates the CompanyCam webhook (token comes from Vercel env, never shown),
 // and (prompt 84) lists linked jobs with an active or recent background import (read-only).
 const s = {
-  page: { minHeight: '100vh', background: '#f4f6f8', padding: '1.5rem 1rem' },
+  page: { minHeight: '100vh', background: 'var(--nv-page)', padding: '1.5rem 1rem' },
   wrap: { maxWidth: '1000px', margin: '0 auto' },
-  card: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 4px 24px rgba(0,0,0,0.05)', marginBottom: '1rem' },
-  h1: { fontSize: '20px', fontWeight: '700', color: '#111827', margin: '0 0 4px' },
-  h2: { fontSize: '14px', fontWeight: '700', color: '#111827', margin: '0 0 8px' },
-  sub: { fontSize: '13px', color: '#6b7280', margin: 0 },
-  input: { padding: '7px 10px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', color: '#111827', boxSizing: 'border-box', maxWidth: '100%' },
-  btn: { padding: '7px 12px', background: '#e8590c', color: 'white', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
-  btnGray: { padding: '7px 12px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
-  err: { background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '8px 10px', borderRadius: '6px', fontSize: '13px', marginTop: '8px' },
-  ok: { background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#15803d', padding: '8px 10px', borderRadius: '6px', fontSize: '13px', marginTop: '8px' },
-  link: { color: '#e8590c', fontWeight: '600', textDecoration: 'none', fontSize: '13px' },
-  code: { fontFamily: 'monospace', fontSize: '12px', background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px', wordBreak: 'break-all' },
+  card: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '20px 22px', marginBottom: '24px', boxShadow: 'var(--nv-shadow-panel)' },
+  h1: { fontSize: '20px', fontWeight: '700', color: 'var(--nv-text-primary)', margin: '0 0 4px' },
+  h2: { fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)', margin: '0 0 8px' },
+  sub: { fontSize: '14px', color: 'var(--nv-text-secondary)', margin: 0 },
+  input: { padding: '7px 10px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', boxSizing: 'border-box', maxWidth: '100%' },
+  btn: { padding: '7px 12px', background: '#e8590c', color: 'white', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
+  btnGray: { padding: '7px 12px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
+  err: { background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', padding: '8px 10px', borderRadius: '6px', fontSize: '14px', marginTop: '8px' },
+  ok: { background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', color: 'var(--nv-green)', padding: '8px 10px', borderRadius: '6px', fontSize: '14px', marginTop: '8px' },
+  link: { color: 'var(--nv-orange-text)', fontWeight: '600', textDecoration: 'none', fontSize: '14px' },
+  code: { fontFamily: 'monospace', fontSize: '13px', background: 'var(--nv-surface-inset)', padding: '2px 6px', borderRadius: '4px', wordBreak: 'break-all' },
 }
 
 async function api(url, opts = {}) {
@@ -153,13 +153,13 @@ export default function CompanyCamInbox() {
           {bgErr && <div style={s.err}>{bgErr}</div>}
           {!bgErr && bgRows.length === 0 && <p style={{ ...s.sub, marginTop: '8px' }}>No background imports right now.</p>}
           {bgRows.map(b => (
-            <div key={b.job_id} style={{ borderTop: '1px solid #f3f4f6', padding: '8px 0', fontSize: '13px', color: '#374151' }}>
-              <div style={{ fontWeight: 600 }}>{b.job_number ? `#${b.job_number} ` : ''}{b.project_name || b.job_id} <span style={{ fontWeight: 400, color: '#6b7280' }}>· CompanyCam project {b.companycam_project_id}</span></div>
-              <div style={{ color: b.status === 'done' ? '#15803d' : b.status === 'paused' && b.last_error ? '#a16207' : '#374151' }}>
+            <div key={b.job_id} style={{ borderTop: '1px solid var(--nv-border-dim)', padding: '8px 0', fontSize: '14px', color: 'var(--nv-text-primary)' }}>
+              <div style={{ fontWeight: 600 }}>{b.job_number ? `#${b.job_number} ` : ''}{b.project_name || b.job_id} <span style={{ fontWeight: 400, color: 'var(--nv-text-secondary)' }}>· CompanyCam project {b.companycam_project_id}</span></div>
+              <div style={{ color: b.status === 'done' ? 'var(--nv-green)' : b.status === 'paused' && b.last_error ? 'var(--nv-yellow)' : 'var(--nv-text-primary)' }}>
                 {importStatusLabel({ status: b.status, background: !b.parked, last_error: b.last_error, paused_reason: b.parked ? 'repeated_errors' : null })} · Range {importRangeLabel(b)} · Imported {b.imported} · Already in portal {b.skipped} · Failed {b.failed}
                 {b.updated_at ? ` · Last update ${centralDateTimeLabel(b.updated_at)} (Central)` : ''}
               </div>
-              {b.last_error && <div style={{ color: '#dc2626', fontSize: '12px' }}>Last error: {b.last_error}</div>}
+              {b.last_error && <div style={{ color: 'var(--nv-red)', fontSize: '13px' }}>Last error: {b.last_error}</div>}
             </div>
           ))}
         </div>
@@ -172,19 +172,19 @@ export default function CompanyCamInbox() {
         {rows.map(row => (
           <div key={row.id} style={{ ...s.card, display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
             {row.thumbnail_url
-              ? <img src={row.thumbnail_url} alt={row.caption || 'CompanyCam photo'} loading="lazy" style={{ width: '120px', height: '90px', objectFit: 'cover', borderRadius: '6px', background: '#f3f4f6' }} />
-              : <div style={{ width: '120px', height: '90px', borderRadius: '6px', background: '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', color: '#9ca3af' }}>No preview</div>}
-            <div style={{ flex: '1 1 260px', minWidth: 0, fontSize: '13px', color: '#374151' }}>
+              ? <img src={row.thumbnail_url} alt={row.caption || 'CompanyCam photo'} loading="lazy" style={{ width: '120px', height: '90px', objectFit: 'cover', borderRadius: '6px', background: 'var(--nv-surface-inset)' }} />
+              : <div style={{ width: '120px', height: '90px', borderRadius: '6px', background: 'var(--nv-surface-inset)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>No preview</div>}
+            <div style={{ flex: '1 1 260px', minWidth: 0, fontSize: '14px', color: 'var(--nv-text-primary)' }}>
               <div style={{ fontWeight: 600 }}>Project {row.companycam_project_id || '—'}{row.project_name ? ` — ${row.project_name}` : ''}</div>
-              <div style={{ color: '#6b7280' }}>{row.creator_name || 'Unknown'}{row.captured_at ? ` · ${photoDateCentral(row.captured_at)}` : ''}{row.caption ? ` · ${row.caption}` : ''}</div>
-              <div style={{ color: row.status === 'failed' ? '#dc2626' : '#a16207', fontSize: '12px' }}>{row.status}{row.last_error ? ` — ${row.last_error}` : ''}{row.attempts > 1 ? ` (${row.attempts} attempts)` : ''}</div>
+              <div style={{ color: 'var(--nv-text-secondary)' }}>{row.creator_name || 'Unknown'}{row.captured_at ? ` · ${photoDateCentral(row.captured_at)}` : ''}{row.caption ? ` · ${row.caption}` : ''}</div>
+              <div style={{ color: row.status === 'failed' ? 'var(--nv-red)' : 'var(--nv-yellow)', fontSize: '13px' }}>{row.status}{row.last_error ? ` — ${row.last_error}` : ''}{row.attempts > 1 ? ` (${row.attempts} attempts)` : ''}</div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '8px' }}>
                 <select style={s.input} value={pick[row.id] || ''} onChange={e => setPick(p => ({ ...p, [row.id]: e.target.value }))}>
                   <option value="">Choose a job…</option>
                   {jobs.map(j => <option key={j.id} value={j.id}>{j.job_number ? `#${j.job_number} ` : ''}{j.project_name || j.id}{j.job_type === 'residential' ? ' (Residential)' : ''}</option>)}
                 </select>
                 {row.companycam_project_id && (
-                  <label style={{ fontSize: '12px', display: 'inline-flex', gap: '4px', alignItems: 'center' }}>
+                  <label style={{ fontSize: '13px', display: 'inline-flex', gap: '4px', alignItems: 'center' }}>
                     <input type="checkbox" checked={linkProject[row.id] !== false} onChange={e => setLinkProject(m => ({ ...m, [row.id]: e.target.checked }))} />
                     Also link this CompanyCam project to the job
                   </label>

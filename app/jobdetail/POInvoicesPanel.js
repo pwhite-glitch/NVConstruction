@@ -6,9 +6,10 @@ import { uploadThenSend } from '../../lib/file-upload-client'
 import { openFile } from '../../lib/open-file'
 import { todayCentral } from '../../lib/central-date'
 import {
-  STATUS_LABELS, STATUS_COLORS, MIGRATION_082_SHORT, PO_PAYER_LABELS, defaultDueDate, invoiceRemaining,
+  STATUS_LABELS, MIGRATION_082_SHORT, PO_PAYER_LABELS, defaultDueDate, invoiceRemaining,
   poPaymentStatus, effectivePOPayer, poPayerSource, invoicesTotal,
 } from '../../lib/po-invoices'
+import { statusTone, pillStyle, pillClassName } from '../components/statusTones'
 
 // PO vendor invoices on the job page (prompt 99): add an invoice (number, date, amount, PDF),
 // approve it onto the office Ready to pay list, send it back with a reason, or (owner-pays
@@ -40,9 +41,11 @@ export function usePOInvoices(jobId) {
   return { ...state, byPO, reload }
 }
 
+// Prompt 127: the shared pill map (Ready to pay = cyan, Paid / Paid by owner = solid green + CSS check,
+// Owner pays = funded blue, Needs approval = amber, No invoice = neutral outline). Label text unchanged.
 export function PaymentBadge({ status, title }) {
-  const c = STATUS_COLORS[status] || STATUS_COLORS.no_invoice
-  return <span title={title} style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '99px', fontWeight: '700', background: c.bg, color: c.color, border: `1px solid ${c.border}`, whiteSpace: 'nowrap' }}>{STATUS_LABELS[status] || status}</span>
+  const tone = statusTone(status)
+  return <span title={title} className={pillClassName(tone)} style={{ ...pillStyle(tone), whiteSpace: 'nowrap' }}>{STATUS_LABELS[status] || status}</span>
 }
 
 /** Payment status pill for a PO card header (separate from its order status). */
@@ -56,7 +59,7 @@ export function POPayerTag({ po, job }) {
   const payer = effectivePOPayer(po, job)
   const override = poPayerSource(po, job) === 'override'
   return (
-    <span title={override ? 'Set on this PO (overrides the job setting)' : 'From the job setting'} style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '99px', fontWeight: '700', background: payer === 'owner' ? '#f5f3ff' : '#fff7ed', color: payer === 'owner' ? '#6d28d9' : '#c2410c', border: `1px solid ${payer === 'owner' ? '#ddd6fe' : '#fed7aa'}` }}>
+    <span title={override ? 'Set on this PO (overrides the job setting)' : 'From the job setting'} style={{ fontSize: '13px', padding: '2px 8px', borderRadius: '99px', fontWeight: '700', background: payer === 'owner' ? 'var(--nv-st-funded-bg)' : '#fff7ed', color: payer === 'owner' ? 'var(--nv-st-funded-fg)' : 'var(--nv-orange-text)', border: `1px solid ${payer === 'owner' ? 'var(--nv-st-funded-bd)' : '#fed7aa'}` }}>
       {payer === 'owner' ? 'Owner pays' : 'NV pays'}{override ? ' · this PO' : ''}
     </span>
   )
@@ -75,7 +78,7 @@ export default function POInvoicesPanel({ s, po, job, invoices = [], can = {}, i
   const total = invoicesTotal(invoices)
 
   if (migrationMissing) {
-    return <div style={{ marginTop: '12px', padding: '10px 12px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '6px', fontSize: '13px', color: '#92400e' }}>{MIGRATION_082_SHORT}</div>
+    return <div style={{ marginTop: '12px', padding: '10px 12px', background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-yellow)' }}>{MIGRATION_082_SHORT}</div>
   }
 
   const done = async text => { setMsg(text || ''); await onChanged?.() }
@@ -163,9 +166,9 @@ export default function POInvoicesPanel({ s, po, job, invoices = [], can = {}, i
     return r.data.signedUrl
   })
 
-  const label = { display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)', marginBottom: '4px' }
+  const label = { display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', marginBottom: '4px' }
   const input = s?.input || { width: '100%', padding: '7px 10px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', boxSizing: 'border-box' }
-  const btn = (bg, color, border) => ({ fontSize: '13px', fontWeight: '600', padding: '4px 10px', borderRadius: '6px', cursor: busy ? 'default' : 'pointer', background: bg, color, border: `1px solid ${border}`, opacity: busy ? 0.6 : 1 })
+  const btn = (bg, color, border) => ({ fontSize: '14px', fontWeight: '600', padding: '4px 10px', borderRadius: '6px', cursor: busy ? 'default' : 'pointer', background: bg, color, border: `1px solid ${border}`, opacity: busy ? 0.6 : 1 })
   const canEdit = inv => !inv.approved_at && !inv.ready_to_pay && !(Number(inv.paid_amount) > 0) && !inv.paid_at && !inv.paid_by_owner
 
   const form_ = (
@@ -175,25 +178,25 @@ export default function POInvoicesPanel({ s, po, job, invoices = [], can = {}, i
         <div><label style={label}>Invoice date *</label><input type="date" style={input} value={form.invoice_date} onChange={e => setForm(f => ({ ...f, invoice_date: e.target.value }))} /></div>
         <div><label style={label}>Amount ($) *</label><input type="number" step="0.01" min="0.01" style={input} value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} /></div>
         <div><label style={label}>Due date</label><input type="date" style={input} value={form.due_date} placeholder={defaultDueDate(form.invoice_date) || ''} onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))} />
-          {!form.due_date && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '3px' }}>Default: {fmtDate(defaultDueDate(form.invoice_date))} (invoice date + 30)</div>}</div>
+          {!form.due_date && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '3px' }}>Default: {fmtDate(defaultDueDate(form.invoice_date))} (invoice date + 30)</div>}</div>
       </div>
       <div style={{ marginBottom: '10px' }}>
-        <label style={{ ...label, display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', padding: '6px 12px', background: '#fff', border: '1px dashed var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-text-primary)' }}>
+        <label style={{ ...label, display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', padding: '6px 12px', background: 'var(--nv-surface)', border: '1px dashed var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-text-primary)' }}>
           {file ? file.name : editingId ? '+ Replace invoice PDF (optional)' : '+ Attach invoice PDF'}
           <input type="file" style={{ display: 'none' }} accept=".pdf,.png,.jpg,.jpeg" onChange={e => setFile(e.target.files?.[0] || null)} />
         </label>
-        {file && <button type="button" onClick={() => setFile(null)} style={{ marginLeft: '8px', background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '13px' }}>Remove</button>}
+        {file && <button className="nv-del" type="button" onClick={() => setFile(null)} style={{ marginLeft: '8px', background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '14px' }}>Remove</button>}
       </div>
       {(() => {
         const amt = Number(form.amount) || 0
         const newTotal = invoicesTotal(invoices, editingId) + amt
         return amt > 0 && newTotal > Number(po.amount || 0) + 0.005
-          ? <div style={{ fontSize: '13px', color: '#b45309', marginBottom: '8px' }}>⚠ Invoices would total {fmt(newTotal)}, over the PO amount of {fmt(po.amount)}. {isOwner ? 'You will be asked for an Owner override note.' : 'An Owner must override this.'}</div>
+          ? <div style={{ fontSize: '14px', color: 'var(--nv-yellow)', marginBottom: '8px' }}>⚠ Invoices would total {fmt(newTotal)}, over the PO amount of {fmt(po.amount)}. {isOwner ? 'You will be asked for an Owner override note.' : 'An Owner must override this.'}</div>
           : null
       })()}
       <div style={{ display: 'flex', gap: '8px' }}>
-        <button type="button" disabled={busy || !form.invoice_number || !form.amount || !form.invoice_date} onClick={saveInvoice} style={btn('#16a34a', '#fff', '#16a34a')}>{busy ? 'Saving…' : editingId ? 'Save invoice' : 'Add invoice'}</button>
-        <button type="button" onClick={() => { setAdding(false); setEditingId(null); setForm(EMPTY()); setFile(null) }} style={btn('#fff', '#374151', '#d1d5db')}>Cancel</button>
+        <button type="button" disabled={busy || !form.invoice_number || !form.amount || !form.invoice_date} onClick={saveInvoice} style={btn('var(--nv-green)', '#fff', 'var(--nv-green)')}>{busy ? 'Saving…' : editingId ? 'Save invoice' : 'Add invoice'}</button>
+        <button type="button" onClick={() => { setAdding(false); setEditingId(null); setForm(EMPTY()); setFile(null) }} style={btn('var(--nv-surface)', 'var(--nv-text-primary)', 'var(--nv-border-strong)')}>Cancel</button>
       </div>
     </div>
   )
@@ -201,38 +204,38 @@ export default function POInvoicesPanel({ s, po, job, invoices = [], can = {}, i
   return (
     <div style={{ marginTop: '14px', borderTop: '1px solid var(--nv-border-dim)', paddingTop: '12px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-        <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase' }}>Vendor invoices</span>
+        <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase' }}>Vendor invoices</span>
         <POPayerTag po={po} job={job} />
-        {invoices.length > 0 && <span style={{ fontSize: '13px', color: total > Number(po.amount || 0) + 0.005 ? '#b45309' : 'var(--nv-text-secondary)' }}>{fmt(total)} invoiced of {fmt(po.amount)}</span>}
-        {po.status !== 'draft' && !adding && !editingId && <button type="button" onClick={() => { setAdding(true); setForm(EMPTY()); setFile(null) }} style={{ ...btn('#fff7ed', '#c2410c', '#fdba74'), marginLeft: 'auto' }}>+ Add invoice</button>}
+        {invoices.length > 0 && <span style={{ fontSize: '14px', color: total > Number(po.amount || 0) + 0.005 ? 'var(--nv-yellow)' : 'var(--nv-text-secondary)' }}>{fmt(total)} invoiced of {fmt(po.amount)}</span>}
+        {po.status !== 'draft' && !adding && !editingId && <button type="button" onClick={() => { setAdding(true); setForm(EMPTY()); setFile(null) }} style={{ ...btn('#fff7ed', 'var(--nv-orange-text)', '#fdba74'), marginLeft: 'auto' }}>+ Add invoice</button>}
       </div>
-      {po.status === 'draft' && <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '4px 0' }}>Issue the PO before adding a vendor invoice.</p>}
-      {payer === 'owner' && <p style={{ fontSize: '13px', color: '#6d28d9', margin: '4px 0' }}>{PO_PAYER_LABELS.owner}: these invoices are tracked here and never go on the office check list.</p>}
-      {msg && <div style={{ fontSize: '13px', color: 'var(--nv-red)', margin: '6px 0' }}>{msg}</div>}
+      {po.status === 'draft' && <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '4px 0' }}>Issue the PO before adding a vendor invoice.</p>}
+      {payer === 'owner' && <p style={{ fontSize: '14px', color: 'var(--nv-st-funded-fg)', margin: '4px 0' }}>{PO_PAYER_LABELS.owner}: these invoices are tracked here and never go on the office check list.</p>}
+      {msg && <div style={{ fontSize: '14px', color: 'var(--nv-red)', margin: '6px 0' }}>{msg}</div>}
       {adding && form_}
-      {invoices.length === 0 && !adding && po.status !== 'draft' && <p style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)', margin: '4px 0' }}>No invoice logged yet.</p>}
+      {invoices.length === 0 && !adding && po.status !== 'draft' && <p style={{ fontSize: '14px', color: 'var(--nv-text-tertiary)', margin: '4px 0' }}>No invoice logged yet.</p>}
       {invoices.map(inv => (
-        <div key={inv.id} style={{ border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '10px 12px', marginTop: '8px', background: inv.overdue ? '#fffbeb' : '#fff' }}>
+        <div key={inv.id} style={{ border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '10px 12px', marginTop: '8px', background: inv.overdue ? 'var(--nv-tint-amber)' : 'var(--nv-surface)' }}>
           {editingId === inv.id ? form_ : <>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Inv {inv.invoice_number}</span>
               <PaymentBadge status={inv.status} />
-              {inv.overdue && <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-red)' }}>OVERDUE</span>}
-              <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>dated {fmtDate(inv.invoice_date)} · due {fmtDate(inv.due_date)}</span>
+              {inv.overdue && <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--nv-red)' }}>OVERDUE</span>}
+              <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>dated {fmtDate(inv.invoice_date)} · due {fmtDate(inv.due_date)}</span>
               <span style={{ marginLeft: 'auto', fontSize: '14px', fontWeight: '800', color: 'var(--nv-text-primary)', fontFamily: 'monospace' }}>{fmt(inv.amount)}</span>
             </div>
-            {Number(inv.paid_amount) > 0 && inv.status !== 'paid' && <div style={{ fontSize: '13px', color: '#b45309', marginTop: '4px' }}>Partially paid {fmt(inv.paid_amount)} · {fmt(inv.remaining)} remaining</div>}
-            {inv.check_number && <div style={{ fontSize: '13px', color: 'var(--nv-text-primary)', marginTop: '4px' }}>Check # {inv.check_number}{inv.last_payment_date ? ` · ${fmtDate(inv.last_payment_date)}` : ''}</div>}
-            {inv.sent_back_reason && !inv.approved_at && <div style={{ fontSize: '13px', color: 'var(--nv-red)', marginTop: '4px' }}>Sent back {fmtDate(inv.sent_back_at)}: {inv.sent_back_reason}</div>}
-            {inv.over_po_override_note && <div style={{ fontSize: '13px', color: '#92400e', marginTop: '4px' }}>Owner override (over PO amount): {inv.over_po_override_note}</div>}
+            {Number(inv.paid_amount) > 0 && inv.status !== 'paid' && <div style={{ fontSize: '14px', color: 'var(--nv-yellow)', marginTop: '4px' }}>Partially paid {fmt(inv.paid_amount)} · {fmt(inv.remaining)} remaining</div>}
+            {inv.check_number && <div style={{ fontSize: '14px', color: 'var(--nv-text-primary)', marginTop: '4px' }}>Check # {inv.check_number}{inv.last_payment_date ? ` · ${fmtDate(inv.last_payment_date)}` : ''}</div>}
+            {inv.sent_back_reason && !inv.approved_at && <div style={{ fontSize: '14px', color: 'var(--nv-red)', marginTop: '4px' }}>Sent back {fmtDate(inv.sent_back_at)}: {inv.sent_back_reason}</div>}
+            {inv.over_po_override_note && <div style={{ fontSize: '14px', color: 'var(--nv-yellow)', marginTop: '4px' }}>Owner override (over PO amount): {inv.over_po_override_note}</div>}
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
-              {inv.file_url && <button type="button" onClick={() => openInvoiceFile(inv)} style={btn('#eff6ff', '#1d4ed8', '#bfdbfe')}>View invoice</button>}
-              {inv.status === 'needs_approval' && can.approve && <button type="button" disabled={busy} onClick={() => act(inv, 'approve')} style={btn('#f0fdf4', '#16a34a', '#bbf7d0')}>Approve → Ready to pay</button>}
-              {inv.status === 'owner_to_pay' && can.approve && <button type="button" disabled={busy} onClick={() => markPaidByOwner(inv)} style={btn('#f5f3ff', '#6d28d9', '#ddd6fe')}>Mark paid by owner</button>}
-              {inv.status === 'ready_to_pay' && can.mark_paid && <button type="button" disabled={busy} onClick={() => markPaid(inv)} style={btn('#f0fdf4', '#16a34a', '#bbf7d0')}>Mark paid</button>}
-              {(inv.status === 'needs_approval' || inv.status === 'ready_to_pay' || inv.status === 'owner_to_pay') && !(Number(inv.paid_amount) > 0) && (can.approve || can.mark_paid) && <button type="button" disabled={busy} onClick={() => sendBack(inv)} style={btn('#fef2f2', '#dc2626', '#fecaca')}>Send back</button>}
-              {canEdit(inv) && <button type="button" disabled={busy} onClick={() => { setEditingId(inv.id); setAdding(false); setFile(null); setForm({ invoice_number: inv.invoice_number || '', invoice_date: String(inv.invoice_date || '').slice(0, 10), amount: String(inv.amount ?? ''), due_date: String(inv.due_date || '').slice(0, 10) }) }} style={btn('#fff', '#374151', '#d1d5db')}>Edit</button>}
-              {canEdit(inv) && <button type="button" disabled={busy} onClick={() => remove(inv)} style={btn('#fff', '#dc2626', '#fecaca')}>Remove</button>}
+              {inv.file_url && <button type="button" onClick={() => openInvoiceFile(inv)} style={btn('var(--nv-blue-bg)', 'var(--nv-blue)', 'var(--nv-blue-border)')}>View invoice</button>}
+              {inv.status === 'needs_approval' && can.approve && <button type="button" disabled={busy} onClick={() => act(inv, 'approve')} style={btn('var(--nv-green-bg)', 'var(--nv-green)', 'var(--nv-green-border)')}>Approve → Ready to pay</button>}
+              {inv.status === 'owner_to_pay' && can.approve && <button type="button" disabled={busy} onClick={() => markPaidByOwner(inv)} style={btn('var(--nv-st-funded-bg)', 'var(--nv-st-funded-fg)', 'var(--nv-st-funded-bd)')}>Mark paid by owner</button>}
+              {inv.status === 'ready_to_pay' && can.mark_paid && <button type="button" disabled={busy} onClick={() => markPaid(inv)} style={btn('var(--nv-green-bg)', 'var(--nv-green)', 'var(--nv-green-border)')}>Mark paid</button>}
+              {(inv.status === 'needs_approval' || inv.status === 'ready_to_pay' || inv.status === 'owner_to_pay') && !(Number(inv.paid_amount) > 0) && (can.approve || can.mark_paid) && <button type="button" disabled={busy} onClick={() => sendBack(inv)} style={btn('var(--nv-red-bg)', 'var(--nv-red)', 'var(--nv-red-border)')}>Send back</button>}
+              {canEdit(inv) && <button type="button" disabled={busy} onClick={() => { setEditingId(inv.id); setAdding(false); setFile(null); setForm({ invoice_number: inv.invoice_number || '', invoice_date: String(inv.invoice_date || '').slice(0, 10), amount: String(inv.amount ?? ''), due_date: String(inv.due_date || '').slice(0, 10) }) }} style={btn('var(--nv-surface)', 'var(--nv-text-primary)', 'var(--nv-border-strong)')}>Edit</button>}
+              {canEdit(inv) && <button type="button" disabled={busy} onClick={() => remove(inv)} style={btn('var(--nv-surface)', 'var(--nv-red)', 'var(--nv-red-border)')}>Remove</button>}
             </div>
           </>}
         </div>

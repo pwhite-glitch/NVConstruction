@@ -13,6 +13,7 @@ import JobNumberHint from '../../components/JobNumberHint'
 import { useJobNumbers, confirmJobNumberFree } from '../../../lib/use-job-numbers'
 import { jobNumberSaveError } from '../../../lib/job-numbers'
 import { DEFAULT_BILLING_TYPE } from '../../../lib/billing-type'
+import { statusTone, pillStyle, pillClassName } from '../../components/statusTones'
 
 // ── Section definitions ───────────────────────────────────────────────────────
 
@@ -32,37 +33,38 @@ const BID_STATUS_LABELS = {
 
 // ── Shared styles ─────────────────────────────────────────────────────────────
 
+const BID_TONE_ALIAS = { awarded: 'approved', won: 'approved', lost: 'rejected', sent: 'pending', open_rfi: 'pending', answered: 'approved', accepted: 'approved', question: 'pending', invited: 'neutral' }
+const bidTone = st => statusTone(BID_TONE_ALIAS[st] || st)
+
 const s = {
-  page:      { minHeight: '100vh', background: '#f4f6f8', fontFamily: "'Inter', system-ui, sans-serif", color: '#111827' },
-  header:    { position: 'sticky', top: 0, zIndex: 100, background: '#fff', borderBottom: '1px solid #e5e7eb', padding: '0 1.5rem', height: '56px', display: 'flex', alignItems: 'center', gap: '12px' },
-  back:      { display: 'flex', alignItems: 'center', gap: '4px', padding: '5px 10px', border: '1px solid #e5e7eb', borderRadius: '6px', background: '#f9fafb', color: '#374151', fontSize: '12px', fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0, textDecoration: 'none' },
+  page:      { minHeight: '100vh', background: 'var(--nv-page)', fontFamily: "var(--nv-font)", color: 'var(--nv-text-primary)' },
+  header:    { position: 'sticky', top: 0, zIndex: 100, background: 'var(--nv-surface)', borderBottom: '1px solid var(--nv-border)', padding: '0 1.5rem', height: '56px', display: 'flex', alignItems: 'center', gap: '12px' },
+  back:      { display: 'flex', alignItems: 'center', gap: '4px', padding: '5px 10px', border: '1px solid var(--nv-border)', borderRadius: '6px', background: 'var(--nv-surface-alt)', color: 'var(--nv-text-primary)', fontSize: '13px', fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0, textDecoration: 'none' },
   main:      { maxWidth: '1320px', margin: '0 auto', padding: '2rem 1.5rem' },
-  metaRow:   { display: 'flex', gap: '24px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1.5rem', paddingBottom: '1.25rem', borderBottom: '1px solid #e5e7eb' },
+  metaRow:   { display: 'flex', gap: '24px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1.5rem', paddingBottom: '1.25rem', borderBottom: '1px solid var(--nv-border)' },
   metaItem:  { display: 'flex', flexDirection: 'column', gap: '1px' },
-  mLabel:    { fontSize: '10px', fontWeight: '600', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.5px' },
-  mValue:    { fontSize: '13px', fontWeight: '500', color: '#111827' },
+  mLabel:    { fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.5px' },
+  mValue:    { fontSize: '14px', fontWeight: '500', color: 'var(--nv-text-primary)' },
   layout:    { display: 'flex', gap: '24px', alignItems: 'flex-start' },
-  aside:     { width: '192px', flexShrink: 0, position: 'sticky', top: '72px', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '8px' },
+  aside:     { width: '192px', flexShrink: 0, position: 'sticky', top: '72px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '12px', padding: '8px' },
   content:   { flex: 1, minWidth: 0 },
-  card:      { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.5rem', marginBottom: '1rem' },
-  cardH:     { fontSize: '15px', fontWeight: '700', color: '#111827', margin: '0 0 1rem' },
-  sectionLabel: { fontSize: '11px', fontWeight: '600', color: '#6b7280', letterSpacing: '0.5px', textTransform: 'uppercase', display: 'block', marginBottom: '4px' },
-  input:     { width: '100%', padding: '8px 10px', border: '1px solid #e5e7eb', borderRadius: '6px', fontSize: '14px', color: '#111827', background: '#fff', outline: 'none', boxSizing: 'border-box' },
-  textarea:  { width: '100%', padding: '8px 10px', border: '1px solid #e5e7eb', borderRadius: '6px', fontSize: '14px', color: '#111827', background: '#fff', outline: 'none', boxSizing: 'border-box', resize: 'vertical', minHeight: '80px' },
-  btnPri:    { padding: '8px 16px', borderRadius: '6px', border: 'none', fontSize: '13px', fontWeight: '600', cursor: 'pointer', background: '#e8590c', color: '#fff' },
-  btnSec:    { padding: '7px 14px', borderRadius: '6px', border: '1px solid #e5e7eb', fontSize: '13px', fontWeight: '600', cursor: 'pointer', background: '#f9fafb', color: '#374151' },
-  btnDanger: { padding: '7px 14px', borderRadius: '6px', border: '1px solid #fecaca', fontSize: '13px', fontWeight: '600', cursor: 'pointer', background: '#fff5f5', color: '#dc2626' },
-  empty:     { textAlign: 'center', color: '#9ca3af', fontSize: '13px', padding: '3rem 0' },
-  badge:     (st) => {
-    const m = { open: ['#eff6ff','#1d4ed8','#bfdbfe'], awarded: ['#dcfce7','#16a34a','#bbf7d0'], won: ['#dcfce7','#16a34a','#bbf7d0'], lost: ['#fee2e2','#dc2626','#fecaca'], closed: ['#f3f4f6','#6b7280','#e5e7eb'], draft: ['#f3f4f6','#374151','#e5e7eb'], open_rfi: ['#fefce8','#a16207','#fef08a'], answered: ['#f0fdf4','#16a34a','#bbf7d0'] }
-    const [bg, color, border] = m[st] || m.closed
-    return { padding: '3px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase', background: bg, color, border: `1px solid ${border}`, display: 'inline-block' }
-  },
+  card:      { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '20px 22px', marginBottom: '24px', boxShadow: 'var(--nv-shadow-panel)' },
+  cardH:     { fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)', margin: '0 0 1rem' },
+  sectionLabel: { fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)', letterSpacing: '0.5px', textTransform: 'uppercase', display: 'block', marginBottom: '4px' },
+  input:     { width: '100%', padding: '8px 10px', border: '1px solid var(--nv-border)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', background: 'var(--nv-surface)', outline: 'none', boxSizing: 'border-box' },
+  textarea:  { width: '100%', padding: '8px 10px', border: '1px solid var(--nv-border)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', background: 'var(--nv-surface)', outline: 'none', boxSizing: 'border-box', resize: 'vertical', minHeight: '80px' },
+  btnPri:    { padding: '8px 16px', borderRadius: '6px', border: 'none', fontSize: '14px', fontWeight: '600', cursor: 'pointer', background: '#e8590c', color: '#fff' },
+  btnSec:    { padding: '7px 14px', borderRadius: '6px', border: '1px solid var(--nv-border)', fontSize: '14px', fontWeight: '600', cursor: 'pointer', background: 'var(--nv-surface-alt)', color: 'var(--nv-text-primary)' },
+  btnDanger: { padding: '7px 14px', borderRadius: '6px', border: '1px solid var(--nv-red-border)', fontSize: '14px', fontWeight: '600', cursor: 'pointer', background: 'var(--nv-red-bg)', color: 'var(--nv-red)' },
+  empty:     { textAlign: 'center', color: 'var(--nv-text-tertiary)', fontSize: '14px', padding: '3rem 0' },
+  // Prompt 127: shared pill map (won / awarded = approved, lost = rejected, draft = draft, sent / open RFI = pending,
+  // answered = approved; open / closed and everything else = neutral outline).
+  badge:     (st) => ({ ...pillStyle(bidTone(st)), padding: '3px 10px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase', display: 'inline-block' }),
   sideBtn:   (active) => ({
     display: 'block', width: '100%', textAlign: 'left', padding: '7px 10px',
-    borderRadius: '6px', border: 'none', fontSize: '13px', cursor: 'pointer', marginBottom: '2px',
+    borderRadius: '6px', border: 'none', fontSize: '14px', cursor: 'pointer', marginBottom: '2px',
     fontWeight: active ? '600' : '400',
-    color: active ? '#c2410c' : '#374151',
+    color: active ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)',
     background: active ? 'rgba(232,89,12,0.08)' : 'transparent',
     borderLeft: active ? '3px solid #e8590c' : '3px solid transparent',
   }),
@@ -115,18 +117,18 @@ function OverviewSection({ pkg, scopeItems, plans, invitations, submissions }) {
           { label: 'Documents',   value: plans.length,   sub: 'uploaded' },
           { label: 'Quotes',      value: submitCount,    sub: `from ${invitations.length} invited` },
         ].map(c => (
-          <div key={c.label} style={{ background: '#fff', border: `1px solid ${c.alert ? '#fdba74' : '#e5e7eb'}`, borderRadius: '8px', padding: '1rem' }}>
+          <div key={c.label} style={{ background: 'var(--nv-surface)', border: `1px solid ${c.alert ? '#fdba74' : 'var(--nv-border)'}`, borderRadius: '8px', padding: '1rem' }}>
             <p style={{ margin: '0 0 4px', ...s.mLabel }}>{c.label}</p>
-            <p style={{ margin: '0 0 2px', fontSize: '22px', fontWeight: '700', color: c.alert ? '#c2410c' : '#111827' }}>{c.value}</p>
-            {c.sub && <p style={{ margin: 0, fontSize: '12px', color: '#6b7280' }}>{c.sub}</p>}
+            <p style={{ margin: '0 0 2px', fontSize: '22px', fontWeight: '700', color: c.alert ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)' }}>{c.value}</p>
+            {c.sub && <p style={{ margin: 0, fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{c.sub}</p>}
           </div>
         ))}
       </div>
 
       {tasks.length > 0 && (
         <div style={{ ...s.card, borderColor: '#fdba74', background: '#fffbf5' }}>
-          <h3 style={{ ...s.cardH, color: '#c2410c', marginBottom: '0.5rem', fontSize: '13px' }}>Outstanding</h3>
-          <ul style={{ margin: 0, padding: '0 0 0 1.25rem', fontSize: '13px', color: '#374151', lineHeight: '1.8' }}>
+          <h3 style={{ ...s.cardH, color: 'var(--nv-orange-text)', marginBottom: '0.5rem', fontSize: '14px' }}>Outstanding</h3>
+          <ul style={{ margin: 0, padding: '0 0 0 1.25rem', fontSize: '14px', color: 'var(--nv-text-primary)', lineHeight: '1.8' }}>
             {tasks.map((t, i) => <li key={i}>{t}</li>)}
           </ul>
         </div>
@@ -136,10 +138,10 @@ function OverviewSection({ pkg, scopeItems, plans, invitations, submissions }) {
         <div style={s.card}>
           <h3 style={s.cardH}>Quote Coverage by Trade</h3>
           <div className="rx-scroll-x">
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
               <thead>
                 <tr>{['Trade','Scope Items','Quotes','Low Bid'].map(h => (
-                  <th key={h} style={{ textAlign: 'left', fontWeight: '600', color: '#6b7280', fontSize: '11px', textTransform: 'uppercase', padding: '0 12px 8px 0' }}>{h}</th>
+                  <th key={h} style={{ textAlign: 'left', fontWeight: '600', color: 'var(--nv-text-secondary)', fontSize: '12px', padding: '0 12px 8px 0' }}>{h}</th>
                 ))}</tr>
               </thead>
               <tbody>
@@ -148,15 +150,15 @@ function OverviewSection({ pkg, scopeItems, plans, invitations, submissions }) {
                   const ts = submissionsByTrade[trade] || []
                   const low = ts.length > 0 ? Math.min(...ts.map(s => Number(s.amount || 0))) : null
                   return (
-                    <tr key={trade} style={{ borderTop: '1px solid #f3f4f6' }}>
+                    <tr key={trade} style={{ borderTop: '1px solid var(--nv-border-dim)' }}>
                       <td style={{ padding: '7px 12px 7px 0', fontWeight: '500' }}>{trade}</td>
-                      <td style={{ padding: '7px 12px 7px 0', color: '#6b7280' }}>{ti.length}</td>
+                      <td style={{ padding: '7px 12px 7px 0', color: 'var(--nv-text-secondary)' }}>{ti.length}</td>
                       <td style={{ padding: '7px 12px 7px 0' }}>
-                        <span style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', background: ts.length > 0 ? '#dcfce7' : '#f3f4f6', color: ts.length > 0 ? '#16a34a' : '#9ca3af' }}>
+                        <span style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '600', background: ts.length > 0 ? 'var(--nv-green-bg)' : 'var(--nv-surface-inset)', color: ts.length > 0 ? 'var(--nv-green)' : 'var(--nv-text-tertiary)' }}>
                           {ts.length > 0 ? `${ts.length} received` : 'None'}
                         </span>
                       </td>
-                      <td style={{ padding: '7px 0', fontWeight: '600', color: '#111827' }}>{low !== null ? fmtMoney(low) : '—'}</td>
+                      <td style={{ padding: '7px 0', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{low !== null ? fmtMoney(low) : '—'}</td>
                     </tr>
                   )
                 })}
@@ -168,7 +170,7 @@ function OverviewSection({ pkg, scopeItems, plans, invitations, submissions }) {
 
       {tasks.length === 0 && (
         <div style={s.card}>
-          <p style={{ margin: 0, color: '#6b7280', fontSize: '13px' }}>This package is on track. Continue filling out scope, documents, and invitations.</p>
+          <p style={{ margin: 0, color: 'var(--nv-text-secondary)', fontSize: '14px' }}>This package is on track. Continue filling out scope, documents, and invitations.</p>
         </div>
       )}
     </>
@@ -226,26 +228,26 @@ function DocumentsSection({ bidId, plans, reload, canEdit }) {
           </label>
         )}
       </div>
-      {err && <p style={{ color: '#dc2626', fontSize: '13px', marginBottom: '0.5rem' }}>{err}</p>}
+      {err && <p style={{ color: 'var(--nv-red)', fontSize: '14px', marginBottom: '0.5rem' }}>{err}</p>}
 
       {plans.length === 0 ? (
         <div style={s.empty}>No documents uploaded. Upload drawings and specs before sending ITBs.</div>
       ) : (
         <div className="rx-scroll-x">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
             <thead>
               <tr>{['File Name','Uploaded','Actions'].map(h => (
-                <th key={h} style={{ textAlign: 'left', fontWeight: '600', color: '#6b7280', fontSize: '11px', textTransform: 'uppercase', padding: '0 12px 8px 0' }}>{h}</th>
+                <th key={h} style={{ textAlign: 'left', fontWeight: '600', color: 'var(--nv-text-secondary)', fontSize: '12px', padding: '0 12px 8px 0' }}>{h}</th>
               ))}</tr>
             </thead>
             <tbody>
               {plans.map(p => (
-                <tr key={p.id} style={{ borderTop: '1px solid #f3f4f6' }}>
-                  <td style={{ padding: '8px 12px 8px 0', fontWeight: '500', color: '#111827' }}>{p.file_name}</td>
-                  <td style={{ padding: '8px 12px 8px 0', color: '#6b7280' }}>{p.uploaded_at ? new Date(p.uploaded_at).toLocaleDateString() : '—'}</td>
+                <tr key={p.id} style={{ borderTop: '1px solid var(--nv-border-dim)' }}>
+                  <td style={{ padding: '8px 12px 8px 0', fontWeight: '500', color: 'var(--nv-text-primary)' }}>{p.file_name}</td>
+                  <td style={{ padding: '8px 12px 8px 0', color: 'var(--nv-text-secondary)' }}>{p.uploaded_at ? new Date(p.uploaded_at).toLocaleDateString() : '—'}</td>
                   <td style={{ padding: '8px 0', display: 'flex', gap: '8px' }}>
-                    <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '12px' }} onClick={() => openPlan(p.storage_path)}>Open</button>
-                    {canEdit && <button style={{ ...s.btnDanger, padding: '4px 10px', fontSize: '12px' }} onClick={() => deletePlan(p)}>Remove</button>}
+                    <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '13px' }} onClick={() => openPlan(p.storage_path)}>Open</button>
+                    {canEdit && <button style={{ ...s.btnDanger, padding: '4px 10px', fontSize: '13px' }} onClick={() => deletePlan(p)}>Remove</button>}
                   </td>
                 </tr>
               ))}
@@ -326,52 +328,52 @@ function ScopesSection({ bidId, scopeItems, plans, reload, canEdit }) {
     <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
       {/* Left: item list */}
       <div style={{ width: '220px', flexShrink: 0 }}>
-        <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', overflow: 'hidden' }}>
-          <div style={{ padding: '10px 12px', borderBottom: '1px solid #f3f4f6', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+        <div style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', overflow: 'hidden' }}>
+          <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--nv-border-dim)', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {FILTER_OPTS.map(o => (
-              <button key={o.key} onClick={() => setFilter(o.key)} style={{ padding: '3px 8px', borderRadius: '4px', border: 'none', fontSize: '11px', fontWeight: filter === o.key ? '700' : '400', background: filter === o.key ? '#fef3ee' : 'transparent', color: filter === o.key ? '#c2410c' : '#6b7280', cursor: 'pointer' }}>
+              <button key={o.key} onClick={() => setFilter(o.key)} style={{ padding: '3px 8px', borderRadius: '4px', border: 'none', fontSize: '12px', fontWeight: filter === o.key ? '700' : '400', background: filter === o.key ? '#fef3ee' : 'transparent', color: filter === o.key ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)', cursor: 'pointer' }}>
                 {o.label}
               </button>
             ))}
           </div>
           <div style={{ maxHeight: '500px', overflowY: 'auto' }}>
-            {visible.length === 0 && <p style={{ padding: '12px', fontSize: '12px', color: '#9ca3af', margin: 0 }}>No items match.</p>}
+            {visible.length === 0 && <p style={{ padding: '12px', fontSize: '13px', color: 'var(--nv-text-tertiary)', margin: 0 }}>No items match.</p>}
             {visible.map(item => {
               const st = item.scope_review?.status || 'draft'
-              const dot = { accepted: '#16a34a', question: '#a16207', draft: '#9ca3af' }[st] || '#9ca3af'
+              const dot = { accepted: 'var(--nv-green)', question: 'var(--nv-yellow)', draft: 'var(--nv-text-tertiary)' }[st] || 'var(--nv-text-tertiary)'
               return (
-                <button key={item.id} onClick={() => setSelectedId(item.id)} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', width: '100%', textAlign: 'left', padding: '10px 12px', border: 'none', borderBottom: '1px solid #f3f4f6', background: selected?.id === item.id ? '#fef3ee' : 'transparent', cursor: 'pointer' }}>
+                <button key={item.id} onClick={() => setSelectedId(item.id)} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', width: '100%', textAlign: 'left', padding: '10px 12px', border: 'none', borderBottom: '1px solid var(--nv-border-dim)', background: selected?.id === item.id ? '#fef3ee' : 'transparent', cursor: 'pointer' }}>
                   <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: dot, flexShrink: 0, marginTop: '4px' }} />
                   <div style={{ minWidth: 0 }}>
-                    <p style={{ margin: '0 0 2px', fontSize: '12px', fontWeight: '600', color: '#111827', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.trade || 'General'}</p>
-                    <p style={{ margin: 0, fontSize: '11px', color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.description || 'No description'}</p>
+                    <p style={{ margin: '0 0 2px', fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.trade || 'General'}</p>
+                    <p style={{ margin: 0, fontSize: '12px', color: 'var(--nv-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.description || 'No description'}</p>
                   </div>
                 </button>
               )
             })}
           </div>
           {canEdit && (
-            <div style={{ padding: '8px', borderTop: '1px solid #f3f4f6' }}>
+            <div style={{ padding: '8px', borderTop: '1px solid var(--nv-border-dim)' }}>
               {showAdd ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <select value={addTrade} onChange={e => setAddTrade(e.target.value)} style={{ ...s.input, fontSize: '12px' }}>
+                  <select value={addTrade} onChange={e => setAddTrade(e.target.value)} style={{ ...s.input, fontSize: '13px' }}>
                     <option value="">Select trade…</option>
                     {COMMON_TRADES.map(t => <option key={t} value={t}>{t}</option>)}
                     <option value="Other">Other</option>
                   </select>
                   {addTrade === 'Other' && (
-                    <input placeholder="Trade name" value={addTrade === 'Other' ? '' : addTrade} onChange={e => setAddTrade(e.target.value)} style={{ ...s.input, fontSize: '12px' }} />
+                    <input placeholder="Trade name" value={addTrade === 'Other' ? '' : addTrade} onChange={e => setAddTrade(e.target.value)} style={{ ...s.input, fontSize: '13px' }} />
                   )}
-                  <textarea placeholder="Scope description (optional)" value={addDesc} onChange={e => setAddDesc(e.target.value)} style={{ ...s.textarea, fontSize: '12px', minHeight: '56px' }} />
+                  <textarea placeholder="Scope description (optional)" value={addDesc} onChange={e => setAddDesc(e.target.value)} style={{ ...s.textarea, fontSize: '13px', minHeight: '56px' }} />
                   <div style={{ display: 'flex', gap: '6px' }}>
-                    <button style={{ ...s.btnPri, padding: '5px 10px', fontSize: '12px', flex: 1 }} onClick={addItem} disabled={adding || !addTrade.trim()}>
+                    <button style={{ ...s.btnPri, padding: '5px 10px', fontSize: '13px', flex: 1 }} onClick={addItem} disabled={adding || !addTrade.trim()}>
                       {adding ? 'Adding…' : 'Add'}
                     </button>
-                    <button style={{ ...s.btnSec, padding: '5px 10px', fontSize: '12px' }} onClick={() => setShowAdd(false)}>Cancel</button>
+                    <button style={{ ...s.btnSec, padding: '5px 10px', fontSize: '13px' }} onClick={() => setShowAdd(false)}>Cancel</button>
                   </div>
                 </div>
               ) : (
-                <button style={{ ...s.btnSec, width: '100%', padding: '6px', fontSize: '12px', textAlign: 'center' }} onClick={() => setShowAdd(true)}>
+                <button style={{ ...s.btnSec, width: '100%', padding: '6px', fontSize: '13px', textAlign: 'center' }} onClick={() => setShowAdd(true)}>
                   + Add scope item
                 </button>
               )}
@@ -436,20 +438,19 @@ function ScopeItemEditor({ item, plans, onSave, onDelete, openPlan, canEdit, sav
   }
 
   const status = review.status || 'draft'
-  const statusColors = { accepted: ['#dcfce7','#16a34a'], question: ['#fefce8','#a16207'], draft: ['#f3f4f6','#6b7280'] }
-  const [sbg, scol] = statusColors[status] || statusColors.draft
+  const reviewTone = bidTone(status)
 
   return (
     <div style={s.card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
         <div>
-          <h3 style={{ margin: '0 0 4px', fontSize: '15px', fontWeight: '700', color: '#111827' }}>{item.trade || 'General Scope'}</h3>
-          <span style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', background: sbg, color: scol }}>
+          <h3 style={{ margin: '0 0 4px', fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{item.trade || 'General Scope'}</h3>
+          <span style={{ ...pillStyle(reviewTone), fontWeight: '600' }} className={pillClassName(reviewTone)}>
             {status === 'accepted' ? 'Reviewed' : status === 'question' ? 'Question open' : 'Needs review'}
           </span>
         </div>
         {canEdit && (
-          <button style={{ ...s.btnDanger, padding: '5px 10px', fontSize: '12px' }}
+          <button style={{ ...s.btnDanger, padding: '5px 10px', fontSize: '13px' }}
             onClick={() => { if (confirm('Remove this scope item?')) onDelete(item.id) }}>
             Remove
           </button>
@@ -471,41 +472,41 @@ function ScopeItemEditor({ item, plans, onSave, onDelete, openPlan, canEdit, sav
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
               <button style={s.btnPri} onClick={() => save('accepted')} disabled={saving}>Accept scope</button>
               <button style={s.btnSec} onClick={() => save('draft')} disabled={saving}>Save draft</button>
-              <button style={{ ...s.btnSec, color: '#a16207', borderColor: '#fef08a' }} onClick={() => save('question')} disabled={saving}>Flag question</button>
-              {saving && <span style={{ fontSize: '12px', color: '#6b7280' }}>Saving…</span>}
-              {saveMsg && <span style={{ fontSize: '12px', color: '#16a34a' }}>{saveMsg}</span>}
+              <button style={{ ...s.btnSec, color: 'var(--nv-yellow)', borderColor: 'var(--nv-yellow-border)' }} onClick={() => save('question')} disabled={saving}>Flag question</button>
+              {saving && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Saving…</span>}
+              {saveMsg && <span style={{ fontSize: '13px', color: 'var(--nv-green)' }}>{saveMsg}</span>}
             </div>
           )}
 
-          {err && <p style={{ color: '#dc2626', fontSize: '12px', margin: 0 }}>{err}</p>}
+          {err && <p style={{ color: 'var(--nv-red)', fontSize: '13px', margin: 0 }}>{err}</p>}
         </div>
 
-        <div style={{ background: '#f9fafb', border: '1px solid #f3f4f6', borderRadius: '8px', padding: '1rem' }}>
+        <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-dim)', borderRadius: '8px', padding: '1rem' }}>
           <p style={{ ...s.sectionLabel, marginBottom: '8px' }}>Drawing evidence</p>
-          <label style={{ ...s.sectionLabel, fontSize: '11px', marginBottom: '3px' }}>Source document</label>
-          <select value={planId} onChange={e => { setPlanId(e.target.value); setPage(''); setRevision('') }} disabled={!canEdit || saving} style={{ ...s.input, fontSize: '12px', marginBottom: '8px' }}>
+          <label style={{ ...s.sectionLabel, fontSize: '12px', marginBottom: '3px' }}>Source document</label>
+          <select value={planId} onChange={e => { setPlanId(e.target.value); setPage(''); setRevision('') }} disabled={!canEdit || saving} style={{ ...s.input, fontSize: '13px', marginBottom: '8px' }}>
             <option value="">Manual scope / no source</option>
             {plans.map(p => <option key={p.id} value={p.id}>{p.file_name}</option>)}
           </select>
-          {planId && !source && <p style={{ color: '#dc2626', fontSize: '11px' }}>Linked document no longer in package — select a replacement.</p>}
+          {planId && !source && <p style={{ color: 'var(--nv-red)', fontSize: '12px' }}>Linked document no longer in package — select a replacement.</p>}
           {source && (
             <>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginBottom: '8px' }}>
                 <div>
-                  <label style={{ ...s.sectionLabel, fontSize: '10px' }}>PDF page</label>
-                  <input type="number" min="1" value={page} onChange={e => setPage(e.target.value)} disabled={!canEdit} style={{ ...s.input, fontSize: '12px' }} />
+                  <label style={{ ...s.sectionLabel, fontSize: '12px' }}>PDF page</label>
+                  <input type="number" min="1" value={page} onChange={e => setPage(e.target.value)} disabled={!canEdit} style={{ ...s.input, fontSize: '13px' }} />
                 </div>
                 <div>
-                  <label style={{ ...s.sectionLabel, fontSize: '10px' }}>Sheet / revision</label>
-                  <input value={revision} onChange={e => setRevision(e.target.value)} disabled={!canEdit} style={{ ...s.input, fontSize: '12px' }} placeholder="A-101 / Rev 2" />
+                  <label style={{ ...s.sectionLabel, fontSize: '12px' }}>Sheet / revision</label>
+                  <input value={revision} onChange={e => setRevision(e.target.value)} disabled={!canEdit} style={{ ...s.input, fontSize: '13px' }} placeholder="A-101 / Rev 2" />
                 </div>
               </div>
-              <button style={{ ...s.btnSec, fontSize: '12px', padding: '5px 10px', width: '100%' }} onClick={() => openPlan(source.storage_path)}>
+              <button style={{ ...s.btnSec, fontSize: '13px', padding: '5px 10px', width: '100%' }} onClick={() => openPlan(source.storage_path)}>
                 Open document ↗
               </button>
             </>
           )}
-          <p style={{ margin: '8px 0 0', fontSize: '11px', color: '#9ca3af', lineHeight: '1.4' }}>
+          <p style={{ margin: '8px 0 0', fontSize: '12px', color: 'var(--nv-text-tertiary)', lineHeight: '1.4' }}>
             Verify the current revision before accepting.
           </p>
         </div>
@@ -529,8 +530,8 @@ function RFIsSection({ bidId, rfis, rfiTableExists, reload, canEdit, profile }) 
     return (
       <div style={s.card}>
         <h3 style={s.cardH}>RFIs</h3>
-        <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '6px', padding: '1rem' }}>
-          <p style={{ margin: 0, fontSize: '13px', color: '#1d4ed8' }}>
+        <div style={{ background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)', borderRadius: '6px', padding: '1rem' }}>
+          <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-blue)' }}>
             <strong>Run migration 020_estimate_job_link.sql</strong> at the Supabase dashboard to enable the RFI log.
             The migration creates the <code>bid_rfis</code> table and links estimates to the jobs they become.
           </p>
@@ -569,21 +570,21 @@ function RFIsSection({ bidId, rfis, rfiTableExists, reload, canEdit, profile }) 
       {/* List */}
       <div style={{ width: '240px', flexShrink: 0 }}>
         <div style={{ ...s.card, padding: '0', overflow: 'hidden' }}>
-          <div style={{ padding: '10px 12px', borderBottom: '1px solid #f3f4f6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '13px', fontWeight: '600', color: '#111827' }}>{rfis.length} RFI{rfis.length !== 1 ? 's' : ''}</span>
-            {canEdit && <button style={{ ...s.btnSec, padding: '4px 8px', fontSize: '12px' }} onClick={() => setShowForm(v => !v)}>+ New</button>}
+          <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--nv-border-dim)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{rfis.length} RFI{rfis.length !== 1 ? 's' : ''}</span>
+            {canEdit && <button style={{ ...s.btnSec, padding: '4px 8px', fontSize: '13px' }} onClick={() => setShowForm(v => !v)}>+ New</button>}
           </div>
           {rfis.map(r => (
-            <button key={r.id} onClick={() => { setSelected(r.id); setAnswerText(r.answer || '') }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', border: 'none', borderBottom: '1px solid #f3f4f6', background: selected === r.id ? '#fef3ee' : 'transparent', cursor: 'pointer' }}>
+            <button key={r.id} onClick={() => { setSelected(r.id); setAnswerText(r.answer || '') }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', border: 'none', borderBottom: '1px solid var(--nv-border-dim)', background: selected === r.id ? '#fef3ee' : 'transparent', cursor: 'pointer' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px' }}>
-                <span style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280' }}>RFI-{String(r.rfi_number).padStart(3,'0')}</span>
+                <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>RFI-{String(r.rfi_number).padStart(3,'0')}</span>
                 <span style={s.badge(r.status === 'open' ? 'open_rfi' : r.status)}>{r.status}</span>
               </div>
-              <p style={{ margin: 0, fontSize: '12px', fontWeight: '600', color: '#111827', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.subject}</p>
-              {r.responsible_party && <p style={{ margin: '2px 0 0', fontSize: '11px', color: '#6b7280' }}>{r.responsible_party}</p>}
+              <p style={{ margin: 0, fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.subject}</p>
+              {r.responsible_party && <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{r.responsible_party}</p>}
             </button>
           ))}
-          {rfis.length === 0 && <p style={{ padding: '12px', fontSize: '12px', color: '#9ca3af', margin: 0 }}>No RFIs yet.</p>}
+          {rfis.length === 0 && <p style={{ padding: '12px', fontSize: '13px', color: 'var(--nv-text-tertiary)', margin: 0 }}>No RFIs yet.</p>}
         </div>
       </div>
 
@@ -609,7 +610,7 @@ function RFIsSection({ bidId, rfis, rfiTableExists, reload, canEdit, profile }) 
               <label style={s.sectionLabel}>Question</label>
               <textarea value={form.question} onChange={e => setForm(p => ({ ...p, question: e.target.value }))} style={s.textarea} placeholder="Full question text…" />
             </div>
-            {err && <p style={{ color: '#dc2626', fontSize: '12px', margin: '0 0 8px' }}>{err}</p>}
+            {err && <p style={{ color: 'var(--nv-red)', fontSize: '13px', margin: '0 0 8px' }}>{err}</p>}
             <div style={{ display: 'flex', gap: '8px' }}>
               <button style={s.btnPri} onClick={submitRFI} disabled={saving}>{saving ? 'Submitting…' : 'Submit RFI'}</button>
               <button style={s.btnSec} onClick={() => setShowForm(false)}>Cancel</button>
@@ -621,19 +622,19 @@ function RFIsSection({ bidId, rfis, rfiTableExists, reload, canEdit, profile }) 
           <div style={s.card}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
               <div>
-                <p style={{ margin: '0 0 4px', fontSize: '11px', fontWeight: '700', color: '#6b7280' }}>RFI-{String(sel.rfi_number).padStart(3,'0')}</p>
-                <h3 style={{ margin: '0 0 8px', fontSize: '15px', fontWeight: '700', color: '#111827' }}>{sel.subject}</h3>
+                <p style={{ margin: '0 0 4px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>RFI-{String(sel.rfi_number).padStart(3,'0')}</p>
+                <h3 style={{ margin: '0 0 8px', fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{sel.subject}</h3>
                 <span style={s.badge(sel.status === 'open' ? 'open_rfi' : sel.status)}>{sel.status}</span>
               </div>
               {canEdit && (
                 <div style={{ display: 'flex', gap: '6px' }}>
-                  {sel.status === 'open' && <button style={{ ...s.btnSec, padding: '5px 10px', fontSize: '12px' }} onClick={() => updateRFI(sel.id, { status: 'closed', closed_at: new Date().toISOString() })}>Close</button>}
-                  {sel.status === 'answered' && <button style={{ ...s.btnSec, padding: '5px 10px', fontSize: '12px' }} onClick={() => updateRFI(sel.id, { status: 'closed', closed_at: new Date().toISOString() })}>Close</button>}
+                  {sel.status === 'open' && <button style={{ ...s.btnSec, padding: '5px 10px', fontSize: '13px' }} onClick={() => updateRFI(sel.id, { status: 'closed', closed_at: new Date().toISOString() })}>Close</button>}
+                  {sel.status === 'answered' && <button style={{ ...s.btnSec, padding: '5px 10px', fontSize: '13px' }} onClick={() => updateRFI(sel.id, { status: 'closed', closed_at: new Date().toISOString() })}>Close</button>}
                 </div>
               )}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '1rem', fontSize: '13px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '1rem', fontSize: '14px' }}>
               {[['To', sel.responsible_party], ['Recipient', sel.recipient_email], ['Drawing Ref', sel.drawing_ref]].map(([l, v]) => (
                 v ? <div key={l}><p style={{ ...s.mLabel, margin: '0 0 2px' }}>{l}</p><p style={{ margin: 0 }}>{v}</p></div> : null
               ))}
@@ -641,7 +642,7 @@ function RFIsSection({ bidId, rfis, rfiTableExists, reload, canEdit, profile }) 
 
             <div style={{ marginBottom: '1rem' }}>
               <label style={s.sectionLabel}>Question</label>
-              <p style={{ margin: 0, fontSize: '13px', color: '#374151', lineHeight: '1.6', background: '#f9fafb', border: '1px solid #f3f4f6', borderRadius: '6px', padding: '10px' }}>{sel.question}</p>
+              <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-primary)', lineHeight: '1.6', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-dim)', borderRadius: '6px', padding: '10px' }}>{sel.question}</p>
             </div>
 
             <div>
@@ -658,8 +659,8 @@ function RFIsSection({ bidId, rfis, rfiTableExists, reload, canEdit, profile }) 
             </div>
 
             {sel.cost_impact !== null && sel.cost_impact !== undefined && (
-              <div style={{ marginTop: '1rem', padding: '10px', background: '#fefce8', border: '1px solid #fef08a', borderRadius: '6px' }}>
-                <p style={{ margin: 0, fontSize: '13px' }}><strong>Cost impact:</strong> {fmtMoney(sel.cost_impact)}</p>
+              <div style={{ marginTop: '1rem', padding: '10px', background: 'var(--nv-yellow-bg)', border: '1px solid var(--nv-yellow-border)', borderRadius: '6px' }}>
+                <p style={{ margin: 0, fontSize: '14px' }}><strong>Cost impact:</strong> {fmtMoney(sel.cost_impact)}</p>
               </div>
             )}
           </div>
@@ -916,13 +917,13 @@ function ItbPrepScreen({ pkg, plans, scopeItems, profile, onClose }) {
     } catch (e) { setExportErr(e.message) } finally { setExporting(false); setExportProgress('') }
   }
 
-  const iSec = { padding: '10px 10px 10px 0', border: 'none', background: '#f9fafb', borderRadius: '6px', width: '100%', fontSize: '14px', color: '#111827', outline: 'none', boxSizing: 'border-box' }
-  const label = { fontSize: '11px', fontWeight: '600', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'block', marginBottom: '4px' }
+  const iSec = { padding: '10px 10px 10px 0', border: 'none', background: 'var(--nv-surface-alt)', borderRadius: '6px', width: '100%', fontSize: '14px', color: 'var(--nv-text-primary)', outline: 'none', boxSizing: 'border-box' }
+  const label = { fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'block', marginBottom: '4px' }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: '#f4f6f8', overflowY: 'auto', fontFamily: "'Inter', system-ui, sans-serif", color: '#111827' }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--nv-page)', overflowY: 'auto', fontFamily: "var(--nv-font)", color: 'var(--nv-text-primary)' }}>
       {/* Sticky top bar */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 10, background: '#fff', borderBottom: '1px solid #e5e7eb', padding: '0 1.5rem', height: '56px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div style={{ position: 'sticky', top: 0, zIndex: 10, background: 'var(--nv-surface)', borderBottom: '1px solid var(--nv-border)', padding: '0 1.5rem', height: '56px', display: 'flex', alignItems: 'center', gap: '12px' }}>
         <button onClick={onClose} style={s.back}>← Back</button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1 style={{ margin: 0, fontSize: '15px', fontWeight: '700', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -930,8 +931,8 @@ function ItbPrepScreen({ pkg, plans, scopeItems, profile, onClose }) {
           </h1>
         </div>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0 }}>
-          {exportProgress && !exportErr && <span style={{ fontSize: '12px', color: '#6b7280', maxWidth: '300px' }}>{exportProgress}</span>}
-          {exportErr && <span style={{ fontSize: '12px', color: '#dc2626', maxWidth: '300px' }}>{exportErr}</span>}
+          {exportProgress && !exportErr && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', maxWidth: '300px' }}>{exportProgress}</span>}
+          {exportErr && <span style={{ fontSize: '13px', color: 'var(--nv-red)', maxWidth: '300px' }}>{exportErr}</span>}
           <button style={s.btnSec} onClick={exportPDF}>Export PDF</button>
           <button style={s.btnPri} onClick={exportZip} disabled={exporting}>
             {exporting ? 'Preparing ZIP…' : `Export ZIP (${selectedPlanIds.size} doc${selectedPlanIds.size !== 1 ? 's' : ''})`}
@@ -941,9 +942,9 @@ function ItbPrepScreen({ pkg, plans, scopeItems, profile, onClose }) {
 
       <div style={{ maxWidth: '900px', margin: '0 auto', padding: '2rem 1.5rem' }}>
         {/* Tab selector */}
-        <div style={{ display: 'flex', gap: '4px', marginBottom: '1.5rem', background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '4px', width: 'fit-content' }}>
+        <div style={{ display: 'flex', gap: '4px', marginBottom: '1.5rem', background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '4px', width: 'fit-content' }}>
           {[['prepare', 'Edit'], ['preview', 'Preview']].map(([key, lbl]) => (
-            <button key={key} onClick={() => setTab(key)} style={{ padding: '6px 18px', borderRadius: '5px', border: 'none', fontSize: '13px', fontWeight: tab === key ? '600' : '400', background: tab === key ? '#111827' : 'transparent', color: tab === key ? '#fff' : '#6b7280', cursor: 'pointer' }}>
+            <button key={key} onClick={() => setTab(key)} style={{ padding: '6px 18px', borderRadius: '5px', border: 'none', fontSize: '14px', fontWeight: tab === key ? '600' : '400', background: tab === key ? 'var(--nv-text-primary)' : 'transparent', color: tab === key ? '#fff' : 'var(--nv-text-secondary)', cursor: 'pointer' }}>
               {lbl}
             </button>
           ))}
@@ -1018,28 +1019,28 @@ function ItbPrepScreen({ pkg, plans, scopeItems, profile, onClose }) {
 
             {/* Site visit */}
             <div style={s.card}>
-              <h3 style={s.cardH}>Site Visit <span style={{ fontWeight: '400', color: '#9ca3af', fontSize: '13px' }}>— optional</span></h3>
+              <h3 style={s.cardH}>Site Visit <span style={{ fontWeight: '400', color: 'var(--nv-text-tertiary)', fontSize: '14px' }}>— optional</span></h3>
               <textarea value={form.siteVisitInfo} onChange={e => f('siteVisitInfo', e.target.value)} style={s.textarea} placeholder="E.g. Site walk scheduled Thursday Jan 30 at 10:00 AM — meet at main entrance. RSVP by Jan 28." />
             </div>
 
             {/* Scope checklist */}
             <div style={s.card}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                <h3 style={{ ...s.cardH, margin: 0 }}>Trade Scopes <span style={{ fontWeight: '400', color: '#6b7280', fontSize: '13px' }}>({selectedScopeIds.size} of {scopeItems.length} selected)</span></h3>
+                <h3 style={{ ...s.cardH, margin: 0 }}>Trade Scopes <span style={{ fontWeight: '400', color: 'var(--nv-text-secondary)', fontSize: '14px' }}>({selectedScopeIds.size} of {scopeItems.length} selected)</span></h3>
                 <div style={{ display: 'flex', gap: '6px' }}>
-                  <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '12px' }} onClick={() => setSelectedScopeIds(new Set(scopeItems.map(i => i.id)))}>All</button>
-                  <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '12px' }} onClick={() => setSelectedScopeIds(new Set())}>None</button>
+                  <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '13px' }} onClick={() => setSelectedScopeIds(new Set(scopeItems.map(i => i.id)))}>All</button>
+                  <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '13px' }} onClick={() => setSelectedScopeIds(new Set())}>None</button>
                 </div>
               </div>
               {scopeItems.length === 0 ? (
-                <p style={{ color: '#9ca3af', fontSize: '13px', margin: 0 }}>No scope items yet — add them in Trade Scopes.</p>
+                <p style={{ color: 'var(--nv-text-tertiary)', fontSize: '14px', margin: 0 }}>No scope items yet — add them in Trade Scopes.</p>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   {scopeItems.map(item => {
                     const checked = selectedScopeIds.has(item.id)
                     const st = item.scope_review?.status || 'draft'
                     return (
-                      <label key={item.id} style={{ display: 'flex', gap: '10px', cursor: 'pointer', padding: '10px', borderRadius: '6px', background: checked ? '#fef3ee' : '#f9fafb', border: `1px solid ${checked ? '#fed7aa' : '#f3f4f6'}`, alignItems: 'flex-start' }}>
+                      <label key={item.id} style={{ display: 'flex', gap: '10px', cursor: 'pointer', padding: '10px', borderRadius: '6px', background: checked ? '#fef3ee' : 'var(--nv-surface-alt)', border: `1px solid ${checked ? '#fed7aa' : 'var(--nv-border-dim)'}`, alignItems: 'flex-start' }}>
                         <input type="checkbox" checked={checked} onChange={e => {
                           const next = new Set(selectedScopeIds)
                           if (e.target.checked) next.add(item.id); else next.delete(item.id)
@@ -1047,16 +1048,16 @@ function ItbPrepScreen({ pkg, plans, scopeItems, profile, onClose }) {
                         }} style={{ marginTop: '2px', flexShrink: 0 }} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
-                            <span style={{ fontSize: '11px', fontWeight: '700', color: '#c2410c', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{item.trade || 'General'}</span>
+                            <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-orange-text)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{item.trade || 'General'}</span>
                             {st !== 'accepted' && (
-                              <span style={{ padding: '1px 6px', borderRadius: '3px', fontSize: '10px', fontWeight: '600', background: st === 'question' ? '#fefce8' : '#f3f4f6', color: st === 'question' ? '#a16207' : '#6b7280' }}>
+                              <span style={{ padding: '1px 6px', borderRadius: '3px', fontSize: '12px', fontWeight: '600', background: st === 'question' ? 'var(--nv-yellow-bg)' : 'var(--nv-surface-inset)', color: st === 'question' ? 'var(--nv-yellow)' : 'var(--nv-text-secondary)' }}>
                                 {st === 'question' ? 'Open question' : 'Not reviewed'}
                               </span>
                             )}
                           </div>
-                          <p style={{ margin: 0, fontSize: '13px', color: checked ? '#374151' : '#9ca3af' }}>{item.description || 'No description'}</p>
+                          <p style={{ margin: 0, fontSize: '14px', color: checked ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)' }}>{item.description || 'No description'}</p>
                           {item.scope_review?.notes && checked && (
-                            <p style={{ margin: '3px 0 0', fontSize: '11px', color: '#6b7280', fontStyle: 'italic' }}>{item.scope_review.notes}</p>
+                            <p style={{ margin: '3px 0 0', fontSize: '12px', color: 'var(--nv-text-secondary)', fontStyle: 'italic' }}>{item.scope_review.notes}</p>
                           )}
                         </div>
                       </label>
@@ -1069,23 +1070,23 @@ function ItbPrepScreen({ pkg, plans, scopeItems, profile, onClose }) {
             {/* Document checklist */}
             <div style={s.card}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                <h3 style={{ ...s.cardH, margin: 0 }}>Documents <span style={{ fontWeight: '400', color: '#6b7280', fontSize: '13px' }}>({selectedPlanIds.size} of {plans.length} selected)</span></h3>
+                <h3 style={{ ...s.cardH, margin: 0 }}>Documents <span style={{ fontWeight: '400', color: 'var(--nv-text-secondary)', fontSize: '14px' }}>({selectedPlanIds.size} of {plans.length} selected)</span></h3>
                 <div style={{ display: 'flex', gap: '6px' }}>
-                  <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '12px' }} onClick={() => setSelectedPlanIds(new Set(plans.map(p => p.id)))}>All</button>
-                  <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '12px' }} onClick={() => setSelectedPlanIds(new Set())}>None</button>
+                  <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '13px' }} onClick={() => setSelectedPlanIds(new Set(plans.map(p => p.id)))}>All</button>
+                  <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '13px' }} onClick={() => setSelectedPlanIds(new Set())}>None</button>
                 </div>
               </div>
               {plans.length === 0 ? (
-                <p style={{ color: '#9ca3af', fontSize: '13px', margin: 0 }}>No documents uploaded — upload drawings and specs in the Documents section first.</p>
+                <p style={{ color: 'var(--nv-text-tertiary)', fontSize: '14px', margin: 0 }}>No documents uploaded — upload drawings and specs in the Documents section first.</p>
               ) : (
                 <>
                   <div className="rx-scroll-x">
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                       <thead>
                         <tr>
                           <th style={{ width: '32px' }}></th>
                           {['Filename','Uploaded','Status'].map(h => (
-                            <th key={h} style={{ textAlign: 'left', fontWeight: '600', color: '#6b7280', fontSize: '11px', textTransform: 'uppercase', padding: '0 12px 8px 0' }}>{h}</th>
+                            <th key={h} style={{ textAlign: 'left', fontWeight: '600', color: 'var(--nv-text-secondary)', fontSize: '12px', padding: '0 12px 8px 0' }}>{h}</th>
                           ))}
                         </tr>
                       </thead>
@@ -1093,7 +1094,7 @@ function ItbPrepScreen({ pkg, plans, scopeItems, profile, onClose }) {
                         {plans.map(p => {
                           const inc = selectedPlanIds.has(p.id)
                           return (
-                            <tr key={p.id} style={{ borderTop: '1px solid #f3f4f6' }}>
+                            <tr key={p.id} style={{ borderTop: '1px solid var(--nv-border-dim)' }}>
                               <td style={{ padding: '8px 8px 8px 0' }}>
                                 <input type="checkbox" checked={inc} onChange={e => {
                                   const next = new Set(selectedPlanIds)
@@ -1101,10 +1102,10 @@ function ItbPrepScreen({ pkg, plans, scopeItems, profile, onClose }) {
                                   setSelectedPlanIds(next)
                                 }} />
                               </td>
-                              <td style={{ padding: '8px 12px 8px 0', fontWeight: '500', color: inc ? '#111827' : '#9ca3af' }}>{p.file_name}</td>
-                              <td style={{ padding: '8px 12px 8px 0', color: '#6b7280' }}>{p.uploaded_at ? new Date(p.uploaded_at).toLocaleDateString() : '—'}</td>
+                              <td style={{ padding: '8px 12px 8px 0', fontWeight: '500', color: inc ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)' }}>{p.file_name}</td>
+                              <td style={{ padding: '8px 12px 8px 0', color: 'var(--nv-text-secondary)' }}>{p.uploaded_at ? new Date(p.uploaded_at).toLocaleDateString() : '—'}</td>
                               <td style={{ padding: '8px 0' }}>
-                                <span style={{ padding: '2px 8px', borderRadius: '3px', fontSize: '11px', fontWeight: '600', background: inc ? '#dcfce7' : '#f3f4f6', color: inc ? '#16a34a' : '#9ca3af' }}>
+                                <span style={{ padding: '2px 8px', borderRadius: '3px', fontSize: '12px', fontWeight: '600', background: inc ? 'var(--nv-green-bg)' : 'var(--nv-surface-inset)', color: inc ? 'var(--nv-green)' : 'var(--nv-text-tertiary)' }}>
                                   {inc ? 'In ZIP' : 'Excluded'}
                                 </span>
                               </td>
@@ -1114,7 +1115,7 @@ function ItbPrepScreen({ pkg, plans, scopeItems, profile, onClose }) {
                       </tbody>
                     </table>
                   </div>
-                  <p style={{ margin: '10px 0 0', fontSize: '12px', color: '#6b7280' }}>
+                  <p style={{ margin: '10px 0 0', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                     Selected files are listed by filename in the PDF and included as original files in the ZIP.
                   </p>
                 </>
@@ -1122,8 +1123,8 @@ function ItbPrepScreen({ pkg, plans, scopeItems, profile, onClose }) {
             </div>
 
             {/* Export note */}
-            <div style={{ ...s.card, background: '#fffbeb', border: '1px solid #fde68a' }}>
-              <p style={{ margin: 0, fontSize: '13px', color: '#92400e', lineHeight: '1.7' }}>
+            <div style={{ ...s.card, background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)' }}>
+              <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-yellow)', lineHeight: '1.7' }}>
                 <strong>Export PDF</strong> — Opens a printable NV-branded invitation. The document register lists included filenames only; no source files are embedded in the PDF.<br/>
                 <strong>Export ZIP</strong> — Downloads the ITB invitation plus the {selectedPlanIds.size} selected original file{selectedPlanIds.size !== 1 ? 's' : ''} in a Documents/ folder. Use this when distributing the full drawing set to bidders.
               </p>
@@ -1133,10 +1134,10 @@ function ItbPrepScreen({ pkg, plans, scopeItems, profile, onClose }) {
 
         {tab === 'preview' && (
           <div style={s.card}>
-            <p style={{ fontSize: '13px', color: '#6b7280', margin: '0 0 1rem' }}>
+            <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 1rem' }}>
               Preview of what the subcontractor will see. Click <strong>Export PDF</strong> above for the full printable version with your logo embedded.
             </p>
-            <div style={{ border: '1px solid #e5e7eb', borderRadius: '6px', overflow: 'hidden' }}>
+            <div style={{ border: '1px solid var(--nv-border)', borderRadius: '6px', overflow: 'hidden' }}>
               <iframe
                 srcDoc={buildItbHtml(form, selectedScopes, selectedPlans, '')}
                 style={{ width: '100%', height: '720px', border: 'none' }}
@@ -1222,7 +1223,7 @@ function InvitationsSection({ bidId, pkg, plans, invitations, submissions, scope
       <div style={{ ...s.card, marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h3 style={{ ...s.cardH, margin: '0 0 4px' }}>Invitation to Bid Package</h3>
-          <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>
+          <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>
             Prepare the ITB document with scope, deadline, and contacts. Export as PDF or ZIP with the full drawing set.
           </p>
         </div>
@@ -1254,8 +1255,8 @@ function InvitationsSection({ bidId, pkg, plans, invitations, submissions, scope
               {sending ? 'Saving…' : 'Add Invitation'}
             </button>
           </div>
-          {err && <p style={{ color: '#dc2626', fontSize: '12px', margin: '8px 0 0' }}>{err}</p>}
-          <p style={{ margin: '8px 0 0', fontSize: '12px', color: '#9ca3af' }}>
+          {err && <p style={{ color: 'var(--nv-red)', fontSize: '13px', margin: '8px 0 0' }}>{err}</p>}
+          <p style={{ margin: '8px 0 0', fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>
             Sending actual ITB emails from this portal is not yet wired. Record the invitation here; send documents through your email client.
           </p>
         </div>
@@ -1263,7 +1264,7 @@ function InvitationsSection({ bidId, pkg, plans, invitations, submissions, scope
 
       {/* Submission recording form */}
       {subForm && (
-        <div style={{ ...s.card, border: '1px solid #bfdbfe', background: '#eff6ff', marginBottom: '1rem' }}>
+        <div style={{ ...s.card, border: '1px solid var(--nv-blue-border)', background: 'var(--nv-blue-bg)', marginBottom: '1rem' }}>
           <h3 style={{ ...s.cardH, marginBottom: '0.75rem' }}>Record Quote — {subForm.sub_email}</h3>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', marginBottom: '10px' }}>
             <div>
@@ -1282,7 +1283,7 @@ function InvitationsSection({ bidId, pkg, plans, invitations, submissions, scope
               </select>
             </div>
           </div>
-          {err && <p style={{ color: '#dc2626', fontSize: '12px', margin: '0 0 8px' }}>{err}</p>}
+          {err && <p style={{ color: 'var(--nv-red)', fontSize: '13px', margin: '0 0 8px' }}>{err}</p>}
           <div style={{ display: 'flex', gap: '8px' }}>
             <button style={s.btnPri} onClick={recordSubmission} disabled={savingSub}>{savingSub ? 'Saving…' : 'Record Quote'}</button>
             <button style={s.btnSec} onClick={() => { setSubForm(null); setErr('') }}>Cancel</button>
@@ -1296,37 +1297,36 @@ function InvitationsSection({ bidId, pkg, plans, invitations, submissions, scope
           <div style={s.empty}>No invitations recorded.</div>
         ) : (
           <div className="rx-scroll-x">
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
               <thead>
                 <tr>{['Company / Email','Trade','Status','Quote','Actions'].map(h => (
-                  <th key={h} style={{ textAlign: 'left', fontWeight: '600', color: '#6b7280', fontSize: '11px', textTransform: 'uppercase', padding: '0 12px 8px 0' }}>{h}</th>
+                  <th key={h} style={{ textAlign: 'left', fontWeight: '600', color: 'var(--nv-text-secondary)', fontSize: '12px', padding: '0 12px 8px 0' }}>{h}</th>
                 ))}</tr>
               </thead>
               <tbody>
                 {invWithSubs.map(inv => {
                   const sub = inv.submission
                   const status = sub ? (sub.status === 'awarded' ? 'awarded' : 'submitted') : 'invited'
-                  const badgeMap = { invited: ['#f3f4f6','#6b7280'], submitted: ['#eff6ff','#1d4ed8'], awarded: ['#dcfce7','#16a34a'] }
-                  const [bg, col] = badgeMap[status] || badgeMap.invited
+                  const inviteTone = bidTone(status)
                   return (
-                    <tr key={inv.id} style={{ borderTop: '1px solid #f3f4f6' }}>
+                    <tr key={inv.id} style={{ borderTop: '1px solid var(--nv-border-dim)' }}>
                       <td style={{ padding: '8px 12px 8px 0' }}>
-                        <p style={{ margin: '0 0 2px', fontWeight: '600', color: '#111827' }}>{inv.company_name || inv.sub_email}</p>
-                        {inv.company_name && <p style={{ margin: 0, fontSize: '11px', color: '#6b7280' }}>{inv.sub_email}</p>}
+                        <p style={{ margin: '0 0 2px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{inv.company_name || inv.sub_email}</p>
+                        {inv.company_name && <p style={{ margin: 0, fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{inv.sub_email}</p>}
                       </td>
-                      <td style={{ padding: '8px 12px 8px 0', color: '#6b7280' }}>{inv.trade || 'All trades'}</td>
+                      <td style={{ padding: '8px 12px 8px 0', color: 'var(--nv-text-secondary)' }}>{inv.trade || 'All trades'}</td>
                       <td style={{ padding: '8px 12px 8px 0' }}>
-                        <span style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', background: bg, color: col }}>{status}</span>
+                        <span style={{ ...pillStyle(inviteTone), fontWeight: '600' }} className={pillClassName(inviteTone)}>{status}</span>
                       </td>
-                      <td style={{ padding: '8px 12px 8px 0', fontWeight: sub ? '600' : '400', color: sub ? '#111827' : '#9ca3af' }}>
+                      <td style={{ padding: '8px 12px 8px 0', fontWeight: sub ? '600' : '400', color: sub ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)' }}>
                         {sub ? fmtMoney(sub.amount) : '—'}
                       </td>
                       <td style={{ padding: '8px 0' }}>
                         {!sub && canEdit && (
-                          <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '12px' }} onClick={() => { setSubForm(inv); setErr('') }}>Record quote</button>
+                          <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '13px' }} onClick={() => { setSubForm(inv); setErr('') }}>Record quote</button>
                         )}
                         {sub && sub.status !== 'awarded' && canEdit && (
-                          <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '12px', color: '#16a34a', borderColor: '#bbf7d0' }} onClick={() => setSubmissionStatus(sub.id, 'awarded')}>Award</button>
+                          <button style={{ ...s.btnSec, padding: '4px 10px', fontSize: '13px', color: 'var(--nv-green)', borderColor: 'var(--nv-green-border)' }} onClick={() => setSubmissionStatus(sub.id, 'awarded')}>Award</button>
                         )}
                       </td>
                     </tr>
@@ -1344,7 +1344,7 @@ function InvitationsSection({ bidId, pkg, plans, invitations, submissions, scope
 // ── Bid Leveling ──────────────────────────────────────────────────────────────
 
 function LevelingSection({ bidId, scopeItems, submissions, levelingEntries, onEntry, canEdit, loadError }) {
-  if (loadError) return <div style={{ ...s.card, ...s.empty, color: '#dc2626' }}>{loadError}</div>
+  if (loadError) return <div style={{ ...s.card, ...s.empty, color: 'var(--nv-red)' }}>{loadError}</div>
   return (
     <div style={s.card}>
       <h3 style={{ ...s.cardH, margin: '0 0 0.5rem' }}>Bid Leveling Matrix</h3>
@@ -1491,11 +1491,11 @@ function ProposalSection({ pkg, bidId, scopeItems, submissions, profile, reload 
 
       {/* Linked job */}
       {linkedJob && (
-        <div style={{ ...s.card, borderColor: '#bbf7d0', background: '#f0fdf4' }}>
-          <p style={{ margin: '0 0 8px', fontSize: '13px', color: '#15803d', fontWeight: '600' }}>Linked Job</p>
+        <div style={{ ...s.card, borderColor: 'var(--nv-green-border)', background: 'var(--nv-green-bg)' }}>
+          <p style={{ margin: '0 0 8px', fontSize: '14px', color: 'var(--nv-green)', fontWeight: '600' }}>Linked Job</p>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <p style={{ margin: 0, fontSize: '13px', color: '#111827' }}>{linkedJob.job_number} — {linkedJob.project_name}</p>
-            <a href={jobHref(linkedJob)} style={{ ...s.btnSec, textDecoration: 'none', padding: '5px 12px', fontSize: '12px' }}>Open Job →</a>
+            <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-primary)' }}>{linkedJob.job_number} — {linkedJob.project_name}</p>
+            <a href={jobHref(linkedJob)} style={{ ...s.btnSec, textDecoration: 'none', padding: '5px 12px', fontSize: '13px' }}>Open Job →</a>
           </div>
         </div>
       )}
@@ -1506,8 +1506,8 @@ function ProposalSection({ pkg, bidId, scopeItems, submissions, profile, reload 
           <h3 style={s.cardH}>Convert to Job</h3>
 
           {awarded && (
-            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', padding: '10px', marginBottom: '1rem' }}>
-              <p style={{ margin: 0, fontSize: '13px', color: '#15803d' }}>
+            <div style={{ background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '6px', padding: '10px', marginBottom: '1rem' }}>
+              <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-green)' }}>
                 <strong>Awarded sub:</strong> {awarded.company_name || awarded.sub_email} — {fmtMoney(awarded.amount)}
               </p>
             </div>
@@ -1544,7 +1544,7 @@ function ProposalSection({ pkg, bidId, scopeItems, submissions, profile, reload 
                 ))}
               </div>
 
-              <div style={{ marginBottom: '1rem', padding: '10px', background: '#f9fafb', border: '1px solid #f3f4f6', borderRadius: '6px', fontSize: '13px', color: '#374151' }}>
+              <div style={{ marginBottom: '1rem', padding: '10px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-dim)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)' }}>
                 <p style={{ margin: '0 0 4px', fontWeight: '600' }}>What carries over:</p>
                 <ul style={{ margin: 0, padding: '0 0 0 1.25rem', lineHeight: '1.7' }}>
                   <li>{scopeItems.length} scope item{scopeItems.length !== 1 ? 's' : ''} as budget line items</li>
@@ -1552,10 +1552,10 @@ function ProposalSection({ pkg, bidId, scopeItems, submissions, profile, reload 
                   <li>Address: {pkg?.project_address || '(not set)'}</li>
                   {awarded && <li>Awarded sub: {awarded.company_name || awarded.sub_email} ({fmtMoney(awarded.amount)})</li>}
                 </ul>
-                <p style={{ margin: '8px 0 0', color: '#9ca3af', fontSize: '12px' }}>Internal pricing notes and bid leveling data stay in this package and are not copied to the job.</p>
+                <p style={{ margin: '8px 0 0', color: 'var(--nv-text-tertiary)', fontSize: '13px' }}>Internal pricing notes and bid leveling data stay in this package and are not copied to the job.</p>
               </div>
 
-              {cvtErr && <p style={{ color: '#dc2626', fontSize: '13px', margin: '0 0 10px' }}>{cvtErr}</p>}
+              {cvtErr && <p style={{ color: 'var(--nv-red)', fontSize: '14px', margin: '0 0 10px' }}>{cvtErr}</p>}
 
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button style={s.btnPri} onClick={convertToJob} disabled={converting}>{converting ? 'Creating job…' : 'Create Job'}</button>
@@ -1568,8 +1568,8 @@ function ProposalSection({ pkg, bidId, scopeItems, submissions, profile, reload 
 
       {/* Settings / delete */}
       {isPM && (
-        <div style={{ ...s.card, borderColor: '#fecaca' }}>
-          <h3 style={{ ...s.cardH, color: '#dc2626', marginBottom: '0.75rem', fontSize: '13px' }}>Danger Zone</h3>
+        <div style={{ ...s.card, borderColor: 'var(--nv-red-border)' }}>
+          <h3 style={{ ...s.cardH, color: 'var(--nv-red)', marginBottom: '0.75rem', fontSize: '14px' }}>Danger Zone</h3>
           <button
             style={s.btnDanger}
             onClick={async () => {
@@ -1670,7 +1670,7 @@ export default function BidWorkspacePage() {
   if (loading) {
     return (
       <div style={s.page}>
-        <div style={{ padding: '4rem 2rem', textAlign: 'center', color: '#9ca3af', fontSize: '14px' }}>Loading bid package…</div>
+        <div style={{ padding: '4rem 2rem', textAlign: 'center', color: 'var(--nv-text-tertiary)', fontSize: '14px' }}>Loading bid package…</div>
       </div>
     )
   }
@@ -1678,7 +1678,7 @@ export default function BidWorkspacePage() {
   if (error) {
     return (
       <div style={s.page}>
-        <div style={{ padding: '4rem 2rem', textAlign: 'center', color: '#dc2626', fontSize: '14px' }}>{error}</div>
+        <div style={{ padding: '4rem 2rem', textAlign: 'center', color: 'var(--nv-red)', fontSize: '14px' }}>{error}</div>
       </div>
     )
   }
@@ -1695,13 +1695,13 @@ export default function BidWorkspacePage() {
           ← Estimating
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#111827', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <h1 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: 'var(--nv-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {pkg.title}
           </h1>
         </div>
         <span style={s.badge(pkg.status)}>{BID_STATUS_LABELS[pkg.status] || pkg.status}</span>
         {daysUntilDue !== null && (
-          <span style={{ fontSize: '12px', color: daysUntilDue < 3 ? '#c2410c' : '#6b7280', fontWeight: '600', whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: '13px', color: daysUntilDue < 3 ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)', fontWeight: '600', whiteSpace: 'nowrap' }}>
             {daysUntilDue < 0 ? `${Math.abs(daysUntilDue)}d overdue` : daysUntilDue === 0 ? 'Due today' : `Due in ${daysUntilDue}d`}
           </span>
         )}
@@ -1724,7 +1724,7 @@ export default function BidWorkspacePage() {
           {pkg.description && (
             <div style={{ ...s.metaItem, flex: 1 }}>
               <span style={s.mLabel}>Description</span>
-              <span style={{ ...s.mValue, fontSize: '12px', color: '#6b7280' }}>{pkg.description}</span>
+              <span style={{ ...s.mValue, fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{pkg.description}</span>
             </div>
           )}
         </div>

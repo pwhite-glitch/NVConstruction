@@ -9,12 +9,12 @@ import { openFile } from '../../../lib/open-file'
 import { formatCents } from '../../../lib/mb-commission'
 import { fetchJson } from '../../../lib/fetch-json'
 
-const box = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.25rem' }
-const sec = { margin: '0 0 0.875rem', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '0.8px', textTransform: 'uppercase' }
-const btn = { padding: '8px 14px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }
-const btnGray = { padding: '7px 12px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }
-const inp = { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', boxSizing: 'border-box' }
-const row = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '8px 0', borderBottom: '1px solid #f3f4f6', flexWrap: 'wrap' }
+const box = { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.25rem' }
+const sec = { margin: '0 0 0.875rem', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '0.8px', textTransform: 'uppercase' }
+const btn = { padding: '8px 14px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' }
+const btnGray = { padding: '7px 12px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '13px', cursor: 'pointer' }
+const inp = { width: '100%', padding: '8px 12px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', boxSizing: 'border-box' }
+const row = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '8px 0', borderBottom: '1px solid var(--nv-border-dim)', flexWrap: 'wrap' }
 const fmtDT = d => (d ? new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—')
 
 const FLAG_TEXT = {
@@ -112,12 +112,12 @@ export default function MbWorkflowPanel({ order, mb, docs, authHeader, reload, o
   return (
     <>
       {mb.schema_missing && (
-        <div style={{ ...box, background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b', fontSize: '13px' }}>
+        <div style={{ ...box, background: 'var(--nv-red-bg)', borderColor: 'var(--nv-red-border)', color: 'var(--nv-red)', fontSize: '14px' }}>
           The metal-building workflow storage is not set up yet (migration 050 has not been applied). Signing, deposit requests, turn-in and commissions are unavailable until it is.
         </div>
       )}
-      {err && <div style={{ ...box, background: '#fef2f2', borderColor: '#fecaca', color: '#dc2626', fontSize: '13px' }}>{err}</div>}
-      {msg && <div style={{ ...box, background: '#f0fdf4', borderColor: '#bbf7d0', color: '#166534', fontSize: '13px' }}>{msg}</div>}
+      {err && <div style={{ ...box, background: 'var(--nv-red-bg)', borderColor: 'var(--nv-red-border)', color: 'var(--nv-red)', fontSize: '14px' }}>{err}</div>}
+      {msg && <div style={{ ...box, background: 'var(--nv-green-bg)', borderColor: 'var(--nv-green-border)', color: 'var(--nv-green)', fontSize: '14px' }}>{msg}</div>}
 
       {/* Supplier + forms */}
       <div style={box}>
@@ -133,13 +133,13 @@ export default function MbWorkflowPanel({ order, mb, docs, authHeader, reload, o
               {busy === 'supplier' ? 'Saving…' : 'Save supplier'}
             </button>
           )}
-          {locked && <span style={{ fontSize: '12px', color: '#6b7280' }}>Locked while the order form is out for signature or signed.</span>}
+          {locked && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Locked while the order form is out for signature or signed.</span>}
         </div>
         {[['supplier_order_form', "Supplier's order form", mb.forms?.supplier], ['client_order_form', 'Nv client order form (PDF — what the customer signs)', mb.forms?.client]].map(([cat, label, d]) => (
           <div key={cat} style={row}>
             <div>
-              <div style={{ fontSize: '13px', fontWeight: '600', color: '#111827' }}>{label}</div>
-              <div style={{ fontSize: '12px', color: d ? '#374151' : '#dc2626' }}>{d ? `${d.file_name} · v${d.version_number} · ${fmtDT(d.created_at)}` : 'Not uploaded'}</div>
+              <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{label}</div>
+              <div style={{ fontSize: '13px', color: d ? 'var(--nv-text-primary)' : 'var(--nv-red)' }}>{d ? `${d.file_name} · v${d.version_number} · ${fmtDT(d.created_at)}` : 'Not uploaded'}</div>
             </div>
             <div style={{ display: 'flex', gap: '6px' }}>
               {d && <button style={btnGray} onClick={() => openDoc(d.id)}>Open ↗</button>}
@@ -150,7 +150,7 @@ export default function MbWorkflowPanel({ order, mb, docs, authHeader, reload, o
         {mb.can_work && (
           <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end', marginTop: '12px', flexWrap: 'wrap' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: '#374151', marginBottom: '4px' }}>Deposit amount ($)</label>
+              <label style={{ display: 'block', fontSize: '13px', color: 'var(--nv-text-primary)', marginBottom: '4px' }}>Deposit amount ($)</label>
               <input type="number" min="0.01" step="0.01" style={{ ...inp, width: '160px' }} value={deposit} disabled={locked || !!busy} onChange={e => setDeposit(e.target.value)} />
             </div>
             {!locked && (
@@ -169,32 +169,32 @@ export default function MbWorkflowPanel({ order, mb, docs, authHeader, reload, o
         {!signing || signing.status === 'voided' ? (
           <>
             {missing.length > 0 ? (
-              <div style={{ fontSize: '13px', color: '#374151' }}>
+              <div style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>
                 <div style={{ fontWeight: '600', marginBottom: '6px' }}>Before sending for signature:</div>
                 <ul style={{ margin: 0, paddingLeft: '18px' }}>
-                  {missing.map(i => <li key={i.key} style={{ marginBottom: '4px' }}><span style={{ color: '#dc2626' }}>{i.label}</span> — {i.fix}</li>)}
+                  {missing.map(i => <li key={i.key} style={{ marginBottom: '4px' }}><span style={{ color: 'var(--nv-red)' }}>{i.label}</span> — {i.fix}</li>)}
                 </ul>
               </div>
-            ) : <p style={{ fontSize: '13px', color: '#16a34a', margin: 0 }}>Ready to send.</p>}
+            ) : <p style={{ fontSize: '14px', color: 'var(--nv-green)', margin: 0 }}>Ready to send.</p>}
             {mb.can_work && (
               <button style={{ ...btn, marginTop: '12px', opacity: missing.length || busy ? 0.5 : 1 }} disabled={missing.length > 0 || !!busy} onClick={sendForSignature}>
                 {busy === 'send' ? 'Creating link…' : 'Send for signature'}
               </button>
             )}
-            <p style={{ fontSize: '11px', color: '#9ca3af', margin: '8px 0 0' }}>Opens the customer's signing page. No email is sent at this step; once the customer signs, they are emailed the deposit request automatically.</p>
+            <p style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', margin: '8px 0 0' }}>Opens the customer's signing page. No email is sent at this step; once the customer signs, they are emailed the deposit request automatically.</p>
           </>
         ) : (
           <>
             <div style={row}>
-              <div style={{ fontSize: '13px' }}>
+              <div style={{ fontSize: '14px' }}>
                 <strong style={{ textTransform: 'capitalize' }}>{signing.status}</strong> · {signing.file_name || 'Client order form'}
-                <div style={{ fontSize: '12px', color: '#6b7280' }}>Sent {fmtDT(signing.created_at)}{signing.signed_at ? ` · Signed ${fmtDT(signing.signed_at)}` : ''}</div>
+                <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Sent {fmtDT(signing.created_at)}{signing.signed_at ? ` · Signed ${fmtDT(signing.signed_at)}` : ''}</div>
               </div>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 {signing.sign_url && <button style={btnGray} onClick={() => openFile(async () => signing.sign_url)}>Open signing link ↗</button>}
                 {signing.signed_doc_id && <button style={btnGray} onClick={() => openDoc(signing.signed_doc_id)}>Open signed copy ↗</button>}
                 {signing.status === 'pending' && mb.can_work && (
-                  <button style={{ ...btnGray, color: '#dc2626' }} disabled={!!busy} onClick={() => { if (window.confirm('Cancel this signature request? The link will stop working.')) act('void', { action: 'mb_void_signature', id: order.id }) }}>Cancel request</button>
+                  <button style={{ ...btnGray, color: 'var(--nv-red)' }} disabled={!!busy} onClick={() => { if (window.confirm('Cancel this signature request? The link will stop working.')) act('void', { action: 'mb_void_signature', id: order.id }) }}>Cancel request</button>
                 )}
               </div>
             </div>
@@ -207,10 +207,10 @@ export default function MbWorkflowPanel({ order, mb, docs, authHeader, reload, o
         <div style={box}>
           <p style={sec}>Deposit</p>
           <div style={row}>
-            <div style={{ fontSize: '13px' }}>
-              Deposit request email: <strong style={{ color: wf?.deposit_email_status === 'failed' ? '#dc2626' : '#111827' }}>{wf?.deposit_email_status ? EMAIL_STATUS[wf.deposit_email_status] : (signing?.status === 'signed' ? 'Not queued' : 'Waits for signature')}</strong>
-              {wf?.deposit_email_sent_at && <span style={{ color: '#6b7280' }}> · {fmtDT(wf.deposit_email_sent_at)}</span>}
-              {wf?.deposit_email_last_error && <div style={{ fontSize: '12px', color: '#dc2626' }}>{wf.deposit_email_last_error}</div>}
+            <div style={{ fontSize: '14px' }}>
+              Deposit request email: <strong style={{ color: wf?.deposit_email_status === 'failed' ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>{wf?.deposit_email_status ? EMAIL_STATUS[wf.deposit_email_status] : (signing?.status === 'signed' ? 'Not queued' : 'Waits for signature')}</strong>
+              {wf?.deposit_email_sent_at && <span style={{ color: 'var(--nv-text-secondary)' }}> · {fmtDT(wf.deposit_email_sent_at)}</span>}
+              {wf?.deposit_email_last_error && <div style={{ fontSize: '13px', color: 'var(--nv-red)' }}>{wf.deposit_email_last_error}</div>}
             </div>
             {mb.is_office && mb.recovery_needed && (
               <button style={btnGray} disabled={!!busy} onClick={() => act('retry', { action: 'mb_retry_completion', id: order.id })}>{busy === 'retry' ? 'Retrying…' : 'Retry deposit request'}</button>
@@ -220,14 +220,14 @@ export default function MbWorkflowPanel({ order, mb, docs, authHeader, reload, o
             )}
           </div>
           <div style={row}>
-            <div style={{ fontSize: '13px' }}>
+            <div style={{ fontSize: '14px' }}>
               Deposit received: <strong>{order.deposit_received ? 'Yes' : 'No'}</strong>
-              {order.deposit_received_date && <span style={{ color: '#6b7280' }}> · {order.deposit_received_date}</span>}
-              {wf?.deposit_receipt_marked_by_name && <span style={{ color: '#6b7280' }}> · marked by {wf.deposit_receipt_marked_by_name}</span>}
-              <div style={{ fontSize: '11px', color: '#9ca3af' }}>Received means the full deposit is in (checkbox, or recorded deposit payments minus refunds covering the amount due).</div>
+              {order.deposit_received_date && <span style={{ color: 'var(--nv-text-secondary)' }}> · {order.deposit_received_date}</span>}
+              {wf?.deposit_receipt_marked_by_name && <span style={{ color: 'var(--nv-text-secondary)' }}> · marked by {wf.deposit_receipt_marked_by_name}</span>}
+              <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>Received means the full deposit is in (checkbox, or recorded deposit payments minus refunds covering the amount due).</div>
             </div>
             {mb.is_office && (
-              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px', cursor: 'pointer' }}>
                 <input type="checkbox" checked={!!order.deposit_received} disabled={!!busy}
                   onChange={e => act('receipt', { action: 'mb_record_deposit', id: order.id, received: e.target.checked })} />
                 Deposit received
@@ -242,10 +242,10 @@ export default function MbWorkflowPanel({ order, mb, docs, authHeader, reload, o
         <div style={box}>
           <p style={sec}>Supplier Order Form Turn-In</p>
           {wf?.supplier_turned_in_at ? (
-            <p style={{ fontSize: '13px', margin: 0 }}>Turned in by <strong>{wf.supplier_turned_in_by_name || 'Staff'}</strong> on {fmtDT(wf.supplier_turned_in_at)}.</p>
+            <p style={{ fontSize: '14px', margin: 0 }}>Turned in by <strong>{wf.supplier_turned_in_by_name || 'Staff'}</strong> on {fmtDT(wf.supplier_turned_in_at)}.</p>
           ) : (
             <>
-              <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 8px' }}>Available after the customer signs and the deposit request is queued or sent. This records who turned it in and when; nothing is emailed or sent to the supplier.</p>
+              <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0 0 8px' }}>Available after the customer signs and the deposit request is queued or sent. This records who turned it in and when; nothing is emailed or sent to the supplier.</p>
               <button style={{ ...btn, opacity: signing?.status === 'signed' && !busy ? 1 : 0.5 }} disabled={signing?.status !== 'signed' || !!busy}
                 onClick={() => act('turnin', { action: 'mb_turn_in_supplier_form', id: order.id })}>
                 {busy === 'turnin' ? 'Saving…' : 'Turn in supplier order form'}
@@ -257,9 +257,9 @@ export default function MbWorkflowPanel({ order, mb, docs, authHeader, reload, o
 
       {/* Commission */}
       {commission?.scope === 'owner' && (
-        <div style={{ ...box, borderColor: '#fde047', background: '#fefce8' }}>
-          <p style={{ ...sec, color: '#a16207' }}>Commission (Owner only)</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px', fontSize: '13px', marginBottom: '10px' }}>
+        <div style={{ ...box, borderColor: 'var(--nv-st-pending-bd)', background: 'var(--nv-yellow-bg)' }}>
+          <p style={{ ...sec, color: 'var(--nv-yellow)' }}>Commission (Owner only)</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px', fontSize: '14px', marginBottom: '10px' }}>
             <div>Deposit portion<br /><strong>{formatCents(commission.deposit_leg_cents)}</strong></div>
             <div>Concrete net<br /><strong>{commission.concrete_complete ? formatCents(commission.concrete_net_cents) : 'Incomplete'}</strong></div>
             <div>Base<br /><strong>{formatCents(commission.base_cents)}</strong></div>
@@ -268,26 +268,26 @@ export default function MbWorkflowPanel({ order, mb, docs, authHeader, reload, o
             <div>Marketing 20%<br /><strong>{formatCents(commission.marketing_cents)}</strong></div>
           </div>
           {commission.reps.map(r => (
-            <div key={r.salesperson_id} style={{ fontSize: '13px' }}>{r.salesperson_name || r.salesperson_id} · {r.share_pct}% → <strong>{formatCents(r.cents)}</strong></div>
+            <div key={r.salesperson_id} style={{ fontSize: '14px' }}>{r.salesperson_name || r.salesperson_id} · {r.share_pct}% → <strong>{formatCents(r.cents)}</strong></div>
           ))}
-          {commission.flags.map(f => <div key={f} style={{ fontSize: '12px', color: '#b45309' }}>⚠ {FLAG_TEXT[f] || f}</div>)}
+          {commission.flags.map(f => <div key={f} style={{ fontSize: '13px', color: 'var(--nv-yellow)' }}>⚠ {FLAG_TEXT[f] || f}</div>)}
           <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end', marginTop: '12px', flexWrap: 'wrap' }}>
-            <div><label style={{ display: 'block', fontSize: '12px', marginBottom: '4px' }}>Concrete charge to customer ($)</label>
+            <div><label style={{ display: 'block', fontSize: '13px', marginBottom: '4px' }}>Concrete charge to customer ($)</label>
               <input type="number" min="0" step="0.01" style={{ ...inp, width: '170px' }} value={concrete.charge} onChange={e => setConcrete(c => ({ ...c, charge: e.target.value }))} /></div>
-            <div><label style={{ display: 'block', fontSize: '12px', marginBottom: '4px' }}>Nv concrete cost ($)</label>
+            <div><label style={{ display: 'block', fontSize: '13px', marginBottom: '4px' }}>Nv concrete cost ($)</label>
               <input type="number" min="0" step="0.01" style={{ ...inp, width: '170px' }} value={concrete.cost} onChange={e => setConcrete(c => ({ ...c, cost: e.target.value }))} /></div>
             <button style={btnGray} disabled={!!busy} onClick={() => act('concrete', { action: 'mb_save_concrete', id: order.id, concrete_charge: concrete.charge === '' ? null : concrete.charge, concrete_cost: concrete.cost === '' ? null : concrete.cost })}>
               {busy === 'concrete' ? 'Saving…' : 'Save concrete'}
             </button>
           </div>
-          <p style={{ fontSize: '11px', color: '#9ca3af', margin: '6px 0 0' }}>Net = charge − cost (can be negative). Leave a field blank if not known yet; $0 counts as entered.</p>
+          <p style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', margin: '6px 0 0' }}>Net = charge − cost (can be negative). Leave a field blank if not known yet; $0 counts as entered.</p>
         </div>
       )}
       {commission?.scope === 'rep' && (
         <div style={box}>
           <p style={sec}>Your Commission</p>
           <p style={{ fontSize: '20px', fontWeight: '700', margin: '0 0 6px' }}>{formatCents(commission.my_commission_cents)}</p>
-          {commission.pending.map(f => <div key={f} style={{ fontSize: '12px', color: '#b45309' }}>{FLAG_TEXT[f] || f}</div>)}
+          {commission.pending.map(f => <div key={f} style={{ fontSize: '13px', color: 'var(--nv-yellow)' }}>{FLAG_TEXT[f] || f}</div>)}
         </div>
       )}
     </>

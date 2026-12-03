@@ -14,11 +14,11 @@ import { referenceElement, PICKER_PAGE_SIZE } from '../../lib/job-photo-picker'
 
 const TAP = 44
 const chip = active => ({
-  minHeight: `${TAP}px`, padding: '0 14px', borderRadius: '22px', fontSize: '13px', fontWeight: 700,
-  border: active ? '2px solid #e8590c' : '1px solid var(--nv-border-strong)', background: active ? '#fff7ed' : '#fff',
-  color: active ? '#9a3412' : '#374151', cursor: 'pointer', whiteSpace: 'nowrap',
+  minHeight: `${TAP}px`, padding: '0 14px', borderRadius: '22px', fontSize: '14px', fontWeight: 700,
+  border: active ? '2px solid #e8590c' : '1px solid var(--nv-border-strong)', background: active ? '#fff7ed' : 'var(--nv-surface)',
+  color: active ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)', cursor: 'pointer', whiteSpace: 'nowrap',
 })
-const badge = (bg, color) => ({ fontSize: '9px', fontWeight: 800, letterSpacing: '0.5px', textTransform: 'uppercase', background: bg, color, padding: '2px 5px', borderRadius: '3px' })
+const badge = (bg, color) => ({ fontSize: '12px', fontWeight: 800, letterSpacing: '0.5px', textTransform: 'uppercase', background: bg, color, padding: '2px 5px', borderRadius: '3px' })
 
 export default function JobPhotoPicker({ jobId, reportDate, authFetch, attachedPaths = [], onAttach, onClose }) {
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(reportDate || '')
@@ -86,14 +86,14 @@ export default function JobPhotoPicker({ jobId, reportDate, authFetch, attachedP
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Choose job photos" style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(17,24,39,0.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-      <div style={{ background: '#fff', width: '100%', maxWidth: '720px', height: '92vh', maxHeight: '92dvh', borderRadius: '14px 14px 0 0', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 -8px 30px rgba(0,0,0,0.25)' }}>
+      <div style={{ background: 'var(--nv-surface)', width: '100%', maxWidth: '720px', height: '92vh', maxHeight: '92dvh', borderRadius: '14px 14px 0 0', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 -8px 30px rgba(0,0,0,0.25)' }}>
         {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '10px 12px 6px 16px', borderBottom: '1px solid #f3f4f6' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '10px 12px 6px 16px', borderBottom: '1px solid var(--nv-border-dim)' }}>
           <div>
             <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--nv-text-primary)' }}>Job photos</div>
-            <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{loading && !items.length ? 'Loading…' : `${total} photo${total === 1 ? '' : 's'}`}{picked.length ? ` · ${picked.length} selected` : ''}</div>
+            <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{loading && !items.length ? 'Loading…' : `${total} photo${total === 1 ? '' : 's'}`}{picked.length ? ` · ${picked.length} selected` : ''}</div>
           </div>
-          <button type="button" onClick={onClose} style={{ minHeight: `${TAP}px`, minWidth: `${TAP}px`, padding: '0 14px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '14px', fontWeight: 700, color: '#374151', cursor: 'pointer' }}>Cancel</button>
+          <button type="button" onClick={onClose} style={{ minHeight: `${TAP}px`, minWidth: `${TAP}px`, padding: '0 14px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '14px', fontWeight: 700, color: 'var(--nv-text-primary)', cursor: 'pointer' }}>Cancel</button>
         </div>
 
         {/* Filters */}
@@ -106,7 +106,7 @@ export default function JobPhotoPicker({ jobId, reportDate, authFetch, attachedP
 
         {/* Grid */}
         <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '4px 12px 12px' }}>
-          {error && <div style={{ color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '10px 12px', fontSize: '13px', margin: '8px 0' }}>{error} <button type="button" onClick={() => load(0)} style={{ minHeight: `${TAP}px`, marginLeft: '6px', background: 'none', border: 'none', color: '#2563eb', fontWeight: 700, cursor: 'pointer' }}>Try again</button></div>}
+          {error && <div style={{ color: 'var(--nv-red)', background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '8px', padding: '10px 12px', fontSize: '14px', margin: '8px 0' }}>{error} <button type="button" onClick={() => load(0)} style={{ minHeight: `${TAP}px`, marginLeft: '6px', background: 'none', border: 'none', color: 'var(--nv-blue)', fontWeight: 700, cursor: 'pointer' }}>Try again</button></div>}
           {!loading && !error && items.length === 0 && (
             <div style={{ textAlign: 'center', color: 'var(--nv-text-secondary)', fontSize: '14px', padding: '2rem 1rem' }}>
               {scope === 'day' ? 'No photos from this day.' : source === 'companycam' ? 'No CompanyCam photos on this job yet.' : 'No photos on this job yet.'}
@@ -123,14 +123,14 @@ export default function JobPhotoPicker({ jobId, reportDate, authFetch, attachedP
                   style={{ position: 'relative', aspectRatio: '1', minHeight: `${TAP}px`, padding: 0, border: isSel ? '3px solid #e8590c' : '1px solid var(--nv-border)', borderRadius: '8px', overflow: 'hidden', background: 'var(--nv-surface-inset)', cursor: isAttached ? 'default' : 'pointer', opacity: isAttached ? 0.5 : 1 }}>
                   {p.thumb_url
                     ? <img src={p.thumb_url} alt={p.name || ''} loading="lazy" decoding="async" onError={e => { if (p.url && e.target.src !== p.url) e.target.src = p.url }} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    : <span style={{ fontSize: '10px', color: 'var(--nv-text-secondary)', padding: '4px' }}>{p.name || 'Photo'}</span>}
+                    : <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', padding: '4px' }}>{p.name || 'Photo'}</span>}
                   <span style={{ position: 'absolute', top: '4px', left: '4px', display: 'flex', gap: '3px', flexWrap: 'wrap' }}>
-                    {p.companycam && <span style={badge('#dbeafe', '#1e40af')}>CompanyCam</span>}
-                    {p.internal_only && <span style={badge('#ffedd5', '#7c2d12')}>Internal</span>}
+                    {p.companycam && <span style={badge('var(--nv-blue-bg)', 'var(--nv-blue)')}>CompanyCam</span>}
+                    {p.internal_only && <span style={badge('#ffedd5', 'var(--nv-orange-text)')}>Internal</span>}
                   </span>
-                  <span aria-hidden="true" style={{ position: 'absolute', top: '4px', right: '4px', width: '26px', height: '26px', borderRadius: '13px', background: isSel ? '#e8590c' : 'rgba(255,255,255,0.85)', border: isSel ? 'none' : '2px solid #9ca3af', color: '#fff', fontSize: '16px', fontWeight: 900, lineHeight: '26px', textAlign: 'center' }}>{isSel ? '✓' : ''}</span>
+                  <span aria-hidden="true" style={{ position: 'absolute', top: '4px', right: '4px', width: '26px', height: '26px', borderRadius: '13px', background: isSel ? '#e8590c' : 'rgba(255,255,255,0.85)', border: isSel ? 'none' : '2px solid var(--nv-text-tertiary)', color: '#fff', fontSize: '16px', fontWeight: 900, lineHeight: '26px', textAlign: 'center' }}>{isSel ? '✓' : ''}</span>
                   {(isAttached || p.creator || p.tags.length > 0 || p.date) && (
-                    <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: 'linear-gradient(transparent, rgba(0,0,0,0.75))', color: '#fff', fontSize: '10px', lineHeight: 1.3, padding: '14px 5px 4px', textAlign: 'left', overflow: 'hidden' }}>
+                    <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: 'linear-gradient(transparent, rgba(0,0,0,0.75))', color: '#fff', fontSize: '12px', lineHeight: 1.3, padding: '14px 5px 4px', textAlign: 'left', overflow: 'hidden' }}>
                       {isAttached ? <strong>Attached</strong> : <>
                         {p.creator && <span style={{ display: 'block', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.creator}</span>}
                         {p.tags.length > 0 && <span style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.tags.join(', ')}</span>}
@@ -143,13 +143,13 @@ export default function JobPhotoPicker({ jobId, reportDate, authFetch, attachedP
             })}
           </div>
           {hasMore && (
-            <button type="button" disabled={loading} onClick={() => load(items.length)} style={{ display: 'block', width: '100%', minHeight: `${TAP}px`, marginTop: '10px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '14px', fontWeight: 700, color: '#374151', cursor: 'pointer' }}>{loading ? 'Loading…' : 'Load more'}</button>
+            <button type="button" disabled={loading} onClick={() => load(items.length)} style={{ display: 'block', width: '100%', minHeight: `${TAP}px`, marginTop: '10px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '14px', fontWeight: 700, color: 'var(--nv-text-primary)', cursor: 'pointer' }}>{loading ? 'Loading…' : 'Load more'}</button>
           )}
         </div>
 
         {/* Footer */}
-        <div style={{ display: 'flex', gap: '8px', padding: '10px 12px', paddingBottom: 'calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--nv-border)', background: '#fff', flexShrink: 0 }}>
-          <button type="button" onClick={onClose} style={{ minHeight: `${TAP + 4}px`, flex: '0 0 auto', padding: '0 18px', background: '#fff', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '15px', fontWeight: 700, color: '#374151', cursor: 'pointer' }}>Cancel</button>
+        <div style={{ display: 'flex', gap: '8px', padding: '10px 12px', paddingBottom: 'calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--nv-border)', background: 'var(--nv-surface)', flexShrink: 0 }}>
+          <button type="button" onClick={onClose} style={{ minHeight: `${TAP + 4}px`, flex: '0 0 auto', padding: '0 18px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '15px', fontWeight: 700, color: 'var(--nv-text-primary)', cursor: 'pointer' }}>Cancel</button>
           <button type="button" onClick={attach} disabled={!picked.length} style={{ minHeight: `${TAP + 4}px`, flex: 1, background: '#e8590c', border: 'none', borderRadius: '8px', fontSize: '15px', fontWeight: 800, color: '#fff', cursor: picked.length ? 'pointer' : 'default', opacity: picked.length ? 1 : 0.5 }}>Attach selected{picked.length ? ` (${picked.length})` : ''}</button>
         </div>
       </div>

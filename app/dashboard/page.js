@@ -36,6 +36,7 @@ import { estimatorSubFromSearch, estimateHrefFromPipeline } from '../../lib/esti
 import { jobHref, jobHrefById, isResidentialJob } from '../../lib/job-links'
 import { ownerDrawFunding, pctFunded } from '../../lib/owner-draws'
 import CashOutlookCard from '../components/CashOutlookCard'
+import { statusTone, pillStyle, pillClassName } from '../components/statusTones'
 import JobNumberHint from '../components/JobNumberHint'
 import { useJobNumbers, confirmJobNumberFree } from '../../lib/use-job-numbers'
 import { jobNumberSaveError } from '../../lib/job-numbers'
@@ -76,13 +77,10 @@ const sentenceLabel = v => {
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : t
 }
 const CHIP_RADIUS = '4px'
-const chipStyle = (tone) => ({
-  display: 'inline-block', padding: '2px 8px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: '500', letterSpacing: 0, background: 'transparent',
-  color: tone === 'alert' ? 'var(--nv-red)' : tone === 'warning' ? 'var(--nv-yellow)' : 'var(--nv-text-secondary)',
-  border: `1px solid ${tone === 'alert' ? 'var(--nv-red-border)' : tone === 'warning' ? 'var(--nv-yellow-border)' : 'var(--nv-border-strong)'}`,
-})
+// Prompt 127: same delegation as both job pages (12px pill floor; alert / warning / neutral keep the outline chip).
+const chipStyle = (tone) => ({ ...pillStyle(tone), borderRadius: CHIP_RADIUS })
 const filterChipStyle = (active) => ({
-  padding: '3px 11px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: active ? '600' : '500', cursor: 'pointer',
+  padding: '3px 11px', borderRadius: CHIP_RADIUS, fontSize: '13px', fontWeight: active ? '600' : '500', cursor: 'pointer',
   border: `1px solid ${active ? 'var(--nv-text-secondary)' : 'var(--nv-border-strong)'}`,
   background: active ? 'var(--nv-surface-inset)' : 'transparent',
   color: active ? 'var(--nv-text-primary)' : 'var(--nv-text-secondary)',
@@ -93,15 +91,15 @@ const statColor = (accent) => STAT_ALERT.includes(accent) ? 'var(--nv-red)' : ST
 
 const s = {
   // ── Page layout ──
-  page: { minHeight: '100vh', background: '#f4f6f8', display: 'flex' },
+  page: { minHeight: '100vh', background: 'var(--nv-page)', display: 'flex' },
 
   // ── Sidebar — dark charcoal navigation ──
   sidebar: { width: '224px', flexShrink: 0, background: '#1a2332', borderRight: '1px solid rgba(0,0,0,0.25)', position: 'sticky', top: 0, height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' },
   sidebarTop: { padding: '1.25rem 1rem 1rem', borderBottom: '1px solid rgba(255,255,255,0.06)' },
   sidebarLogo: { width: '28px', height: '28px', objectFit: 'contain', display: 'block', marginBottom: '8px', filter: 'brightness(0) invert(1)' },
-  sidebarBrand: { fontSize: '13px', fontWeight: '700', color: '#fff', letterSpacing: '0.5px', margin: '0 0 1px' },
-  sidebarRole: { fontSize: '12px', color: 'rgba(255,255,255,0.65)', letterSpacing: 0, margin: 0 },
-  sidebarUser: { fontSize: '12px', color: '#94a3b8', margin: '8px 0 0' },
+  sidebarBrand: { fontSize: '14px', fontWeight: '700', color: '#fff', letterSpacing: '0.5px', margin: '0 0 1px' },
+  sidebarRole: { fontSize: '13px', color: 'rgba(255,255,255,0.65)', letterSpacing: 0, margin: 0 },
+  sidebarUser: { fontSize: '13px', color: '#94a3b8', margin: '8px 0 0' },
   sidebarNav: { flex: 1, padding: '0.5rem 0', overflowY: 'auto' },
   navItem: (active) => ({
     display: 'flex', alignItems: 'center', gap: '9px',
@@ -109,115 +107,114 @@ const s = {
     cursor: 'pointer',
     background: active ? 'rgba(232,89,12,0.14)' : 'transparent',
     color: active ? '#e8590c' : 'rgba(255,255,255,0.72)',
-    fontSize: '13px', fontWeight: active ? '600' : '400',
+    fontSize: '14px', fontWeight: active ? '600' : '400',
     border: 'none',
     borderLeft: active ? '3px solid #e8590c' : '3px solid transparent',
     width: '100%', textAlign: 'left', outline: 'none',
   }),
   // Prompt 117: nav counts are a quiet outline chip on the navy rail (no solid orange pill).
-  navBadge: { background: 'transparent', color: 'rgba(255,255,255,0.72)', border: '1px solid rgba(255,255,255,0.22)', fontSize: '11px', fontWeight: '500', borderRadius: CHIP_RADIUS, padding: '0 5px', fontVariantNumeric: 'tabular-nums', marginLeft: 'auto', flexShrink: 0 },
-  navGroupLabel: { fontSize: '12px', fontWeight: '500', color: 'rgba(255,255,255,0.55)', letterSpacing: 0 },
+  navBadge: { background: 'transparent', color: 'rgba(255,255,255,0.72)', border: '1px solid rgba(255,255,255,0.22)', fontSize: '12px', fontWeight: '500', borderRadius: CHIP_RADIUS, padding: '0 5px', fontVariantNumeric: 'tabular-nums', marginLeft: 'auto', flexShrink: 0 },
+  // Prompt 127 B0b: group labels read as section headers, not links (15px / 700, ~13.5:1 on #1a2332; no hover, no pointer).
+  navGroupLabel: { fontSize: '15px', fontWeight: '700', color: 'rgba(255,255,255,0.92)', letterSpacing: 0, cursor: 'default', userSelect: 'none' },
   sidebarBottom: { padding: '0.875rem 1rem', borderTop: '1px solid rgba(255,255,255,0.06)' },
-  sidebarSignOut: { width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', color: 'rgba(255,255,255,0.65)', cursor: 'pointer', fontSize: '12px', fontWeight: '500', textAlign: 'left' },
+  sidebarSignOut: { width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', color: 'rgba(255,255,255,0.65)', cursor: 'pointer', fontSize: '13px', fontWeight: '500', textAlign: 'left' },
 
   // ── Content area ──
   content: { flex: 1, minHeight: '100vh', padding: '2rem', overflowX: 'hidden' },
 
   // ── Overview ──
-  ovGreeting: { fontSize: '20px', fontWeight: '700', color: '#111827', margin: '0 0 2px' },
-  ovDate: { fontSize: '13px', color: '#6b7280', margin: '0 0 1.5rem' },
+  ovGreeting: { fontSize: '20px', fontWeight: '700', color: 'var(--nv-text-primary)', margin: '0 0 2px' },
+  ovDate: { fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 1.5rem' },
   ovGrid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', marginBottom: '1.75rem' },
-  ovCard: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.25rem 1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' },
-  ovLabel: { fontSize: '11px', fontWeight: '600', color: '#6b7280', letterSpacing: '0.5px', textTransform: 'uppercase', marginBottom: '8px', marginTop: 0 },
-  ovValue: (accent) => ({ fontSize: '28px', fontWeight: '700', color: accent || '#111827', margin: '0 0 4px', lineHeight: 1 }),
-  ovSub: { fontSize: '12px', color: '#6b7280', margin: 0 },
-  ovSectionTitle: { fontSize: '12px', fontWeight: '600', color: '#6b7280', letterSpacing: '0.5px', textTransform: 'uppercase', margin: '0 0 1rem' },
+  ovCard: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '20px 22px', boxShadow: 'var(--nv-shadow-panel)', minWidth: 0 },
+  ovLabel: { fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', letterSpacing: 0, textTransform: 'none', marginBottom: '8px', marginTop: 0 },
+  ovValue: (accent) => ({ fontSize: '28px', fontWeight: '700', color: accent || 'var(--nv-text-primary)', margin: '0 0 4px', lineHeight: 1 }),
+  ovSub: { fontSize: '13px', color: 'var(--nv-text-secondary)', margin: 0 },
+  ovSectionTitle: { fontSize: '15px', fontWeight: '600', color: 'var(--nv-text-primary)', letterSpacing: 0, textTransform: 'none', margin: '0 0 1rem' },
 
   // ── Section containers ──
-  sectionCard: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' },
+  sectionCard: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', overflow: 'hidden', boxShadow: 'var(--nv-shadow-panel)' },
+  // Prompt 127: panel recipe (the employees tab already spread s.card, which did not exist).
+  card: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '20px 22px', boxShadow: 'var(--nv-shadow-panel)', marginBottom: '24px' },
   sectionPad: { padding: '1.5rem' },
 
   // ── Form elements ──
-  label: { display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', marginBottom: '5px', letterSpacing: '0' },
-  input: { width: '100%', padding: '9px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px', color: '#111827', boxSizing: 'border-box', outline: 'none' },
+  label: { display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--nv-text-primary)', marginBottom: '5px', letterSpacing: '0' },
+  input: { width: '100%', padding: '9px 12px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', boxSizing: 'border-box', outline: 'none' },
 
   // ── Grids ──
   grid2: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' },
   grid3: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' },
 
   // ── Buttons ──
-  btn: { padding: '9px 20px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
-  btnGray: { padding: '9px 20px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' },
+  btn: { padding: '9px 20px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
+  btnGray: { padding: '9px 20px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', fontWeight: '500', cursor: 'pointer' },
   btnSm: (color) => ({
     padding: '5px 13px',
-    background: color === 'red' ? '#fef2f2' : color === 'green' ? '#f0fdf4' : color === 'orange' ? '#fff7ed' : '#f9fafb',
-    color: color === 'red' ? '#dc2626' : color === 'green' ? '#16a34a' : color === 'orange' ? '#c2410c' : '#374151',
-    border: `1px solid ${color === 'red' ? '#fecaca' : color === 'green' ? '#bbf7d0' : color === 'orange' ? '#fdba74' : '#e5e7eb'}`,
-    borderRadius: '5px', fontSize: '12px', fontWeight: '600', cursor: 'pointer'
+    background: color === 'red' ? 'var(--nv-red-bg)' : color === 'green' ? 'var(--nv-green-bg)' : color === 'orange' ? '#fff7ed' : 'var(--nv-surface-alt)',
+    color: color === 'red' ? 'var(--nv-red)' : color === 'green' ? 'var(--nv-green)' : color === 'orange' ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)',
+    border: `1px solid ${color === 'red' ? 'var(--nv-red-border)' : color === 'green' ? 'var(--nv-green-border)' : color === 'orange' ? '#fdba74' : 'var(--nv-border)'}`,
+    borderRadius: '5px', fontSize: '13px', fontWeight: '600', cursor: 'pointer'
   }),
 
   // ── Filters ──
   filterRow: { display: 'flex', gap: '10px', marginBottom: '1.25rem', flexWrap: 'wrap', alignItems: 'center' },
-  filterSelect: { padding: '8px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', color: '#374151', outline: 'none' },
-  filterInput: { padding: '8px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', color: '#111827', outline: 'none', flex: 1, minWidth: '180px' },
+  filterSelect: { padding: '8px 12px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', outline: 'none' },
+  filterInput: { padding: '8px 12px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', outline: 'none', flex: 1, minWidth: '180px' },
 
   // ── Table rows ──
   row: { display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: '1rem', padding: '12px 16px', cursor: 'pointer', borderRadius: '0' },
-  rowBorder: { borderBottom: '1px solid #f3f4f6' },
-  company: { margin: 0, fontSize: '14px', fontWeight: '600', color: '#111827' },
-  meta: { margin: 0, fontSize: '12px', color: '#6b7280', marginTop: '2px' },
+  rowBorder: { borderBottom: '1px solid var(--nv-border-dim)' },
+  company: { margin: 0, fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' },
+  meta: { margin: 0, fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '2px' },
 
   // ── Expanded detail row ──
-  detail: { background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '1.25rem', marginBottom: '8px' },
+  detail: { background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '1.25rem', marginBottom: '8px' },
   detailGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' },
-  detailLabel: { fontSize: '11px', color: '#6b7280', marginBottom: '2px', letterSpacing: '0.5px', textTransform: 'uppercase' },
-  detailValue: { fontSize: '14px', color: '#111827' },
+  detailLabel: { fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '2px', letterSpacing: 0, textTransform: 'none' },
+  detailValue: { fontSize: '14px', color: 'var(--nv-text-primary)' },
 
   // ── Empty state ──
-  emptyMsg: { textAlign: 'center', color: '#6b7280', fontSize: '14px', padding: '3rem 0' },
+  emptyMsg: { textAlign: 'center', color: 'var(--nv-text-secondary)', fontSize: '14px', padding: '3rem 0' },
 
   // ── Status badges ──
-  badge: (status) => ({
-    padding: '2px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase',
-    background: status === 'approved' ? '#dcfce7' : status === 'rejected' ? '#fee2e2' : '#fff7ed',
-    color: status === 'approved' ? '#15803d' : status === 'rejected' ? '#dc2626' : '#c2410c',
-    border: `1px solid ${status === 'approved' ? '#bbf7d0' : status === 'rejected' ? '#fecaca' : '#fed7aa'}`
-  }),
+  // Prompt 127: status pills share the job pages' tones (statusTones.js); label text unchanged.
+  badge: (status) => ({ ...pillStyle(statusTone(status)), padding: '2px 10px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase' }),
   // Prompt 117: job status is an outline chip (status is not an alert).
   jobBadge: () => chipStyle('neutral'),
   // Prompt 117: job-list banners are a typographic strip (mirrors jobdetail s.statRow/statLabel/statValue).
   jobsStrip: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '0.75rem 2rem', padding: '0.75rem 0', borderTop: '1px solid var(--nv-border)', borderBottom: '1px solid var(--nv-border)', background: 'none', marginBottom: '14px' },
-  jobsStripLabel: { fontSize: '12px', fontWeight: '500', color: 'var(--nv-text-secondary)', letterSpacing: 0, textTransform: 'none', marginBottom: '2px' },
+  jobsStripLabel: { fontSize: '13px', fontWeight: '500', color: 'var(--nv-text-secondary)', letterSpacing: 0, textTransform: 'none', marginBottom: '2px' },
   jobsStripValue: (accent, big) => ({ fontSize: big ? '20px' : '15px', fontWeight: '600', fontVariantNumeric: 'tabular-nums', color: statColor(accent) }),
   // Prompt 117: job-list table (flat, hairline rows) and grid-card figures.
-  jobsTable: { width: '100%', minWidth: '880px', borderCollapse: 'collapse', fontSize: '13px', color: 'var(--nv-text-primary)', borderTop: '1px solid var(--nv-border)' },
-  jobsTh: (align) => ({ textAlign: align || 'left', padding: '8px 10px', fontSize: '12px', fontWeight: '500', color: 'var(--nv-text-secondary)', letterSpacing: 0, borderBottom: '1px solid var(--nv-border)', whiteSpace: 'nowrap' }),
-  jobsTd: { padding: '8px 10px', borderBottom: '1px solid var(--nv-border)', verticalAlign: 'middle' },
-  jobsTdMoney: (accent) => ({ padding: '8px 10px', borderBottom: '1px solid var(--nv-border)', verticalAlign: 'middle', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: statColor(accent) }),
-  jobsFigLabel: { fontSize: '11px', fontWeight: '500', color: 'var(--nv-text-secondary)', marginBottom: '1px' },
-  jobsFigValue: (accent) => ({ fontSize: '13px', fontWeight: '600', fontVariantNumeric: 'tabular-nums', color: statColor(accent) }),
+  jobsTable: { width: '100%', minWidth: '880px', borderCollapse: 'collapse', fontSize: '14px', color: 'var(--nv-text-primary)', borderTop: '1px solid var(--nv-border)' },
+  jobsTh: (align) => ({ textAlign: align || 'left', padding: '10px 10px', fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', letterSpacing: 0, background: 'var(--nv-surface-alt)', borderBottom: '1px solid var(--nv-border)', whiteSpace: 'nowrap' }),
+  jobsTd: { padding: '12px 10px', borderBottom: '1px solid var(--nv-border-dim)', verticalAlign: 'middle' },
+  jobsTdMoney: (accent) => ({ padding: '12px 10px', borderBottom: '1px solid var(--nv-border-dim)', verticalAlign: 'middle', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: statColor(accent) }),
+  jobsFigLabel: { fontSize: '12px', fontWeight: '500', color: 'var(--nv-text-secondary)', marginBottom: '1px' },
+  jobsFigValue: (accent) => ({ fontSize: '14px', fontWeight: '600', fontVariantNumeric: 'tabular-nums', color: statColor(accent) }),
   jobsTrack: { height: '2px', background: 'var(--nv-border)', marginTop: '6px' },
   jobsTrackFill: (pct, over) => ({ height: '100%', width: Math.min(100, pct) + '%', background: over ? 'var(--nv-red)' : 'var(--nv-text-tertiary)' }),
-  coiWarning: { background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '6px', padding: '10px 14px', fontSize: '13px', color: '#c2410c', marginBottom: '1rem' },
+  coiWarning: { background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '6px', padding: '10px 14px', fontSize: '14px', color: 'var(--nv-yellow)', marginBottom: '1rem' },
   roleBadge: (role) => ({
-    padding: '2px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase',
+    padding: '2px 10px', borderRadius: '4px', fontSize: '12px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase',
     background: rolePill(role).background,
     color: rolePill(role).color,
     border: `1px solid ${rolePill(role).border}`
   }),
 
   // ── Form containers ──
-  formBox: { background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.5rem' },
-  formTitle: { fontSize: '12px', fontWeight: '600', color: '#6b7280', letterSpacing: '0.5px', textTransform: 'uppercase', marginTop: 0, marginBottom: '1rem' },
-  applyLink: { background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' },
-  applyLinkText: { fontSize: '13px', color: '#6b7280' },
-  applyLinkUrl: { fontSize: '13px', color: '#e8590c', fontWeight: '600', cursor: 'pointer' },
-  assignBox: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1rem', marginTop: '1rem' },
-  assignTitle: { fontSize: '11px', fontWeight: '600', color: '#6b7280', letterSpacing: '0.5px', textTransform: 'uppercase', marginTop: 0, marginBottom: '0.75rem' },
+  formBox: { background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.5rem' },
+  formTitle: { fontSize: '15px', fontWeight: '600', color: 'var(--nv-text-primary)', letterSpacing: 0, textTransform: 'none', marginTop: 0, marginBottom: '1rem' },
+  applyLink: { background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' },
+  applyLinkText: { fontSize: '14px', color: 'var(--nv-text-secondary)' },
+  applyLinkUrl: { fontSize: '14px', color: 'var(--nv-orange-text)', fontWeight: '600', cursor: 'pointer' },
+  assignBox: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1rem', marginTop: '1rem' },
+  assignTitle: { fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', letterSpacing: 0, textTransform: 'none', marginTop: 0, marginBottom: '0.75rem' },
 
   // ── Inline status text ──
-  successInline: { fontSize: '12px', color: '#16a34a' },
-  errorInline: { fontSize: '12px', color: '#dc2626' },
+  successInline: { fontSize: '13px', color: 'var(--nv-green)' },
+  errorInline: { fontSize: '13px', color: 'var(--nv-red)' },
 }
 
 const IconHome     = () => <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
@@ -2431,11 +2428,11 @@ export default function Dashboard() {
   function generatePipelineReport(enabledStages) {
     const calcTotal = estimateCalcTotal // shared estimate math (lib/calc-total.js)
     const STAGE_META = {
-      lead:        { label: 'Lead',         color: '#6b7280' },
-      estimating:  { label: 'Estimating',   color: '#3b82f6' },
-      bid_out:     { label: 'Bid Out',      color: '#e8590c' },
-      negotiating: { label: 'Negotiating',  color: '#eab308' },
-      won:         { label: 'Won',          color: '#22c55e' },
+      lead:        { label: 'Lead',         color: 'var(--nv-text-secondary)' },
+      estimating:  { label: 'Estimating',   color: 'var(--nv-blue)' },
+      bid_out:     { label: 'Bid Out',      color: 'var(--nv-orange-text)' },
+      negotiating: { label: 'Negotiating',  color: 'var(--nv-yellow)' },
+      won:         { label: 'Won',          color: 'var(--nv-green)' },
     }
     const getStage = (est) => {
       const s = (est.status || 'lead').toLowerCase()
@@ -3593,7 +3590,7 @@ ${planLinks.map(p => p.url
   // bring the role-preview seed jobs back. Kept above the loading early return (hook order).
   const nonPreviewJobs = useMemo(() => (jobs || []).filter(j => !isHiddenJob(j)), [jobs]) // prompt122: preview seeds + test allowlist
 
-  if (loading) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f9fafb', color: '#6b7280' }}>Loading...</div>
+  if (loading) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--nv-surface-alt)', color: 'var(--nv-text-secondary)' }}>Loading...</div>
 
   // "Possible duplicate" on the billing review list (same company + invoice #, or amount + period)
   const billingDups = findDuplicateBillings(submissions)
@@ -3733,7 +3730,7 @@ ${planLinks.map(p => p.url
 
         /* Inner section tabs */
         .nv-inner-tab { transition: color 0.12s ease, border-color 0.12s ease !important; position: relative; }
-        .nv-inner-tab:hover { color: #e8590c !important; }
+        .nv-inner-tab:hover { color: var(--nv-orange-text) !important; }
 
         /* Stat cards */
         .nv-stat-card { transition: border-color 0.15s ease, box-shadow 0.15s ease !important; cursor: default; }
@@ -3741,7 +3738,7 @@ ${planLinks.map(p => p.url
 
         /* Kanban / list cards */
         .nv-kanban-card { transition: box-shadow 0.12s ease, border-color 0.12s ease !important; }
-        .nv-kanban-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08) !important; border-color: #d1d5db !important; }
+        .nv-kanban-card:hover { box-shadow: 0 1px 3px rgba(31,35,40,0.08) !important; border-color: var(--nv-border-strong) !important; }
 
         /* Metric cards */
         .nv-metric-card { transition: border-color 0.15s ease, box-shadow 0.15s ease !important; }
@@ -3752,8 +3749,8 @@ ${planLinks.map(p => p.url
         @media (max-width: 640px) { .rx-more-drawer { display: block !important; } }
 
         /* Costs to Approve: table on wide screens, stacked cards on narrow ones */
-        .dcq-row { display: grid; grid-template-columns: 28px minmax(130px,1.3fr) minmax(90px,1fr) minmax(130px,1.6fr) minmax(160px,1.4fr) 100px 86px minmax(90px,1fr) 64px 230px; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #f3f4f6; font-size: 13px; color: #374151; }
-        .dcq-head { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.6px; background: #f9fafb; }
+        .dcq-row { display: grid; grid-template-columns: 28px minmax(130px,1.3fr) minmax(90px,1fr) minmax(130px,1.6fr) minmax(160px,1.4fr) 100px 86px minmax(90px,1fr) 64px 230px; gap: 10px; align-items: center; padding: 14px 14px; border-bottom: 1px solid var(--nv-border-dim); font-size: 14px; color: var(--nv-text-primary); }
+        .dcq-head { font-size: 13px; font-weight: 600; color: var(--nv-text-secondary); background: var(--nv-surface-alt); }
         .dcq-lbl { display: none; }
         .dcq-num { text-align: right; font-variant-numeric: tabular-nums; }
         .dcq-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
@@ -3762,7 +3759,7 @@ ${planLinks.map(p => p.url
           .dcq-row { grid-template-columns: 28px 1fr 1fr; gap: 6px 12px; padding: 14px; }
           .dcq-row > .dcq-check { grid-row: span 6; align-self: start; }
           .dcq-row > .dcq-wide, .dcq-row > .dcq-line { grid-column: 2 / -1; }
-          .dcq-lbl { display: block; font-size: 10px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.6px; }
+          .dcq-lbl { display: block; font-size: 12px; font-weight: 600; color: var(--nv-text-secondary); }
           .dcq-num { text-align: left; }
           .dcq-actions { justify-content: flex-start; }
           .dcq-actions button { flex: 1 1 auto; min-height: 40px; }
@@ -3774,47 +3771,47 @@ ${planLinks.map(p => p.url
         .nv-btn:active { opacity: 0.75 !important; }
 
         /* Table row hover */
-        .nv-table-row:hover { background: #f9fafb !important; }
+        .nv-table-row:hover { background: #F8F7F3 !important; }
 
         /* Bottom nav (mobile) */
-        .rx-bottom-nav { background: #fff !important; border-top: 1px solid #e5e7eb !important; }
+        .rx-bottom-nav { background: var(--nv-surface) !important; border-top: 1px solid var(--nv-border) !important; }
       `}</style>
 
       {/* ── COVER PHOTO PICKER MODAL ── */}
       {coverPickerJob && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }} onClick={() => { setCoverPickerJob(null); setCoverMsg('') }}>
-          <div style={{ background: '#fff', borderRadius: '12px', width: '100%', maxWidth: '580px', maxHeight: '88vh', overflow: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }} onClick={e => e.stopPropagation()}>
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: '#fff', zIndex: 1 }}>
+          <div style={{ background: 'var(--nv-surface)', borderRadius: '12px', width: '100%', maxWidth: '580px', maxHeight: '88vh', overflow: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }} onClick={e => e.stopPropagation()}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--nv-border-dim)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: 'var(--nv-surface)', zIndex: 1 }}>
               <div>
-                <p style={{ margin: 0, fontSize: '10px', fontWeight: '700', letterSpacing: '2px', textTransform: 'uppercase', color: '#e8590c' }}>Cover Photo</p>
-                <p style={{ margin: '2px 0 0', fontSize: '15px', fontWeight: '700', color: '#111827' }}>#{coverPickerJob.job_number} — {coverPickerJob.project_name}</p>
+                <p style={{ margin: 0, fontSize: '12px', fontWeight: '700', color: 'var(--nv-orange-text)' }}>Cover Photo</p>
+                <p style={{ margin: '2px 0 0', fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>#{coverPickerJob.job_number} — {coverPickerJob.project_name}</p>
               </div>
-              <button onClick={() => { setCoverPickerJob(null); setCoverMsg('') }} style={{ background: 'none', border: 'none', fontSize: '22px', color: '#6b7280', cursor: 'pointer', padding: '2px 8px', lineHeight: 1 }}>✕</button>
+              <button onClick={() => { setCoverPickerJob(null); setCoverMsg('') }} style={{ background: 'none', border: 'none', fontSize: '22px', color: 'var(--nv-text-secondary)', cursor: 'pointer', padding: '2px 8px', lineHeight: 1 }}>✕</button>
             </div>
             <div style={{ padding: '18px 20px' }}>
               {/* Upload */}
               <div style={{ marginBottom: '20px' }}>
-                <p style={{ margin: '0 0 8px', fontSize: '12px', fontWeight: '700', color: '#374151', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Upload new cover</p>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', padding: '8px 16px', background: uploadingCover ? '#f9fafb' : '#fff', border: '1px solid #d1d5db', borderRadius: '7px', cursor: uploadingCover ? 'not-allowed' : 'pointer', fontSize: '13px', color: '#374151', transition: 'border-color 0.1s' }}>
+                <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-primary)', textTransform: 'uppercase' }}>Upload new cover</p>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', padding: '8px 16px', background: uploadingCover ? 'var(--nv-surface-alt)' : 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '7px', cursor: uploadingCover ? 'not-allowed' : 'pointer', fontSize: '14px', color: 'var(--nv-text-primary)', transition: 'border-color 0.1s' }}>
                   {uploadingCover ? 'Uploading…' : 'Choose photo'}
                   <input type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} disabled={uploadingCover} onChange={e => { const f = e.target.files?.[0]; if (f) uploadCover(f, coverPickerJob.id); e.target.value = '' }} />
                 </label>
-                <span style={{ marginLeft: '10px', fontSize: '11px', color: '#9ca3af' }}>JPEG, PNG or WebP</span>
-                {coverMsg && <p style={{ margin: '8px 0 0', fontSize: '12px', color: '#dc2626' }}>{coverMsg}</p>}
+                <span style={{ marginLeft: '10px', fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>JPEG, PNG or WebP</span>
+                {coverMsg && <p style={{ margin: '8px 0 0', fontSize: '13px', color: 'var(--nv-red)' }}>{coverMsg}</p>}
               </div>
               {/* Existing photos */}
-              {coverPickerLoading && <p style={{ color: '#6b7280', fontSize: '13px', margin: 0 }}>Loading project photos…</p>}
+              {coverPickerLoading && <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', margin: 0 }}>Loading project photos…</p>}
               {!coverPickerLoading && coverPickerPhotos.length > 0 && (
                 <div>
-                  <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: '#374151', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Pick from project photos</p>
+                  <p style={{ margin: '0 0 10px', fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-primary)', textTransform: 'uppercase' }}>Pick from project photos</p>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
                     {coverPickerPhotos.map(photo => {
                       const tp = photo.storage_path.replace(/\.jpg$/i, '_thumb.jpg')
                       const url = coverPickerPhotoUrls[tp] || coverPickerPhotoUrls[photo.storage_path]
                       return (
-                        <div key={photo.id} onClick={() => saveCover(coverPickerJob.id, photo.storage_path)} style={{ paddingBottom: '66%', position: 'relative', overflow: 'hidden', borderRadius: '7px', cursor: 'pointer', background: '#f3f4f6', border: '2px solid transparent', transition: 'border-color 0.1s' }}
+                        <div key={photo.id} onClick={() => saveCover(coverPickerJob.id, photo.storage_path)} style={{ paddingBottom: '66%', position: 'relative', overflow: 'hidden', borderRadius: '7px', cursor: 'pointer', background: 'var(--nv-surface-inset)', border: '2px solid transparent', transition: 'border-color 0.1s' }}
                           onMouseEnter={e => e.currentTarget.style.borderColor = '#e8590c'} onMouseLeave={e => e.currentTarget.style.borderColor = 'transparent'}>
-                          {url ? <img src={url} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9ca3af', fontSize: '11px' }}>No preview</div>}
+                          {url ? <img src={url} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--nv-text-tertiary)', fontSize: '12px' }}>No preview</div>}
                         </div>
                       )
                     })}
@@ -3822,11 +3819,11 @@ ${planLinks.map(p => p.url
                 </div>
               )}
               {!coverPickerLoading && coverPickerPhotos.length === 0 && (
-                <p style={{ color: '#9ca3af', fontSize: '13px', margin: 0 }}>No project photos yet. Upload a cover above, or add photos via the Field portal.</p>
+                <p style={{ color: 'var(--nv-text-tertiary)', fontSize: '14px', margin: 0 }}>No project photos yet. Upload a cover above, or add photos via the Field portal.</p>
               )}
               {coverPickerJob.cover_image_path && (
-                <div style={{ marginTop: '18px', paddingTop: '14px', borderTop: '1px solid #f3f4f6' }}>
-                  <button onClick={() => removeCover(coverPickerJob.id)} style={{ fontSize: '12px', color: '#dc2626', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>Remove current cover</button>
+                <div style={{ marginTop: '18px', paddingTop: '14px', borderTop: '1px solid var(--nv-border-dim)' }}>
+                  <button onClick={() => removeCover(coverPickerJob.id)} style={{ fontSize: '13px', color: 'var(--nv-red)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>Remove current cover</button>
                 </div>
               )}
             </div>
@@ -3837,17 +3834,17 @@ ${planLinks.map(p => p.url
       {/* ── SUBCONTRACT EDITOR MODAL ── */}
       {subcontractModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: '#ffffff', border: '1px solid #d1d5db', borderRadius: '10px', width: '100%', maxWidth: '640px', maxHeight: '90vh', overflow: 'auto' }}>
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '10px', width: '100%', maxWidth: '640px', maxHeight: '90vh', overflow: 'auto' }}>
+            <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--nv-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <p style={{ fontSize: '11px', fontWeight: '700', letterSpacing: '2px', textTransform: 'uppercase', color: '#e8590c', margin: 0 }}>Subcontract</p>
-                <p style={{ fontSize: '16px', fontWeight: '800', color: '#111827', margin: '3px 0 0' }}>{subcontractModal.sub.company_name}</p>
+                <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-orange-text)', margin: 0 }}>Subcontract</p>
+                <p style={{ fontSize: '16px', fontWeight: '800', color: 'var(--nv-text-primary)', margin: '3px 0 0' }}>{subcontractModal.sub.company_name}</p>
               </div>
-              <button onClick={() => setSubcontractModal(null)} style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '20px', cursor: 'pointer', padding: '4px 8px' }}>✕</button>
+              <button onClick={() => setSubcontractModal(null)} style={{ background: 'none', border: 'none', color: 'var(--nv-text-secondary)', fontSize: '20px', cursor: 'pointer', padding: '4px 8px' }}>✕</button>
             </div>
 
             {loadingSubcontractModal ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: '#6b7280' }}>Loading…</div>
+              <div style={{ padding: '40px', textAlign: 'center', color: 'var(--nv-text-secondary)' }}>Loading…</div>
             ) : (
               <div style={{ padding: '24px' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
@@ -3866,14 +3863,14 @@ ${planLinks.map(p => p.url
                 </div>
                 <div style={{ marginBottom: '14px' }}>
                   <label style={s.label}>Scope of Work</label>
-                  <textarea style={{ ...s.input, minHeight: '100px', resize: 'vertical', fontFamily: 'monospace', fontSize: '12px' }} value={subcontractForm.description} onChange={e => setSubcontractForm(f => ({ ...f, description: e.target.value }))} placeholder="Describe the scope of work…" />
+                  <textarea style={{ ...s.input, minHeight: '100px', resize: 'vertical', fontFamily: 'monospace', fontSize: '13px' }} value={subcontractForm.description} onChange={e => setSubcontractForm(f => ({ ...f, description: e.target.value }))} placeholder="Describe the scope of work…" />
                 </div>
                 <div style={{ marginBottom: '24px' }}>
-                  <label style={s.label}>Special Terms / Notes <span style={{ color: '#6b7280', fontWeight: '400' }}>(optional — appended to standard terms)</span></label>
+                  <label style={s.label}>Special Terms / Notes <span style={{ color: 'var(--nv-text-secondary)', fontWeight: '400' }}>(optional — appended to standard terms)</span></label>
                   <textarea style={{ ...s.input, minHeight: '80px', resize: 'vertical' }} value={subcontractForm.special_terms} onChange={e => setSubcontractForm(f => ({ ...f, special_terms: e.target.value }))} placeholder="Any project-specific terms, payment schedule details, or notes…" />
                 </div>
                 {!subcontractModal.pkg.job_id && (
-                  <div style={{ background: '#fefce8', border: '1px solid #3a3000', borderRadius: '6px', padding: '10px 14px', marginBottom: '16px', fontSize: '12px', color: '#6b7280' }}>
+                  <div style={{ background: 'var(--nv-yellow-bg)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '6px', padding: '10px 14px', marginBottom: '16px', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                     ⚠ This bid package hasn't been converted to a job yet. Save will store the subcontract, but it won't appear in the sub portal until a job is linked.
                   </div>
                 )}
@@ -3902,7 +3899,7 @@ ${planLinks.map(p => p.url
                   </button>
                   <button style={s.btn('gray')} onClick={() => setSubcontractModal(null)}>Cancel</button>
                 </div>
-                {subcontractRowId && <p style={{ fontSize: '11px', color: '#3a3', marginTop: '10px' }}>✓ Saved — visible in sub portal</p>}
+                {subcontractRowId && <p style={{ fontSize: '12px', color: 'var(--nv-green)', marginTop: '10px' }}>✓ Saved — visible in sub portal</p>}
               </div>
             )}
           </div>
@@ -3935,11 +3932,11 @@ ${planLinks.map(p => p.url
             </div>
           ))}
           <div style={{ ...s.navGroupLabel, padding: '14px 1rem 4px' }}>Divisions</div>
-          <a href="/sales?division=metal_buildings" style={{ display: 'flex', alignItems: 'center', gap: '9px', padding: '9px 1rem', cursor: 'pointer', background: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: '13px', fontWeight: '400', border: 'none', width: '100%', textAlign: 'left', textDecoration: 'none' }}>
+          <a href="/sales?division=metal_buildings" style={{ display: 'flex', alignItems: 'center', gap: '9px', padding: '9px 1rem', cursor: 'pointer', background: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: '14px', fontWeight: '400', border: 'none', width: '100%', textAlign: 'left', textDecoration: 'none' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
             Metal Buildings
           </a>
-          <a href="/sales?division=commercial_roofing" style={{ display: 'flex', alignItems: 'center', gap: '9px', padding: '9px 1rem', cursor: 'pointer', background: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: '13px', fontWeight: '400', border: 'none', width: '100%', textAlign: 'left', textDecoration: 'none' }}>
+          <a href="/sales?division=commercial_roofing" style={{ display: 'flex', alignItems: 'center', gap: '9px', padding: '9px 1rem', cursor: 'pointer', background: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: '14px', fontWeight: '400', border: 'none', width: '100%', textAlign: 'left', textDecoration: 'none' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
             Commercial Roofing
           </a>
@@ -3964,37 +3961,37 @@ ${planLinks.map(p => p.url
         ]).map(({ tab, icon, label }) => (
           <button key={tab}
             onClick={() => { setActiveTab(tab); setMobileMoreOpen(false) }}
-            style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: activeTab === tab ? '#e8590c' : '#9ca3af', cursor: 'pointer', gap: '3px', fontSize: '10px', fontWeight: activeTab === tab ? '700' : '400', padding: '8px 0' }}>
+            style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: activeTab === tab ? 'var(--nv-orange-text)' : 'var(--nv-text-tertiary)', cursor: 'pointer', gap: '3px', fontSize: '12px', fontWeight: activeTab === tab ? '700' : '400', padding: '8px 0' }}>
             {icon}
             {label}
           </button>
         ))}
-        <button onClick={() => setMobileMoreOpen(v => !v)} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: mobileMoreOpen ? '#e8590c' : '#9ca3af', cursor: 'pointer', gap: '3px', fontSize: '10px', fontWeight: mobileMoreOpen ? '700' : '400', padding: '8px 0' }}>
+        <button onClick={() => setMobileMoreOpen(v => !v)} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: mobileMoreOpen ? 'var(--nv-orange-text)' : 'var(--nv-text-tertiary)', cursor: 'pointer', gap: '3px', fontSize: '12px', fontWeight: mobileMoreOpen ? '700' : '400', padding: '8px 0' }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
           More
         </button>
       </div>
       {/* ── MORE DRAWER (mobile) ── */}
       {mobileMoreOpen && (
-        <div style={{ position: 'fixed', bottom: 'calc(60px + env(safe-area-inset-bottom))', left: 0, right: 0, background: '#fff', borderTop: '1px solid #e5e7eb', zIndex: 200, display: 'none' }} className="rx-more-drawer">
+        <div style={{ position: 'fixed', bottom: 'calc(60px + env(safe-area-inset-bottom))', left: 0, right: 0, background: 'var(--nv-surface)', borderTop: '1px solid var(--nv-border)', zIndex: 200, display: 'none' }} className="rx-more-drawer">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 0 }}>
             {navItems.filter(n => !(isLandon ? ['overview','jobs','billing','maintenance'] : ['overview','jobs','billing','directory']).includes(n.tab)).map(({ tab, icon, label, badge }) => (
-              <button key={tab} onClick={() => { setActiveTab(tab); setMobileMoreOpen(false) }} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '14px 8px', background: 'none', border: 'none', cursor: 'pointer', color: activeTab === tab ? '#e8590c' : '#374151', fontSize: '11px', fontWeight: activeTab === tab ? '700' : '400', position: 'relative' }}>
+              <button key={tab} onClick={() => { setActiveTab(tab); setMobileMoreOpen(false) }} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '14px 8px', background: 'none', border: 'none', cursor: 'pointer', color: activeTab === tab ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)', fontSize: '12px', fontWeight: activeTab === tab ? '700' : '400', position: 'relative' }}>
                 {icon}
                 {label}
-                {badge ? <span style={{ position: 'absolute', top: '10px', right: '16px', background: 'var(--nv-surface)', color: 'var(--nv-text-secondary)', border: '1px solid var(--nv-border-strong)', fontSize: '10px', fontWeight: '500', borderRadius: CHIP_RADIUS, padding: '0 3px', minWidth: '14px', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{badge}</span> : null}
+                {badge ? <span style={{ position: 'absolute', top: '10px', right: '16px', background: 'var(--nv-surface)', color: 'var(--nv-text-secondary)', border: '1px solid var(--nv-border-strong)', fontSize: '12px', fontWeight: '500', borderRadius: CHIP_RADIUS, padding: '0 3px', minWidth: '14px', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{badge}</span> : null}
               </button>
             ))}
             {/* Divisions — same links as the desktop sidebar */}
-            <a href="/sales?division=metal_buildings" onClick={() => setMobileMoreOpen(false)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '14px 8px', minHeight: '44px', boxSizing: 'border-box', color: '#374151', fontSize: '11px', textDecoration: 'none', textAlign: 'center' }}>
+            <a href="/sales?division=metal_buildings" onClick={() => setMobileMoreOpen(false)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '14px 8px', minHeight: '44px', boxSizing: 'border-box', color: 'var(--nv-text-primary)', fontSize: '12px', textDecoration: 'none', textAlign: 'center' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
               Metal Buildings
             </a>
-            <a href="/sales?division=commercial_roofing" onClick={() => setMobileMoreOpen(false)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '14px 8px', minHeight: '44px', boxSizing: 'border-box', color: '#374151', fontSize: '11px', textDecoration: 'none', textAlign: 'center' }}>
+            <a href="/sales?division=commercial_roofing" onClick={() => setMobileMoreOpen(false)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '14px 8px', minHeight: '44px', boxSizing: 'border-box', color: 'var(--nv-text-primary)', fontSize: '12px', textDecoration: 'none', textAlign: 'center' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
               Commercial Roofing
             </a>
-            <button onClick={() => supabase.auth.signOut().then(() => router.push('/login'))} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '14px 8px', background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', fontSize: '11px' }}>
+            <button onClick={() => supabase.auth.signOut().then(() => router.push('/login'))} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '14px 8px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--nv-text-tertiary)', fontSize: '12px' }}>
               <IconLogout />
               Sign out
             </button>
@@ -4013,18 +4010,18 @@ ${planLinks.map(p => p.url
             <div style={s.ovGrid} className="rx-stats">
               <div className="nv-stat-card" style={s.ovCard}>
                 <p style={s.ovLabel}>Active jobs</p>
-                <div style={s.ovValue('#2563eb')}>{activeJobs.length}</div>
+                <div style={s.ovValue('var(--nv-blue)')}>{activeJobs.length}</div>
                 {/* Split so a commercial/residential mismatch is visible at a glance */}
-                <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '2px' }}>{jobsLoadError ? <span style={{ color: '#dc2626' }}>Jobs failed to load</span> : `${activeJobs.filter(j => !isResidentialJob(j)).length} commercial · ${activeJobs.filter(isResidentialJob).length} residential`}</div>
+                <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>{jobsLoadError ? <span style={{ color: 'var(--nv-red)' }}>Jobs failed to load</span> : `${activeJobs.filter(j => !isResidentialJob(j)).length} commercial · ${activeJobs.filter(isResidentialJob).length} residential`}</div>
               </div>
               <div className="nv-stat-card" style={s.ovCard}>
                 <p style={s.ovLabel}>Pending billing</p>
-                <div style={s.ovValue(pending.length ? '#e8590c' : null)}>{pending.length}</div>
+                <div style={s.ovValue(pending.length ? 'var(--nv-orange-text)' : null)}>{pending.length}</div>
                 {pending.length > 0 && <p style={s.ovSub}>${pendingTotal.toLocaleString()} waiting</p>}
               </div>
               <div className="nv-stat-card" style={s.ovCard}>
                 <p style={s.ovLabel}>COI alerts</p>
-                <div style={s.ovValue((expiredCOIs.length + expiringSoonCOIs.length + missingCOIs.length) ? '#dc2626' : null)}>{expiredCOIs.length + expiringSoonCOIs.length + missingCOIs.length}</div>
+                <div style={s.ovValue((expiredCOIs.length + expiringSoonCOIs.length + missingCOIs.length) ? 'var(--nv-red)' : null)}>{expiredCOIs.length + expiringSoonCOIs.length + missingCOIs.length}</div>
                 {(expiredCOIs.length + expiringSoonCOIs.length + missingCOIs.length) > 0 && (
                   <p style={s.ovSub}>
                     {expiredCOIs.length > 0 && `${expiredCOIs.length} expired`}
@@ -4037,7 +4034,7 @@ ${planLinks.map(p => p.url
               </div>
               <div className="nv-stat-card" style={{ ...s.ovCard, cursor: unsignedWaivers.length ? 'pointer' : 'default' }} onClick={() => unsignedWaivers.length && setActiveTab('billing')}>
                 <p style={s.ovLabel}>Unsigned waivers</p>
-                <div style={s.ovValue(unsignedWaivers.length ? '#d97706' : null)}>{unsignedWaivers.length}</div>
+                <div style={s.ovValue(unsignedWaivers.length ? 'var(--nv-yellow)' : null)}>{unsignedWaivers.length}</div>
                 {unsignedWaivers.length > 0 && (() => {
                   const over30 = unsignedWaivers.filter(w => (Date.now() - new Date(w.submitted_at)) > 30*24*60*60*1000).length
                   const over60 = unsignedWaivers.filter(w => (Date.now() - new Date(w.submitted_at)) > 60*24*60*60*1000).length
@@ -4046,19 +4043,19 @@ ${planLinks.map(p => p.url
               </div>
               <div className="nv-stat-card" style={{ ...s.ovCard, cursor: 'pointer' }} onClick={() => setActiveTab('lookahead')}>
                 <p style={s.ovLabel}>Lookaheads to review</p>
-                <div style={s.ovValue(lookaheadsToReview.length ? '#16a34a' : null)}>{lookaheadsToReview.length}</div>
+                <div style={s.ovValue(lookaheadsToReview.length ? 'var(--nv-green)' : null)}>{lookaheadsToReview.length}</div>
                 <p style={s.ovSub}>Open 2-week lookahead →</p>
               </div>
               {canApproveDc && (
                 <div className="nv-stat-card" style={{ ...s.ovCard, cursor: 'pointer' }} onClick={() => setActiveTab('direct-costs')}>
                   <p style={s.ovLabel}>Direct costs to approve</p>
-                  <div style={s.ovValue(dcPending.length ? '#e8590c' : null)}>{dcQueue === null ? '…' : dcPending.length}</div>
+                  <div style={s.ovValue(dcPending.length ? 'var(--nv-orange-text)' : null)}>{dcQueue === null ? '…' : dcPending.length}</div>
                   <p style={s.ovSub}>{dcPending.length ? `${fmtMoney(queueTotal(dcPending))} · oldest ${daysWaiting(dcPending[0]) ?? '—'}d` : 'Nothing waiting'} →</p>
                 </div>
               )}
               <div className="nv-stat-card" style={s.ovCard}>
                 <p style={s.ovLabel}>Pending applications</p>
-                <div style={s.ovValue(pendingApps > 0 ? '#e8590c' : null)}>{pendingApps}</div>
+                <div style={s.ovValue(pendingApps > 0 ? 'var(--nv-orange-text)' : null)}>{pendingApps}</div>
               </div>
             </div>
             {/* Owner-only company cash outlook: its own Owner-gated fetch, not part of loadAll */}
@@ -4073,11 +4070,11 @@ ${planLinks.map(p => p.url
                 <div style={{ marginBottom: '1.75rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.75rem' }}>
                     <p style={{ ...s.ovSectionTitle, margin: 0 }}>{label}</p>
-                    <span style={{ fontSize: '11px', fontWeight: '700', background: color + '18', color, border: `1px solid ${color}40`, borderRadius: '10px', padding: '1px 8px' }}>{items.length}</span>
+                    <span style={{ fontSize: '12px', fontWeight: '700', background: color + '18', color, border: `1px solid ${color}40`, borderRadius: '10px', padding: '1px 8px' }}>{items.length}</span>
                   </div>
                   <div style={s.sectionCard}>
                     {items.map((item, i) => (
-                      <div key={item.id} className="nv-table-row" style={{ ...s.rowBorder, padding: '11px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', cursor: item.jobs ? 'pointer' : 'default', borderBottom: i < items.length - 1 ? '1px solid #f3f4f6' : 'none' }} onClick={() => item.jobs && router.push(jobHrefById(item.jobs.id, jobs, navTab || null))}>
+                      <div key={item.id} className="nv-table-row" style={{ ...s.rowBorder, padding: '11px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', cursor: item.jobs ? 'pointer' : 'default', borderBottom: i < items.length - 1 ? '1px solid var(--nv-border-dim)' : 'none' }} onClick={() => item.jobs && router.push(jobHrefById(item.jobs.id, jobs, navTab || null))}>
                         {renderItem(item)}
                       </div>
                     ))}
@@ -4088,27 +4085,27 @@ ${planLinks.map(p => p.url
               const fmtDate = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : null
               const daysSince = (d) => Math.floor((Date.now() - new Date(d)) / (24*60*60*1000))
               const isOverdue = (d) => isBeforeTodayCentral(d)
-              const jobTag = (item) => item.jobs ? <span style={{ fontSize: '12px', color: '#6b7280' }}>#{item.jobs.job_number} · {item.jobs.project_name}</span> : null
+              const jobTag = (item) => item.jobs ? <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>#{item.jobs.job_number} · {item.jobs.project_name}</span> : null
 
               return (
                 <>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', marginBottom: '1.75rem' }}>
-                    <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: '#111827' }}>My Work</h2>
-                    {myWorkTotal > 0 && <span style={{ fontSize: '13px', color: '#6b7280' }}>{myWorkTotal} open item{myWorkTotal !== 1 ? 's' : ''}</span>}
+                    <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>My Work</h2>
+                    {myWorkTotal > 0 && <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{myWorkTotal} open item{myWorkTotal !== 1 ? 's' : ''}</span>}
                   </div>
 
-                  {myWorkLoading && <p style={{ color: '#6b7280', fontSize: '14px' }}>Loading…</p>}
+                  {myWorkLoading && <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px' }}>Loading…</p>}
 
                   {myWork?.error && !myWorkLoading && (
-                    <div style={{ background: '#fff', border: '1px solid #fecaca', borderRadius: '8px', padding: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-                      <p style={{ margin: 0, color: '#dc2626', fontSize: '14px' }}>Could not load your work items. Check your connection and try again.</p>
-                      <button onClick={loadMyWork} style={{ padding: '6px 14px', background: '#fff', border: '1px solid #e5e7eb', borderRadius: '6px', fontSize: '13px', cursor: 'pointer', flexShrink: 0 }}>Retry</button>
+                    <div style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-red-border)', borderRadius: '8px', padding: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                      <p style={{ margin: 0, color: 'var(--nv-red)', fontSize: '14px' }}>Could not load your work items. Check your connection and try again.</p>
+                      <button onClick={loadMyWork} style={{ padding: '6px 14px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '6px', fontSize: '14px', cursor: 'pointer', flexShrink: 0 }}>Retry</button>
                     </div>
                   )}
 
                   {myWork && !myWork.error && myWorkTotal === 0 && (
-                    <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '3rem', textAlign: 'center' }}>
-                      <p style={{ margin: 0, color: '#6b7280', fontSize: '14px' }}>All caught up — nothing pending.</p>
+                    <div style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '3rem', textAlign: 'center' }}>
+                      <p style={{ margin: 0, color: 'var(--nv-text-secondary)', fontSize: '14px' }}>All caught up — nothing pending.</p>
                     </div>
                   )}
 
@@ -4116,19 +4113,19 @@ ${planLinks.map(p => p.url
                     <div style={{ marginBottom: '1.75rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.75rem' }}>
                         <p style={{ ...s.ovSectionTitle, margin: 0 }}>My sales tasks</p>
-                        <span style={{ fontSize: '11px', fontWeight: '700', background: '#e8590c18', color: '#e8590c', border: '1px solid #e8590c40', borderRadius: '10px', padding: '1px 8px' }}>{myWork.salesTasks.length}</span>
+                        <span style={{ fontSize: '12px', fontWeight: '700', background: '#e8590c18', color: 'var(--nv-orange-text)', border: '1px solid #e8590c40', borderRadius: '10px', padding: '1px 8px' }}>{myWork.salesTasks.length}</span>
                       </div>
                       <div style={s.sectionCard}>
                         {myWork.salesTasks.map((task, i) => (
-                          <div key={task.id} className="nv-table-row" style={{ ...s.rowBorder, padding: '11px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', cursor: 'pointer', borderBottom: i < myWork.salesTasks.length - 1 ? '1px solid #f3f4f6' : 'none' }}
+                          <div key={task.id} className="nv-table-row" style={{ ...s.rowBorder, padding: '11px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', cursor: 'pointer', borderBottom: i < myWork.salesTasks.length - 1 ? '1px solid var(--nv-border-dim)' : 'none' }}
                             onClick={() => router.push(`/sales/${task.order_id}?tab=tasks`)}>
                             <div>
-                              <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: '#111827' }}>{task.title}</p>
-                              {task.order_number && <span style={{ fontSize: '12px', color: '#6b7280' }}>{task.order_number}</span>}
+                              <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{task.title}</p>
+                              {task.order_number && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{task.order_number}</span>}
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0 }}>
-                              {task.due_date && <span style={{ fontSize: '12px', fontWeight: '600', color: isBeforeTodayCentral(task.due_date) ? '#dc2626' : '#374151' }}>Due {new Date(task.due_date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>}
-                              <span style={{ fontSize: '12px', color: '#e8590c' }}>Open →</span>
+                              {task.due_date && <span style={{ fontSize: '13px', fontWeight: '600', color: isBeforeTodayCentral(task.due_date) ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>Due {new Date(task.due_date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>}
+                              <span style={{ fontSize: '13px', color: 'var(--nv-orange-text)' }}>Open →</span>
                             </div>
                           </div>
                         ))}
@@ -4139,13 +4136,13 @@ ${planLinks.map(p => p.url
                   {myWork && !myWork.error && mwSection('Pending billing review', myWork.billing, '#e8590c', (item) => (
                     <>
                       <div>
-                        <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: '#111827' }}>{item.company_name}</p>
+                        <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{item.company_name}</p>
                         <div style={{ marginTop: '2px' }}>{jobTag(item)}</div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0 }}>
-                        {item.amount_billed != null && <span style={{ fontSize: '13px', fontWeight: '600', color: '#111827' }}>${parseFloat(item.amount_billed).toLocaleString()}</span>}
-                        <span style={{ fontSize: '12px', color: '#9ca3af' }}>{daysSince(item.submitted_at)}d ago</span>
-                        <span style={{ fontSize: '12px', color: '#e8590c' }}>Review →</span>
+                        {item.amount_billed != null && <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>${parseFloat(item.amount_billed).toLocaleString()}</span>}
+                        <span style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>{daysSince(item.submitted_at)}d ago</span>
+                        <span style={{ fontSize: '13px', color: 'var(--nv-orange-text)' }}>Review →</span>
                       </div>
                     </>
                   ), 'billing')}
@@ -4153,13 +4150,13 @@ ${planLinks.map(p => p.url
                   {myWork && !myWork.error && mwSection('Open RFIs', myWork.rfis, '#2563eb', (item) => (
                     <>
                       <div>
-                        <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: '#111827' }}>{item.title || 'Untitled RFI'}</p>
-                        {item.description && <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '520px' }}>{item.description}</p>}
+                        <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{item.title || 'Untitled RFI'}</p>
+                        {item.description && <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--nv-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '520px' }}>{item.description}</p>}
                         <div style={{ marginTop: '2px' }}>{jobTag(item)}</div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0 }}>
-                        <span style={{ fontSize: '12px', color: '#9ca3af' }}>{daysSince(item.created_at)}d ago</span>
-                        <span style={{ fontSize: '12px', color: '#2563eb' }}>Respond →</span>
+                        <span style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>{daysSince(item.created_at)}d ago</span>
+                        <span style={{ fontSize: '13px', color: 'var(--nv-blue)' }}>Respond →</span>
                       </div>
                     </>
                   ), 'field')}
@@ -4167,12 +4164,12 @@ ${planLinks.map(p => p.url
                   {myWork && !myWork.error && mwSection('My action items', myWork.actionItems, '#d97706', (item) => (
                     <>
                       <div>
-                        <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: '#111827' }}>{item.description}</p>
+                        <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{item.description}</p>
                         <div style={{ marginTop: '2px' }}>{jobTag(item)}</div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0 }}>
-                        {item.due_date && <span style={{ fontSize: '12px', fontWeight: '600', color: isOverdue(item.due_date) ? '#dc2626' : '#374151' }}>Due {formatDuePill(item.due_date)}</span>}
-                        <span style={{ fontSize: '12px', color: '#d97706' }}>View →</span>
+                        {item.due_date && <span style={{ fontSize: '13px', fontWeight: '600', color: isOverdue(item.due_date) ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>Due {formatDuePill(item.due_date)}</span>}
+                        <span style={{ fontSize: '13px', color: 'var(--nv-yellow)' }}>View →</span>
                       </div>
                     </>
                   ), 'schedule')}
@@ -4180,12 +4177,12 @@ ${planLinks.map(p => p.url
                   {myWork && !myWork.error && mwSection('Upcoming milestones', myWork.milestones, '#16a34a', (item) => (
                     <>
                       <div>
-                        <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: '#111827' }}>{item.title}</p>
+                        <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{item.title}</p>
                         <div style={{ marginTop: '2px' }}>{jobTag(item)}</div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0 }}>
-                        {item.due_date && <span style={{ fontSize: '12px', fontWeight: '600', color: isOverdue(item.due_date) ? '#dc2626' : '#374151' }}>Due {fmtDate(item.due_date)}</span>}
-                        <span style={{ fontSize: '12px', color: '#16a34a' }}>View →</span>
+                        {item.due_date && <span style={{ fontSize: '13px', fontWeight: '600', color: isOverdue(item.due_date) ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>Due {fmtDate(item.due_date)}</span>}
+                        <span style={{ fontSize: '13px', color: 'var(--nv-green)' }}>View →</span>
                       </div>
                     </>
                   ), 'schedule')}
@@ -4205,14 +4202,14 @@ ${planLinks.map(p => p.url
                 .sort((a, b) => String(a.job_number || '').localeCompare(String(b.job_number || ''), undefined, { numeric: true }))
               const pill = la => {
                 const st = lookaheadStage(la)
-                const c = !la ? ['#9ca3af', '#f9fafb', '#e5e7eb'] : st === 'draft' ? ['#b45309', '#fffbeb', '#fde68a'] : ['#15803d', '#f0fdf4', '#bbf7d0']
-                return <span style={{ fontSize: '11px', fontWeight: '700', color: c[0], background: c[1], border: `1px solid ${c[2]}`, borderRadius: '99px', padding: '2px 9px', whiteSpace: 'nowrap' }}>{la ? stageLabel(la) : 'Not started'}</span>
+                const tone = statusTone(st === 'sent' ? 'approved' : st) // presentation only: not started = neutral, draft = gray, submitted = amber, approved / sent = green
+                return <span style={{ ...pillStyle(tone), fontWeight: '600', padding: '2px 9px', whiteSpace: 'nowrap' }} className={pillClassName(tone)}>{la ? stageLabel(la) : 'Not started'}</span>
               }
               return (
                 <>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
-                    <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: '#111827' }}>2-Week Lookahead</h2>
-                    <span style={{ fontSize: '13px', color: '#6b7280' }}>Pick a job to open its lookahead</span>
+                    <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>2-Week Lookahead</h2>
+                    <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>Pick a job to open its lookahead</span>
                   </div>
 
                   {lookaheadsToReview.length > 0 && (
@@ -4220,12 +4217,12 @@ ${planLinks.map(p => p.url
                       <p style={{ ...s.ovSectionTitle, margin: '0 0 0.75rem' }}>Submitted — awaiting your review</p>
                       <div style={s.sectionCard}>
                         {lookaheadsToReview.map((l, i) => (
-                          <div key={l.id} className="nv-table-row" onClick={() => open(l.job_id, l.week_start_date)} style={{ padding: '11px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', cursor: 'pointer', borderBottom: i < lookaheadsToReview.length - 1 ? '1px solid #f3f4f6' : 'none' }}>
+                          <div key={l.id} className="nv-table-row" onClick={() => open(l.job_id, l.week_start_date)} style={{ padding: '11px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', cursor: 'pointer', borderBottom: i < lookaheadsToReview.length - 1 ? '1px solid var(--nv-border-dim)' : 'none' }}>
                             <div>
-                              <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: '#111827' }}>#{l.jobs?.job_number} · {l.jobs?.project_name}</p>
-                              <span style={{ fontSize: '12px', color: '#6b7280' }}>Week of {fmtWeek(l.week_start_date)}{l.submitted_by_name ? ` · by ${l.submitted_by_name}` : ''}{l.submitted_at ? ` · ${new Date(l.submitted_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}</span>
+                              <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>#{l.jobs?.job_number} · {l.jobs?.project_name}</p>
+                              <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Week of {fmtWeek(l.week_start_date)}{l.submitted_by_name ? ` · by ${l.submitted_by_name}` : ''}{l.submitted_at ? ` · ${new Date(l.submitted_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}</span>
                             </div>
-                            <span style={{ fontSize: '12px', color: '#16a34a', flexShrink: 0 }}>Review →</span>
+                            <span style={{ fontSize: '13px', color: 'var(--nv-green)', flexShrink: 0 }}>Review →</span>
                           </div>
                         ))}
                       </div>
@@ -4234,16 +4231,16 @@ ${planLinks.map(p => p.url
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
                     <p style={{ ...s.ovSectionTitle, margin: 0 }}>Active jobs — week of {fmtWeek(thisMonday)}</p>
-                    {activeJobs.length > 8 && <input type="search" placeholder="Search jobs…" value={lookaheadSearch} onChange={e => setLookaheadSearch(e.target.value)} style={{ padding: '7px 12px', border: '1px solid #e5e7eb', borderRadius: '6px', fontSize: '13px', minWidth: '200px' }} />}
+                    {activeJobs.length > 8 && <input type="search" placeholder="Search jobs…" value={lookaheadSearch} onChange={e => setLookaheadSearch(e.target.value)} style={{ padding: '7px 12px', border: '1px solid var(--nv-border)', borderRadius: '6px', fontSize: '14px', minWidth: '200px' }} />}
                   </div>
                   <div style={s.sectionCard}>
-                    {list.length === 0 && <p style={{ margin: 0, padding: '1.5rem', color: '#6b7280', fontSize: '14px', textAlign: 'center' }}>No active jobs.</p>}
+                    {list.length === 0 && <p style={{ margin: 0, padding: '1.5rem', color: 'var(--nv-text-secondary)', fontSize: '14px', textAlign: 'center' }}>No active jobs.</p>}
                     {list.map((j, i) => (
-                      <div key={j.id} className="nv-table-row" onClick={() => open(j.id, thisMonday)} style={{ padding: '11px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', cursor: 'pointer', borderBottom: i < list.length - 1 ? '1px solid #f3f4f6' : 'none' }}>
-                        <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: '#111827' }}>#{j.job_number} · {j.project_name}</p>
+                      <div key={j.id} className="nv-table-row" onClick={() => open(j.id, thisMonday)} style={{ padding: '11px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', cursor: 'pointer', borderBottom: i < list.length - 1 ? '1px solid var(--nv-border-dim)' : 'none' }}>
+                        <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>#{j.job_number} · {j.project_name}</p>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
-                          {lookaheadThisWeek === null ? <span style={{ fontSize: '12px', color: '#9ca3af' }}>…</span> : pill(byJob[j.id])}
-                          <span style={{ fontSize: '12px', color: '#e8590c' }}>Open →</span>
+                          {lookaheadThisWeek === null ? <span style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>…</span> : pill(byJob[j.id])}
+                          <span style={{ fontSize: '13px', color: 'var(--nv-orange-text)' }}>Open →</span>
                         </div>
                       </div>
                     ))}
@@ -4264,37 +4261,37 @@ ${planLinks.map(p => p.url
               const allSelected = list.length > 0 && selected.length === list.length
               const toggle = id => setDcSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
               const toggleAll = () => setDcSelected(allSelected ? new Set() : new Set(list.map(c => c.id)))
-              const btn = (bg, color, border) => ({ padding: '5px 10px', fontSize: '12px', fontWeight: '600', borderRadius: '6px', cursor: dcBusy ? 'default' : 'pointer', background: bg, color, border: `1px solid ${border}`, opacity: dcBusy ? 0.6 : 1, whiteSpace: 'nowrap' })
-              const waitColor = d => d == null ? '#6b7280' : d >= 14 ? '#dc2626' : d >= 7 ? '#d97706' : '#374151'
+              const btn = (bg, color, border) => ({ padding: '5px 10px', fontSize: '13px', fontWeight: '600', borderRadius: '6px', cursor: dcBusy ? 'default' : 'pointer', background: bg, color, border: `1px solid ${border}`, opacity: dcBusy ? 0.6 : 1, whiteSpace: 'nowrap' })
+              const waitColor = d => d == null ? 'var(--nv-text-secondary)' : d >= 14 ? 'var(--nv-red)' : d >= 7 ? 'var(--nv-yellow)' : 'var(--nv-text-primary)'
               const money = c => (c.is_credit ? '−' : '') + fmtMoney(c.amount)
               return (
                 <>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', marginBottom: '1rem', flexWrap: 'wrap' }}>
-                    <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: '#111827' }}>Direct Costs to Approve</h2>
-                    <span style={{ fontSize: '13px', color: '#6b7280' }}>
+                    <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Direct Costs to Approve</h2>
+                    <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>
                       {dcQueue === null ? 'Loading…' : `${list.length} pending · ${fmtMoney(queueTotal(list))} total${dcQueueJob !== 'all' ? ` (of ${dcPending.length} · ${fmtMoney(queueTotal(dcPending))} on all jobs)` : ''}`}
                     </span>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
-                    <select value={dcQueueJob} onChange={e => { setDcQueueJob(e.target.value); setDcSelected(new Set()) }} style={{ padding: '7px 10px', border: '1px solid #e5e7eb', borderRadius: '6px', fontSize: '13px', maxWidth: '100%' }}>
+                    <select value={dcQueueJob} onChange={e => { setDcQueueJob(e.target.value); setDcSelected(new Set()) }} style={{ padding: '7px 10px', border: '1px solid var(--nv-border)', borderRadius: '6px', fontSize: '14px', maxWidth: '100%' }}>
                       <option value="all">All jobs ({dcPending.length})</option>
                       {jobOptions.map(j => <option key={j.id} value={j.id}>{j.label} ({j.count})</option>)}
                     </select>
-                    {list.length > 0 && <button style={btn('#fff', '#374151', '#e5e7eb')} disabled={dcBusy} onClick={toggleAll}>{allSelected ? 'Clear selection' : `Select all (${list.length})`}</button>}
+                    {list.length > 0 && <button style={btn('var(--nv-surface)', 'var(--nv-text-primary)', 'var(--nv-border-strong)')} disabled={dcBusy} onClick={toggleAll}>{allSelected ? 'Clear selection' : `Select all (${list.length})`}</button>}
                     {selected.length > 0 && (
-                      <button style={btn('#16a34a', '#fff', '#16a34a')} disabled={dcBusy} onClick={() => approveDcCosts(selected)}>
+                      <button style={btn('var(--nv-green)', '#fff', 'var(--nv-green)')} disabled={dcBusy} onClick={() => approveDcCosts(selected)}>
                         {dcBusy ? 'Working…' : `Approve selected (${selected.length}) · ${fmtMoney(queueTotal(selected))}`}
                       </button>
                     )}
                   </div>
 
                   {dcQueueMsg && (
-                    <div style={{ marginBottom: '0.75rem', padding: '9px 12px', borderRadius: '6px', fontSize: '13px', background: dcQueueMsg.type === 'error' ? '#fef2f2' : '#f0fdf4', color: dcQueueMsg.type === 'error' ? '#b91c1c' : '#15803d', border: `1px solid ${dcQueueMsg.type === 'error' ? '#fecaca' : '#bbf7d0'}` }}>{dcQueueMsg.text}</div>
+                    <div style={{ marginBottom: '0.75rem', padding: '9px 12px', borderRadius: '6px', fontSize: '14px', background: dcQueueMsg.type === 'error' ? 'var(--nv-red-bg)' : 'var(--nv-green-bg)', color: dcQueueMsg.type === 'error' ? 'var(--nv-red)' : 'var(--nv-green)', border: `1px solid ${dcQueueMsg.type === 'error' ? 'var(--nv-red-border)' : 'var(--nv-green-border)'}` }}>{dcQueueMsg.text}</div>
                   )}
 
                   <div style={s.sectionCard}>
-                    {dcQueue !== null && list.length === 0 && <p style={{ margin: 0, padding: '1.5rem', color: '#6b7280', fontSize: '14px', textAlign: 'center' }}>No direct costs waiting for approval.</p>}
+                    {dcQueue !== null && list.length === 0 && <p style={{ margin: 0, padding: '1.5rem', color: 'var(--nv-text-secondary)', fontSize: '14px', textAlign: 'center' }}>No direct costs waiting for approval.</p>}
                     {list.length > 0 && (
                       <div className="dcq-row dcq-head">
                         <input type="checkbox" checked={allSelected} onChange={toggleAll} disabled={dcBusy} aria-label="Select all" />
@@ -4317,63 +4314,63 @@ ${planLinks.map(p => p.url
                         if (v) setDcNeedLine(prev => { if (!prev.has(c.id)) return prev; const n = new Set(prev); n.delete(c.id); return n })
                       }
                       return (
-                        <div key={c.id} style={{ background: needsLine ? '#fef2f2' : dcSelected.has(c.id) ? '#fff7ed' : undefined, boxShadow: needsLine ? 'inset 3px 0 0 #dc2626' : undefined }}>
+                        <div key={c.id} style={{ background: needsLine ? 'var(--nv-red-bg)' : dcSelected.has(c.id) ? '#fff7ed' : undefined, boxShadow: needsLine ? 'inset 3px 0 0 var(--nv-red)' : undefined }}>
                           <div className="dcq-row" style={{ borderBottom: isRejecting ? 'none' : undefined }}>
                             <input className="dcq-check" type="checkbox" checked={dcSelected.has(c.id)} onChange={() => toggle(c.id)} disabled={dcBusy} aria-label="Select cost" style={{ width: '18px', height: '18px' }} />
                             <div className="dcq-wide">
                               <span className="dcq-lbl">Job</span>
-                              <a href={jobHrefById(c.job_id, jobs, 'costs')} style={{ color: '#111827', fontWeight: '600', textDecoration: 'none' }}>#{c.job_number ?? '—'} · {c.project_name || 'Unknown job'}</a>
+                              <a href={jobHrefById(c.job_id, jobs, 'costs')} style={{ color: 'var(--nv-text-primary)', fontWeight: '600', textDecoration: 'none' }}>#{c.job_number ?? '—'} · {c.project_name || 'Unknown job'}</a>
                             </div>
                             <div className="dcq-wide"><span className="dcq-lbl">Vendor</span>{c.vendor || '—'}</div>
                             <div className="dcq-wide">
                               <span className="dcq-lbl">Description</span>
                               {c.description || '—'}
-                              {c.is_credit && <span style={{ marginLeft: '6px', fontSize: '11px', fontWeight: '700', color: '#dc2626' }}>Credit</span>}
+                              {c.is_credit && <span style={{ marginLeft: '6px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-red)' }}>Credit</span>}
                             </div>
                             <div className="dcq-line">
                               <span className="dcq-lbl">Budget line</span>
                               {c.has_budget_line ? budgetLineLabel({ cost_code: c.cost_code, description: c.budget_line }) || '—'
                                 : lines.length === 0 ? (
-                                  <span style={{ fontSize: '12px', color: '#b45309' }}>
+                                  <span style={{ fontSize: '13px', color: 'var(--nv-yellow)' }}>
                                     No budget lines on this job.{' '}
-                                    <a href={jobHrefById(c.job_id, jobs, 'budget')} style={{ color: '#e8590c', fontWeight: '600' }}>Open budget</a>
+                                    <a href={jobHrefById(c.job_id, jobs, 'budget')} style={{ color: 'var(--nv-orange-text)', fontWeight: '600' }}>Open budget</a>
                                   </span>
                                 ) : (
                                   <>
                                     <select value={pick} disabled={dcBusy || c.can_approve === false} onChange={e => setPick(e.target.value)}
                                       aria-label="Budget line"
-                                      style={{ width: '100%', padding: '5px 6px', fontSize: '12px', borderRadius: '6px', border: `1px solid ${needsLine ? '#dc2626' : pick ? '#bbf7d0' : '#e5e7eb'}`, background: '#fff', color: pick ? '#111827' : '#6b7280' }}>
+                                      style={{ width: '100%', padding: '5px 6px', fontSize: '13px', borderRadius: '6px', border: `1px solid ${needsLine ? 'var(--nv-red)' : pick ? 'var(--nv-green-border)' : 'var(--nv-border)'}`, background: 'var(--nv-surface)', color: pick ? 'var(--nv-text-primary)' : 'var(--nv-text-secondary)' }}>
                                       <option value="">Pick a budget line…</option>
                                       {lines.map(b => <option key={b.id} value={b.id}>{budgetLineLabel(b) || '(unnamed line)'}</option>)}
                                     </select>
                                     {suggested && pick !== suggested.id && c.can_approve !== false && (
                                       <button type="button" disabled={dcBusy} onClick={() => setPick(suggested.id)}
-                                        style={{ marginTop: '4px', padding: 0, border: 'none', background: 'none', color: '#2563eb', fontSize: '11px', cursor: 'pointer', textAlign: 'left' }}>
+                                        style={{ marginTop: '4px', padding: 0, border: 'none', background: 'none', color: 'var(--nv-blue)', fontSize: '12px', cursor: 'pointer', textAlign: 'left' }}>
                                         Suggested: {budgetLineLabel(suggested)}
                                       </button>
                                     )}
-                                    {c.budget_item_id && !pick && <div style={{ marginTop: '4px', fontSize: '11px', color: '#b45309' }}>Its current line is from another job.</div>}
+                                    {c.budget_item_id && !pick && <div style={{ marginTop: '4px', fontSize: '12px', color: 'var(--nv-yellow)' }}>Its current line is from another job.</div>}
                                   </>
                                 )}
                             </div>
-                            <div className="dcq-num"><span className="dcq-lbl">Amount</span><span style={{ fontWeight: '700', color: signedAmount(c) < 0 ? '#dc2626' : '#111827' }}>{money(c)}</span></div>
+                            <div className="dcq-num"><span className="dcq-lbl">Amount</span><span style={{ fontWeight: '700', color: signedAmount(c) < 0 ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>{money(c)}</span></div>
                             <div><span className="dcq-lbl">Date</span>{fmtDate(c.cost_date)}</div>
                             <div><span className="dcq-lbl">Submitted by</span>{c.submitted_by_name || '—'}</div>
                             <div className="dcq-num"><span className="dcq-lbl">Waiting</span><span style={{ fontWeight: '600', color: waitColor(days) }}>{days == null ? '—' : `${days}d`}</span></div>
                             <div className="dcq-actions dcq-wide">
                               {c.receipt_url
-                                ? <button style={btn('#fff', '#374151', '#e5e7eb')} onClick={() => openStorageFile(supabase, 'receipts', c.receipt_url, 60)}>View receipt</button>
-                                : <span style={{ fontSize: '11px', color: '#f59e0b', fontWeight: '700', alignSelf: 'center' }}>No receipt</span>}
-                              <button style={{ ...btn('#f0fdf4', '#15803d', '#bbf7d0'), ...(approveBlock ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }} disabled={dcBusy || !!approveBlock} title={approveBlock || undefined} onClick={() => approveDcCosts([c])}>{c.receipt_url ? 'Approve' : 'Approve anyway'}</button>
-                              <button style={btn('#fef2f2', '#dc2626', '#fecaca')} disabled={dcBusy} onClick={() => { setDcRejectingId(isRejecting ? null : c.id); setDcRejectNote('') }}>{isRejecting ? 'Cancel' : 'Reject'}</button>
+                                ? <button style={btn('var(--nv-surface)', 'var(--nv-text-primary)', 'var(--nv-border-strong)')} onClick={() => openStorageFile(supabase, 'receipts', c.receipt_url, 60)}>View receipt</button>
+                                : <span style={{ fontSize: '12px', color: 'var(--nv-yellow)', fontWeight: '700', alignSelf: 'center' }}>No receipt</span>}
+                              <button style={{ ...btn('var(--nv-green-bg)', 'var(--nv-green)', 'var(--nv-green-border)'), ...(approveBlock ? { opacity: 0.45, cursor: 'not-allowed' } : {}) }} disabled={dcBusy || !!approveBlock} title={approveBlock || undefined} onClick={() => approveDcCosts([c])}>{c.receipt_url ? 'Approve' : 'Approve anyway'}</button>
+                              <button style={btn('var(--nv-red-bg)', 'var(--nv-red)', 'var(--nv-red-border)')} disabled={dcBusy} onClick={() => { setDcRejectingId(isRejecting ? null : c.id); setDcRejectNote('') }}>{isRejecting ? 'Cancel' : 'Reject'}</button>
                             </div>
                           </div>
                           {isRejecting && (
-                            <div style={{ padding: '10px 14px 14px', background: '#fef2f2', borderBottom: '1px solid #fecaca' }}>
-                              <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#dc2626', marginBottom: '6px' }}>Rejection reason * <span style={{ fontWeight: '400', color: '#7f1d1d' }}>(sent to the submitter)</span></label>
+                            <div style={{ padding: '10px 14px 14px', background: 'var(--nv-red-bg)', borderBottom: '1px solid var(--nv-red-border)' }}>
+                              <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: 'var(--nv-red)', marginBottom: '6px' }}>Rejection reason * <span style={{ fontWeight: '400', color: 'var(--nv-red)' }}>(sent to the submitter)</span></label>
                               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                                <input autoFocus value={dcRejectNote} onChange={e => setDcRejectNote(e.target.value)} placeholder="Describe specifically what needs to be corrected..." style={{ flex: '1 1 220px', padding: '8px 10px', border: '1px solid #fca5a5', borderRadius: '6px', fontSize: '14px' }} />
-                                <button style={{ ...btn('#dc2626', '#fff', '#dc2626'), opacity: dcBusy || !dcRejectNote.trim() ? 0.5 : 1, minHeight: '36px' }} disabled={dcBusy || !dcRejectNote.trim()} onClick={() => rejectDcCost(c)}>{dcBusy ? '…' : 'Confirm reject'}</button>
+                                <input autoFocus value={dcRejectNote} onChange={e => setDcRejectNote(e.target.value)} placeholder="Describe specifically what needs to be corrected..." style={{ flex: '1 1 220px', padding: '8px 10px', border: '1px solid var(--nv-red-border)', borderRadius: '6px', fontSize: '14px' }} />
+                                <button style={{ ...btn('var(--nv-red)', '#fff', 'var(--nv-red)'), opacity: dcBusy || !dcRejectNote.trim() ? 0.5 : 1, minHeight: '36px' }} disabled={dcBusy || !dcRejectNote.trim()} onClick={() => rejectDcCost(c)}>{dcBusy ? '…' : 'Confirm reject'}</button>
                               </div>
                             </div>
                           )}
@@ -4387,21 +4384,21 @@ ${planLinks.map(p => p.url
 
             {/* ── NOTIFICATIONS ── */}
             {activeTab === 'notifications' && (
-              <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                <div style={{ padding: '1.25rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f3f4f6' }}>
-                  <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: '#111827' }}>Notifications</h2>
+              <div style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+                <div style={{ padding: '1.25rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--nv-border-dim)' }}>
+                  <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Notifications</h2>
                   {pmNotifications.some(n => !n.read_at) && (
-                    <button onClick={markAllPmNotifRead} style={{ fontSize: '12px', color: '#6b7280', background: 'none', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '5px 12px', cursor: 'pointer' }}>Mark all read</button>
+                    <button onClick={markAllPmNotifRead} style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', background: 'none', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '5px 12px', cursor: 'pointer' }}>Mark all read</button>
                   )}
                 </div>
                 <div style={{ padding: '0 1.5rem' }}>
-                  {!pmNotifLoaded && <p style={{ color: '#6b7280', fontSize: '14px', padding: '1.5rem 0' }}>Loading…</p>}
+                  {!pmNotifLoaded && <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', padding: '1.5rem 0' }}>Loading…</p>}
                   {pmNotifLoaded && pmNotifications.length === 0 && (
-                    <p style={{ color: '#6b7280', fontSize: '14px', textAlign: 'center', padding: '2.5rem 0' }}>No notifications yet.</p>
+                    <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', textAlign: 'center', padding: '2.5rem 0' }}>No notifications yet.</p>
                   )}
                   {pmNotifications.map(n => {
                     const isUnread = !n.read_at
-                    const typeColor = n.type === 'billing_approved' || n.type === 'lookahead_submitted' ? '#16a34a' : n.type === 'billing_rejected' ? '#dc2626' : n.type === 'punch_assigned' ? '#e8590c' : '#2563eb'
+                    const typeColor = n.type === 'billing_approved' || n.type === 'lookahead_submitted' ? 'var(--nv-green)' : n.type === 'billing_rejected' ? 'var(--nv-red)' : n.type === 'punch_assigned' ? 'var(--nv-orange-text)' : 'var(--nv-blue)'
                     const typeLabel = notificationLabel(n.type)
                     const ago = (() => {
                       const d = Math.floor((Date.now() - new Date(n.created_at)) / 60000)
@@ -4410,16 +4407,16 @@ ${planLinks.map(p => p.url
                       return `${Math.floor(d / 1440)}d ago`
                     })()
                     return (
-                      <div key={n.id} className="nv-table-row" onClick={() => { if (isUnread) markPmNotifRead(n.id); if (n.link?.startsWith('/')) router.push(n.link); else if (n.job_id) router.push(jobHrefById(n.job_id, jobs)) }} style={{ padding: '12px 0', borderBottom: '1px solid #f3f4f6', cursor: n.job_id ? 'pointer' : 'default', opacity: isUnread ? 1 : 0.55, display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                      <div key={n.id} className="nv-table-row" onClick={() => { if (isUnread) markPmNotifRead(n.id); if (n.link?.startsWith('/')) router.push(n.link); else if (n.job_id) router.push(jobHrefById(n.job_id, jobs)) }} style={{ padding: '12px 0', borderBottom: '1px solid var(--nv-border-dim)', cursor: n.job_id ? 'pointer' : 'default', opacity: isUnread ? 1 : 0.55, display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
                         {isUnread && <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: typeColor, marginTop: '5px', flexShrink: 0 }} />}
                         {!isUnread && <div style={{ width: '7px', height: '7px', flexShrink: 0 }} />}
                         <div style={{ flex: 1 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '13px', fontWeight: isUnread ? '700' : '500', color: '#111827' }}>{n.title}</span>
-                            <span style={{ fontSize: '11px', color: '#9ca3af', whiteSpace: 'nowrap' }}>{ago}</span>
+                            <span style={{ fontSize: '14px', fontWeight: isUnread ? '700' : '500', color: 'var(--nv-text-primary)' }}>{n.title}</span>
+                            <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', whiteSpace: 'nowrap' }}>{ago}</span>
                           </div>
-                          <span style={{ fontSize: '11px', fontWeight: '700', color: typeColor, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{typeLabel}</span>
-                          {n.body && <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#6b7280', lineHeight: '1.4' }}>{n.body}</p>}
+                          <span style={{ fontSize: '12px', fontWeight: '700', color: typeColor, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{typeLabel}</span>
+                          {n.body && <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--nv-text-secondary)', lineHeight: '1.4' }}>{n.body}</p>}
                         </div>
                       </div>
                     )
@@ -4432,8 +4429,8 @@ ${planLinks.map(p => p.url
             {activeTab === 'billing' && (
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '8px' }}>
-                  <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: '#111827' }}>Billing Submissions</h2>
-                  {filterStatus === 'pending' && pending.length > 0 && <span style={{ fontSize: '12px', color: '#6b7280' }}>{pending.length} pending · ${pendingTotal.toLocaleString()} waiting</span>}
+                  <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Billing Submissions</h2>
+                  {filterStatus === 'pending' && pending.length > 0 && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{pending.length} pending · ${pendingTotal.toLocaleString()} waiting</span>}
                 </div>
                 <div style={s.filterRow}>
                   <select value={filterStatus} onChange={e => { setFilterStatus(e.target.value); setBillingPage(1) }} style={s.filterSelect}>
@@ -4449,7 +4446,7 @@ ${planLinks.map(p => p.url
                   </select>
                 </div>
                 {filtered.length === 0 ? (
-                  <div style={{ ...s.emptyMsg, background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '3rem' }}>
+                  <div style={{ ...s.emptyMsg, background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '3rem' }}>
                     {filterStatus === 'pending' ? 'No pending submissions — all caught up.' : 'No submissions found.'}
                   </div>
                 ) : pagedFiltered.map(sub => {
@@ -4461,37 +4458,37 @@ ${planLinks.map(p => p.url
                       <div>
                         <p style={s.company}>{sub.company_name}</p>
                         <p style={s.meta}>
-                          {sub.jobs?.project_name && <><strong style={{ color: '#374151' }}>#{sub.jobs.job_number}</strong> {sub.jobs.project_name} · </>}
+                          {sub.jobs?.project_name && <><strong style={{ color: 'var(--nv-text-primary)' }}>#{sub.jobs.job_number}</strong> {sub.jobs.project_name} · </>}
                           {new Date(sub.submitted_at).toLocaleDateString()} · {sub.contact_name}
-                          {isUnsignedView && <> · <span style={{ color: '#6b7280' }}>{daysSince}d</span></>}
+                          {isUnsignedView && <> · <span style={{ color: 'var(--nv-text-secondary)' }}>{daysSince}d</span></>}
                         </p>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', color: '#6b7280', fontSize: '13px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', color: 'var(--nv-text-secondary)', fontSize: '14px' }}>
                         {!sub.jobs?.project_name && <span>#{sub.jobs?.job_number}</span>}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', fontWeight: '700', fontSize: '15px', color: '#111827' }}>${sub.amount_billed?.toLocaleString()}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', fontWeight: '700', fontSize: '15px', color: 'var(--nv-text-primary)' }}>${sub.amount_billed?.toLocaleString()}</div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={s.badge(sub.status)}>{sub.status}</span>
+                        <span style={s.badge(sub.status)} className={pillClassName(statusTone(sub.status))}>{sub.status}</span>
                         {billingDups[sub.id]?.length > 0 && (
-                          <span title={duplicateTooltip(billingDups[sub.id], submissions)} style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', letterSpacing: '0.5px', background: '#fff7ed', color: '#d97706', border: '1px solid #4a3800', cursor: 'help' }}>
+                          <span title={duplicateTooltip(billingDups[sub.id], submissions)} style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: 'var(--nv-tint-amber)', color: 'var(--nv-yellow)', border: '1px solid var(--nv-st-pending-bd)', cursor: 'help' }}>
                             Possible duplicate
                           </span>
                         )}
-                        {isUnsignedView && <span style={{ fontSize: '11px', fontWeight: '700', padding: '2px 7px', borderRadius: '4px', background: daysSince > 60 ? '#fef2f2' : daysSince > 30 ? '#fff7ed' : '#fefce8', color: daysSince > 60 ? '#dc2626' : daysSince > 30 ? '#e8590c' : '#d97706' }}>{daysSince}d</span>}
+                        {isUnsignedView && <span style={{ fontSize: '12px', fontWeight: '700', padding: '2px 7px', borderRadius: '4px', background: daysSince > 60 ? 'var(--nv-red-bg)' : daysSince > 30 ? '#fff7ed' : 'var(--nv-yellow-bg)', color: daysSince > 60 ? 'var(--nv-red)' : daysSince > 30 ? 'var(--nv-orange-text)' : 'var(--nv-yellow)' }}>{daysSince}d</span>}
                       </div>
                     </div>
                     {expanded === sub.id && (
                       <div style={s.detail}>
                         {editingBilling === sub.id ? (
                           <>
-                            <p style={{ ...s.detailLabel, marginBottom: '1rem', fontSize: '12px' }}>Edit billing submission</p>
+                            <p style={{ ...s.detailLabel, marginBottom: '1rem', fontSize: '13px' }}>Edit billing submission</p>
                             <div style={{ ...s.grid2, marginBottom: '12px' }} className="rx-grid-2">
                               <div><label style={s.label}>Company name</label><input style={s.input} value={editBillingForm.company_name} onChange={e => setEditBillingForm(f => ({ ...f, company_name: e.target.value }))} /></div>
                               <div><label style={s.label}>Contact name</label><input style={s.input} value={editBillingForm.contact_name} onChange={e => setEditBillingForm(f => ({ ...f, contact_name: e.target.value }))} /></div>
                             </div>
                             <div style={{ ...s.grid3, marginBottom: '12px' }} className="rx-grid-3">
                               <div><label style={s.label}>Contact info</label><input style={s.input} value={editBillingForm.contact_info} onChange={e => setEditBillingForm(f => ({ ...f, contact_info: e.target.value }))} /></div>
-                              <div><label style={s.label}>Amount ($)</label><input type="number" step="0.01" style={{ ...s.input, color: '#6b7280', cursor: 'default' }} value={editBillingForm.amount_billed} readOnly tabIndex={-1} /></div>
+                              <div><label style={s.label}>Amount ($)</label><input type="number" step="0.01" style={{ ...s.input, color: 'var(--nv-text-secondary)', cursor: 'default' }} value={editBillingForm.amount_billed} readOnly tabIndex={-1} /></div>
                               <div><label style={s.label}>% complete</label><input type="number" min="0" max="100" style={s.input} value={editBillingForm.pct_complete} onChange={e => setEditBillingForm(f => ({ ...f, pct_complete: e.target.value }))} /></div>
                             </div>
                             <div style={{ marginBottom: '12px' }}>
@@ -4500,8 +4497,8 @@ ${planLinks.map(p => p.url
                             </div>
                             <div style={{ marginBottom: '12px' }}>
                               <label style={s.label}>Attachment (PDF, image, etc.)</label>
-                              <input type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.docx" style={{ fontSize: '13px', color: '#374151' }} onChange={e => setEditBillingFile(e.target.files[0] || null)} />
-                              {editBillingFile && <p style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>{editBillingFile.name}</p>}
+                              <input type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.docx" style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }} onChange={e => setEditBillingFile(e.target.files[0] || null)} />
+                              {editBillingFile && <p style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '4px' }}>{editBillingFile.name}</p>}
                             </div>
                             <div style={{ marginBottom: '1rem' }}>
                               <label style={s.label}>Status</label>
@@ -4607,7 +4604,7 @@ ${planLinks.map(p => p.url
                   <div style={s.formBox}>
                     <p style={s.formTitle}>Add company to directory</p>
                     <form onSubmit={addSubManually}>
-                      {addSubManualError && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '10px 14px', borderRadius: '8px', fontSize: '13px', marginBottom: '12px' }}>{addSubManualError}</div>}
+                      {addSubManualError && <div style={{ background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', padding: '10px 14px', borderRadius: '8px', fontSize: '14px', marginBottom: '12px' }}>{addSubManualError}</div>}
                       <div style={{ ...s.grid2, marginBottom: '12px' }} className="rx-grid-2">
                         <div><label style={s.label}>Company name *</label><input style={s.input} value={newSubManual.company_name} onChange={e => setNewSubManual(f => ({ ...f, company_name: e.target.value }))} required placeholder="ABC Framing LLC" /></div>
                         <div><label style={s.label}>Contact name</label><input style={s.input} value={newSubManual.contact_name} onChange={e => setNewSubManual(f => ({ ...f, contact_name: e.target.value }))} placeholder="John Smith" /></div>
@@ -4666,23 +4663,23 @@ ${planLinks.map(p => p.url
 
                 {(expiredCOIs.length > 0 || expiringSoonCOIs.length > 0 || missingCOIs.length > 0) && (
                   <div style={{ marginBottom: '1rem', display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span style={{ fontSize: '11px', fontWeight: '600', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginRight: '2px' }}>Insurance:</span>
+                    <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)', marginRight: '2px' }}>Insurance:</span>
                     {expiredCOIs.length > 0 && (
-                      <button onClick={() => setCoiFilter(coiFilter === 'expired' ? '' : 'expired')} style={{ padding: '4px 12px', borderRadius: '99px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', border: '1px solid #fecaca', background: coiFilter === 'expired' ? '#dc2626' : '#fef2f2', color: coiFilter === 'expired' ? '#fff' : '#dc2626' }}>
+                      <button onClick={() => setCoiFilter(coiFilter === 'expired' ? '' : 'expired')} style={{ padding: '4px 12px', borderRadius: '99px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', border: '1px solid var(--nv-red-border)', background: coiFilter === 'expired' ? 'var(--nv-red)' : 'var(--nv-red-bg)', color: coiFilter === 'expired' ? '#fff' : 'var(--nv-red)' }}>
                         {expiredCOIs.length} Expired
                       </button>
                     )}
                     {expiringSoonCOIs.length > 0 && (
-                      <button onClick={() => setCoiFilter(coiFilter === 'expiring' ? '' : 'expiring')} style={{ padding: '4px 12px', borderRadius: '99px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', border: '1px solid #fed7aa', background: coiFilter === 'expiring' ? '#c2410c' : '#fff7ed', color: coiFilter === 'expiring' ? '#fff' : '#c2410c' }}>
+                      <button onClick={() => setCoiFilter(coiFilter === 'expiring' ? '' : 'expiring')} style={{ padding: '4px 12px', borderRadius: '99px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', border: '1px solid #fed7aa', background: coiFilter === 'expiring' ? 'var(--nv-orange-text)' : '#fff7ed', color: coiFilter === 'expiring' ? '#fff' : 'var(--nv-orange-text)' }}>
                         {expiringSoonCOIs.length} Expiring soon
                       </button>
                     )}
                     {missingCOIs.length > 0 && (
-                      <button onClick={() => setCoiFilter(coiFilter === 'missing' ? '' : 'missing')} style={{ padding: '4px 12px', borderRadius: '99px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', border: '1px solid #fde68a', background: coiFilter === 'missing' ? '#a16207' : '#fefce8', color: coiFilter === 'missing' ? '#fff' : '#a16207' }}>
+                      <button onClick={() => setCoiFilter(coiFilter === 'missing' ? '' : 'missing')} style={{ padding: '4px 12px', borderRadius: '99px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', border: '1px solid var(--nv-st-pending-bd)', background: coiFilter === 'missing' ? 'var(--nv-yellow)' : 'var(--nv-yellow-bg)', color: coiFilter === 'missing' ? '#fff' : 'var(--nv-yellow)' }}>
                         {missingCOIs.length} Missing COI
                       </button>
                     )}
-                    {coiFilter && <button onClick={() => setCoiFilter('')} style={{ padding: '4px 10px', borderRadius: '99px', fontSize: '12px', cursor: 'pointer', border: '1px solid #e5e7eb', background: 'transparent', color: '#6b7280' }}>Clear</button>}
+                    {coiFilter && <button onClick={() => setCoiFilter('')} style={{ padding: '4px 10px', borderRadius: '99px', fontSize: '13px', cursor: 'pointer', border: '1px solid var(--nv-border)', background: 'transparent', color: 'var(--nv-text-secondary)' }}>Clear</button>}
                   </div>
                 )}
 
@@ -4702,15 +4699,15 @@ ${planLinks.map(p => p.url
 
                 {duplicateGroups.length > 0 && (
                   <>
-                    <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '8px', padding: '12px 14px', marginBottom: '1rem' }}>
+                    <div style={{ background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '8px', padding: '12px 14px', marginBottom: '1rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
                         <div>
-                          <p style={{ margin: '0 0 2px', fontSize: '13px', fontWeight: '700', color: '#e8590c' }}>⚠ {duplicateGroups.length} duplicate company name{duplicateGroups.length > 1 ? 's' : ''} detected</p>
-                          <p style={{ margin: 0, fontSize: '12px', color: '#92400e' }}>Review each duplicate side-by-side and choose which record to keep.</p>
+                          <p style={{ margin: '0 0 2px', fontSize: '14px', fontWeight: '700', color: 'var(--nv-orange-text)' }}>⚠ {duplicateGroups.length} duplicate company name{duplicateGroups.length > 1 ? 's' : ''} detected</p>
+                          <p style={{ margin: 0, fontSize: '13px', color: 'var(--nv-yellow)' }}>Review each duplicate side-by-side and choose which record to keep.</p>
                         </div>
                         <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
-                          <button style={{ padding: '7px 14px', background: '#fff', border: '1px solid #d97706', borderRadius: '7px', color: '#92400e', fontSize: '12px', fontWeight: '700', cursor: mergingDuplicates ? 'not-allowed' : 'pointer', opacity: mergingDuplicates ? 0.6 : 1 }} disabled={mergingDuplicates} onClick={mergeAllDuplicates}>{mergingDuplicates ? 'Merging…' : 'Auto-merge all'}</button>
-                          <button style={{ padding: '7px 14px', background: '#e8590c', border: 'none', borderRadius: '7px', color: '#fff', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }} onClick={() => { setShowDuplicateReview(v => !v); setReviewGroupIdx(0); setReviewKeepId(null) }}>{showDuplicateReview ? 'Close review' : 'Review & Merge'}</button>
+                          <button style={{ padding: '7px 14px', background: 'var(--nv-surface)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '7px', color: 'var(--nv-yellow)', fontSize: '13px', fontWeight: '700', cursor: mergingDuplicates ? 'not-allowed' : 'pointer', opacity: mergingDuplicates ? 0.6 : 1 }} disabled={mergingDuplicates} onClick={mergeAllDuplicates}>{mergingDuplicates ? 'Merging…' : 'Auto-merge all'}</button>
+                          <button style={{ padding: '7px 14px', background: '#e8590c', border: 'none', borderRadius: '7px', color: '#fff', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }} onClick={() => { setShowDuplicateReview(v => !v); setReviewGroupIdx(0); setReviewKeepId(null) }}>{showDuplicateReview ? 'Close review' : 'Review & Merge'}</button>
                         </div>
                       </div>
                     </div>
@@ -4724,16 +4721,16 @@ ${planLinks.map(p => p.url
                       const coiExpired = d => isBeforeTodayCentral(d)
                       const coiExpiring = d => d && !coiExpired(d) && new Date(d) < new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
                       return (
-                        <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '20px', marginBottom: '1.5rem' }}>
+                        <div style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '10px', padding: '20px', marginBottom: '1.5rem' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
                             <div>
-                              <p style={{ margin: '0 0 2px', fontSize: '13px', fontWeight: '700', color: '#111827' }}>Reviewing: <span style={{ color: '#e8590c' }}>{group[0].company_name}</span></p>
-                              <p style={{ margin: 0, fontSize: '11px', color: '#6b7280' }}>{group.length} records found — click a card to choose which to keep</p>
+                              <p style={{ margin: '0 0 2px', fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Reviewing: <span style={{ color: 'var(--nv-orange-text)' }}>{group[0].company_name}</span></p>
+                              <p style={{ margin: 0, fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{group.length} records found — click a card to choose which to keep</p>
                             </div>
                             <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                              <span style={{ fontSize: '12px', color: '#9ca3af' }}>{safeIdx + 1} / {duplicateGroups.length}</span>
-                              <button disabled={safeIdx === 0} onClick={() => { setReviewGroupIdx(i => i - 1); setReviewKeepId(null) }} style={{ padding: '5px 10px', background: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: '6px', fontSize: '12px', cursor: safeIdx > 0 ? 'pointer' : 'not-allowed', color: safeIdx > 0 ? '#374151' : '#d1d5db' }}>← Prev</button>
-                              <button disabled={safeIdx >= duplicateGroups.length - 1} onClick={() => { setReviewGroupIdx(i => i + 1); setReviewKeepId(null) }} style={{ padding: '5px 10px', background: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: '6px', fontSize: '12px', cursor: safeIdx < duplicateGroups.length - 1 ? 'pointer' : 'not-allowed', color: safeIdx < duplicateGroups.length - 1 ? '#374151' : '#d1d5db' }}>Next →</button>
+                              <span style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>{safeIdx + 1} / {duplicateGroups.length}</span>
+                              <button disabled={safeIdx === 0} onClick={() => { setReviewGroupIdx(i => i - 1); setReviewKeepId(null) }} style={{ padding: '5px 10px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border)', borderRadius: '6px', fontSize: '13px', cursor: safeIdx > 0 ? 'pointer' : 'not-allowed', color: safeIdx > 0 ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)' }}>← Prev</button>
+                              <button disabled={safeIdx >= duplicateGroups.length - 1} onClick={() => { setReviewGroupIdx(i => i + 1); setReviewKeepId(null) }} style={{ padding: '5px 10px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border)', borderRadius: '6px', fontSize: '13px', cursor: safeIdx < duplicateGroups.length - 1 ? 'pointer' : 'not-allowed', color: safeIdx < duplicateGroups.length - 1 ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)' }}>Next →</button>
                             </div>
                           </div>
 
@@ -4742,12 +4739,12 @@ ${planLinks.map(p => p.url
                               const isKeep = entry.id === effectiveKeepId
                               const coiStatus = coiExpired(entry.coi_expiration) ? 'expired' : coiExpiring(entry.coi_expiration) ? 'expiring' : entry.coi_expiration ? 'ok' : null
                               return (
-                                <div key={entry.id} onClick={() => setReviewKeepId(entry.id)} style={{ border: `2px solid ${isKeep ? '#e8590c' : '#e5e7eb'}`, borderRadius: '8px', padding: '14px', cursor: 'pointer', background: isKeep ? '#fff7ed' : '#f9fafb' }}>
+                                <div key={entry.id} onClick={() => setReviewKeepId(entry.id)} style={{ border: `2px solid ${isKeep ? 'var(--nv-orange)' : 'var(--nv-border)'}`, borderRadius: '8px', padding: '14px', cursor: 'pointer', background: isKeep ? '#fff7ed' : 'var(--nv-surface-alt)' }}>
                                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
                                     <div>
-                                      {isKeep && <span style={{ fontSize: '10px', fontWeight: '800', color: '#e8590c', letterSpacing: '1px', textTransform: 'uppercase', display: 'block', marginBottom: '3px' }}>Keep this</span>}
-                                      {i === 0 && !isKeep && <span style={{ fontSize: '10px', color: '#6b7280', display: 'block', marginBottom: '3px' }}>Highest score</span>}
-                                      <span style={{ fontSize: '12px', fontWeight: '700', color: entry.status === 'approved' ? '#16a34a' : '#6b7280' }}>{entry.status === 'approved' ? '✓ Approved' : '○ Pending'}</span>
+                                      {isKeep && <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--nv-orange-text)', display: 'block', marginBottom: '3px' }}>Keep this</span>}
+                                      {i === 0 && !isKeep && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', display: 'block', marginBottom: '3px' }}>Highest score</span>}
+                                      <span style={{ fontSize: '13px', fontWeight: '700', color: entry.status === 'approved' ? 'var(--nv-green)' : 'var(--nv-text-secondary)' }}>{entry.status === 'approved' ? '✓ Approved' : '○ Pending'}</span>
                                     </div>
                                     <input type="radio" checked={isKeep} onChange={() => setReviewKeepId(entry.id)} style={{ accentColor: '#e8590c', width: '16px', height: '16px', cursor: 'pointer' }} onClick={e => e.stopPropagation()} />
                                   </div>
@@ -4761,25 +4758,25 @@ ${planLinks.map(p => p.url
                                       { label: 'Address', val: entry.address },
                                     ].map(row => (
                                       <div key={row.label} style={{ display: 'flex', gap: '6px' }}>
-                                        <span style={{ fontSize: '10px', fontWeight: '700', color: '#9ca3af', letterSpacing: '0.5px', textTransform: 'uppercase', width: '48px', flexShrink: 0, paddingTop: '1px' }}>{row.label}</span>
-                                        <span style={{ fontSize: '12px', color: row.val ? '#111827' : '#d1d5db', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.val || '—'}</span>
+                                        <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-tertiary)', letterSpacing: '0.5px', textTransform: 'uppercase', width: '48px', flexShrink: 0, paddingTop: '1px' }}>{row.label}</span>
+                                        <span style={{ fontSize: '13px', color: row.val ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.val || '—'}</span>
                                       </div>
                                     ))}
                                     <div style={{ display: 'flex', gap: '6px' }}>
-                                      <span style={{ fontSize: '10px', fontWeight: '700', color: '#9ca3af', letterSpacing: '0.5px', textTransform: 'uppercase', width: '48px', flexShrink: 0, paddingTop: '1px' }}>COI</span>
-                                      {coiStatus === 'ok' && <span style={{ fontSize: '12px', color: '#16a34a' }}>{fmtCoi(entry.coi_expiration)}</span>}
-                                      {coiStatus === 'expiring' && <span style={{ fontSize: '12px', color: '#d97706', fontWeight: '700' }}>Exp {fmtCoi(entry.coi_expiration)}</span>}
-                                      {coiStatus === 'expired' && <span style={{ fontSize: '12px', color: '#dc2626', fontWeight: '700' }}>Expired {fmtCoi(entry.coi_expiration)}</span>}
-                                      {!coiStatus && <span style={{ fontSize: '12px', color: '#d1d5db' }}>—</span>}
+                                      <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-tertiary)', width: '48px', flexShrink: 0, paddingTop: '1px' }}>COI</span>
+                                      {coiStatus === 'ok' && <span style={{ fontSize: '13px', color: 'var(--nv-green)' }}>{fmtCoi(entry.coi_expiration)}</span>}
+                                      {coiStatus === 'expiring' && <span style={{ fontSize: '13px', color: 'var(--nv-yellow)', fontWeight: '700' }}>Exp {fmtCoi(entry.coi_expiration)}</span>}
+                                      {coiStatus === 'expired' && <span style={{ fontSize: '13px', color: 'var(--nv-red)', fontWeight: '700' }}>Expired {fmtCoi(entry.coi_expiration)}</span>}
+                                      {!coiStatus && <span style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>—</span>}
                                     </div>
                                     <div style={{ display: 'flex', gap: '6px' }}>
-                                      <span style={{ fontSize: '10px', fontWeight: '700', color: '#9ca3af', letterSpacing: '0.5px', textTransform: 'uppercase', width: '48px', flexShrink: 0, paddingTop: '1px' }}>W-9</span>
-                                      <span style={{ fontSize: '12px', color: entry.w9_url ? '#16a34a' : '#d1d5db' }}>{entry.w9_url ? 'On file' : '—'}</span>
+                                      <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-tertiary)', width: '48px', flexShrink: 0, paddingTop: '1px' }}>W-9</span>
+                                      <span style={{ fontSize: '13px', color: entry.w9_url ? 'var(--nv-green)' : 'var(--nv-text-tertiary)' }}>{entry.w9_url ? 'On file' : '—'}</span>
                                     </div>
                                     {entry.scope_description && (
                                       <div style={{ display: 'flex', gap: '6px' }}>
-                                        <span style={{ fontSize: '10px', fontWeight: '700', color: '#9ca3af', letterSpacing: '0.5px', textTransform: 'uppercase', width: '48px', flexShrink: 0, paddingTop: '1px' }}>Scope</span>
-                                        <span style={{ fontSize: '12px', color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.scope_description}</span>
+                                        <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-tertiary)', width: '48px', flexShrink: 0, paddingTop: '1px' }}>Scope</span>
+                                        <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.scope_description}</span>
                                       </div>
                                     )}
                                   </div>
@@ -4796,10 +4793,10 @@ ${planLinks.map(p => p.url
                                 if (safeIdx < duplicateGroups.length - 1) setReviewGroupIdx(i => i + 1)
                                 else setShowDuplicateReview(false)
                               }}
-                              style={{ padding: '9px 20px', background: '#e8590c', border: 'none', borderRadius: '7px', color: '#fff', fontSize: '13px', fontWeight: '700', cursor: mergingGroup ? 'not-allowed' : 'pointer', opacity: mergingGroup ? 0.6 : 1 }}>
+                              style={{ padding: '9px 20px', background: '#e8590c', border: 'none', borderRadius: '7px', color: '#fff', fontSize: '14px', fontWeight: '700', cursor: mergingGroup ? 'not-allowed' : 'pointer', opacity: mergingGroup ? 0.6 : 1 }}>
                               {mergingGroup ? 'Merging…' : `Merge — keep ${group.find(e => e.id === effectiveKeepId)?.company_name || ''}`}
                             </button>
-                            <button disabled={mergingGroup} onClick={() => { if (safeIdx < duplicateGroups.length - 1) { setReviewGroupIdx(i => i + 1); setReviewKeepId(null) } else setShowDuplicateReview(false) }} style={{ padding: '9px 16px', background: 'transparent', border: '1px solid #e5e7eb', borderRadius: '7px', color: '#6b7280', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
+                            <button disabled={mergingGroup} onClick={() => { if (safeIdx < duplicateGroups.length - 1) { setReviewGroupIdx(i => i + 1); setReviewKeepId(null) } else setShowDuplicateReview(false) }} style={{ padding: '9px 16px', background: 'transparent', border: '1px solid var(--nv-border)', borderRadius: '7px', color: 'var(--nv-text-secondary)', fontSize: '14px', fontWeight: '600', cursor: 'pointer' }}>
                               {safeIdx < duplicateGroups.length - 1 ? 'Skip →' : 'Done'}
                             </button>
                           </div>
@@ -4820,19 +4817,19 @@ ${planLinks.map(p => p.url
                           <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '2px' }}>
                               <p style={{ ...s.company, margin: 0 }}>{sub.company_name}</p>
-                              {isDuplicate && <span style={{ fontSize: '10px', padding: '2px 7px', borderRadius: '4px', background: '#2a1500', color: '#e8590c', border: '1px solid #4a2800', fontWeight: '700', letterSpacing: '0.5px' }}>DUPLICATE</span>}
-                              {avgRating > 0 && <span style={{ fontSize: '12px', color: '#e8590c' }}>{'★'.repeat(avgRating)}{'☆'.repeat(5 - avgRating)}</span>}
-                              {ratings.length > 0 && <span style={{ fontSize: '11px', color: '#6b7280' }}>{ratings.length} rating{ratings.length > 1 ? 's' : ''}</span>}
+                              {isDuplicate && <span style={{ fontSize: '12px', padding: '2px 7px', borderRadius: '4px', background: '#fff7ed', color: 'var(--nv-orange-text)', border: '1px solid #fed7aa', fontWeight: '700' }}>DUPLICATE</span>}
+                              {avgRating > 0 && <span style={{ fontSize: '13px', color: 'var(--nv-orange-text)' }}>{'★'.repeat(avgRating)}{'☆'.repeat(5 - avgRating)}</span>}
+                              {ratings.length > 0 && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{ratings.length} rating{ratings.length > 1 ? 's' : ''}</span>}
                             </div>
                             <p style={{ ...s.meta, margin: 0 }}>{sub.trade}{sub.trade ? ' · ' : ''}Added {new Date(sub.applied_at).toLocaleDateString()}</p>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                             {sub.coi_expiration && new Date(sub.coi_expiration) < thirtyDaysFromNow && (
-                              <span style={{ fontSize: '11px', color: isBeforeTodayCentral(sub.coi_expiration) ? '#dc2626' : '#e8590c', fontWeight: '700', background: isBeforeTodayCentral(sub.coi_expiration) ? '#fef2f2' : '#fff7ed', border: `1px solid ${isBeforeTodayCentral(sub.coi_expiration) ? '#fecaca' : '#fed7aa'}`, borderRadius: '4px', padding: '2px 8px' }}>
+                              <span style={{ fontSize: '12px', color: isBeforeTodayCentral(sub.coi_expiration) ? 'var(--nv-red)' : 'var(--nv-orange-text)', fontWeight: '700', background: isBeforeTodayCentral(sub.coi_expiration) ? 'var(--nv-red-bg)' : '#fff7ed', border: `1px solid ${isBeforeTodayCentral(sub.coi_expiration) ? 'var(--nv-red-border)' : '#fed7aa'}`, borderRadius: '4px', padding: '2px 8px' }}>
                                 {isBeforeTodayCentral(sub.coi_expiration) ? 'COI EXPIRED' : 'COI EXPIRING'} {new Date(sub.coi_expiration + 'T00:00:00').toLocaleDateString()}
                               </span>
                             )}
-                            {isBlankAddress(sub.address) && <span style={{ fontSize: '11px', color: '#c2410c', fontWeight: '700', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '4px', padding: '2px 8px' }}>No address</span>}
+                            {isBlankAddress(sub.address) && <span style={{ fontSize: '12px', color: 'var(--nv-orange-text)', fontWeight: '700', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '4px', padding: '2px 8px' }}>No address</span>}
                             <span style={s.badge(sub.status)}>{sub.status}</span>
                           </div>
                         </div>
@@ -4858,13 +4855,13 @@ ${planLinks.map(p => p.url
 
                           const hasUnlinkedMembers = !company || members.some(m => !m.company_id)
                           return (
-                            <div style={{ background: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: '10px', marginBottom: '1.25rem', overflow: 'hidden' }}>
+                            <div style={{ background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border)', borderRadius: '10px', marginBottom: '1.25rem', overflow: 'hidden' }}>
 
                               {/* Header */}
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: (members.length > 0 || isAddOpen) ? '1px solid #131313' : 'none' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: (members.length > 0 || isAddOpen) ? '1px solid var(--nv-border-dim)' : 'none' }}>
                                 <div>
-                                  <p style={{ margin: 0, fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Portal Access</p>
-                                  <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#3a3a3a' }}>
+                                  <p style={{ margin: 0, fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Portal Access</p>
+                                  <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>
                                     {members.length === 0
                                       ? 'No users yet — add someone to get started'
                                       : [activeCount > 0 && `${activeCount} active`, pendingCount > 0 && `${pendingCount} pending`].filter(Boolean).join(' · ')}
@@ -4873,14 +4870,14 @@ ${planLinks.map(p => p.url
                                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                                   {hasUnlinkedMembers && atLeastPM(profile?.role) && (
                                     <button
-                                      style={{ padding: '7px 14px', background: '#fff7ed', border: '1px solid #5a2200', borderRadius: '7px', color: '#ea580c', fontSize: '12px', fontWeight: '600', cursor: repairingCompanyFor === sub.id ? 'not-allowed' : 'pointer', opacity: repairingCompanyFor === sub.id ? 0.6 : 1 }}
+                                      style={{ padding: '7px 14px', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '7px', color: 'var(--nv-orange-text)', fontSize: '13px', fontWeight: '600', cursor: repairingCompanyFor === sub.id ? 'not-allowed' : 'pointer', opacity: repairingCompanyFor === sub.id ? 0.6 : 1 }}
                                       onClick={() => (linkReview[sub.id] ? setLinkReview(prev => { const n = { ...prev }; delete n[sub.id]; return n }) : openLinkReview(sub.id))}
                                       disabled={repairingCompanyFor === sub.id}>
                                       {repairingCompanyFor === sub.id ? 'Loading…' : linkReview[sub.id] ? '✕ Close review' : '⚠ Fix Company Links'}
                                     </button>
                                   )}
                                   <button
-                                    style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 14px', background: isAddOpen ? '#141414' : '#1a0d00', border: `1px solid ${isAddOpen ? '#252525' : '#3a1a00'}`, borderRadius: '7px', color: isAddOpen ? '#555' : '#e8590c', fontSize: '12px', fontWeight: '600', cursor: 'pointer', transition: 'all 0.15s' }}
+                                    style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 14px', background: isAddOpen ? 'var(--nv-surface-inset)' : '#fff7ed', border: `1px solid ${isAddOpen ? 'var(--nv-border-dim)' : '#fed7aa'}`, borderRadius: '7px', color: isAddOpen ? 'var(--nv-text-secondary)' : 'var(--nv-orange-text)', fontSize: '13px', fontWeight: '600', cursor: 'pointer', transition: 'all 0.15s' }}
                                     onClick={() => {
                                       setAddMemberOpenFor(isAddOpen ? null : sub.id)
                                       setSubTeamInviteForm(prev => ({ ...prev, [sub.id]: { name: '', email: '' } }))
@@ -4891,31 +4888,31 @@ ${planLinks.map(p => p.url
                                 </div>
                               </div>
                               {repairMsg[sub.id] && (
-                                <div style={{ padding: '10px 16px', fontSize: '12px', background: repairMsg[sub.id].type === 'err' ? '#fef2f2' : '#f0fdf4', color: repairMsg[sub.id].type === 'err' ? '#dc2626' : '#16a34a', borderBottom: '1px solid #131313' }}>
+                                <div style={{ padding: '10px 16px', fontSize: '13px', background: repairMsg[sub.id].type === 'err' ? 'var(--nv-red-bg)' : 'var(--nv-green-bg)', color: repairMsg[sub.id].type === 'err' ? 'var(--nv-red)' : 'var(--nv-green)', borderBottom: '1px solid var(--nv-border-dim)' }}>
                                   {repairMsg[sub.id].text}
                                 </div>
                               )}
                               {linkReview[sub.id] && (() => {
                                 const rv = linkReview[sub.id]
                                 return (
-                                  <div style={{ padding: '12px 16px', fontSize: '12px', background: '#fff', borderBottom: '1px solid #e5e7eb' }}>
-                                    <p style={{ margin: '0 0 8px', fontWeight: 600, color: '#111' }}>Review people to link to {rv.company ? `"${rv.company.name}"` : `"${rv.company_name}"`}</p>
+                                  <div style={{ padding: '12px 16px', fontSize: '13px', background: 'var(--nv-surface)', borderBottom: '1px solid var(--nv-border)' }}>
+                                    <p style={{ margin: '0 0 8px', fontWeight: 600, color: 'var(--nv-text-primary)' }}>Review people to link to {rv.company ? `"${rv.company.name}"` : `"${rv.company_name}"`}</p>
                                     {!rv.company && (
-                                      <div style={{ color: '#b45309' }}>
+                                      <div style={{ color: 'var(--nv-yellow)' }}>
                                         {rv.company_reason === 'ambiguous'
                                           ? 'More than one company record has this exact name. Merge them first; nothing can be linked until then.'
                                           : <>No company record is named exactly this. <button style={{ ...s.btnSm('orange'), marginLeft: 6 }} disabled={repairingCompanyFor === sub.id} onClick={() => createCompanyForLinks(sub.id)}>Create company record</button></>}
                                       </div>
                                     )}
-                                    {rv.company && rv.candidates.length === 0 && <p style={{ margin: '0 0 6px', color: '#6b7280' }}>Nobody qualifies to link (see below).</p>}
+                                    {rv.company && rv.candidates.length === 0 && <p style={{ margin: '0 0 6px', color: 'var(--nv-text-secondary)' }}>Nobody qualifies to link (see below).</p>}
                                     {rv.company && rv.candidates.map(c => (
-                                      <label key={c.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '4px 0', color: '#111' }}>
+                                      <label key={c.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '4px 0', color: 'var(--nv-text-primary)' }}>
                                         <input type="checkbox" checked={rv.selected.includes(c.id)} onChange={() => toggleLinkPick(sub.id, c.id)} />
                                         <span>{c.full_name || '(no name)'} · {c.email || 'no email'} · {roleLabel(c.role)}</span>
                                       </label>
                                     ))}
                                     {rv.excluded.length > 0 && (
-                                      <div style={{ marginTop: 8, color: '#6b7280' }}>
+                                      <div style={{ marginTop: 8, color: 'var(--nv-text-secondary)' }}>
                                         <p style={{ margin: '0 0 4px', fontWeight: 600 }}>Not linkable:</p>
                                         {rv.excluded.map(x => <div key={x.id}>{x.full_name || '(no name)'} · {x.email || 'no email'} — {x.reason}</div>)}
                                       </div>
@@ -4925,7 +4922,7 @@ ${planLinks.map(p => p.url
                                         {repairingCompanyFor === sub.id ? 'Linking…' : `Link ${rv.selected.length} selected`}
                                       </button>
                                     )}
-                                    <p style={{ margin: '8px 0 0', color: '#9ca3af' }}>Only unlinked sub accounts with an approved Directory application (matched by login email) can be linked. Subcontracts are not changed here.</p>
+                                    <p style={{ margin: '8px 0 0', color: 'var(--nv-text-tertiary)' }}>Only unlinked sub accounts with an approved Directory application (matched by login email) can be linked. Subcontracts are not changed here.</p>
                                   </div>
                                 )
                               })()}
@@ -4935,21 +4932,21 @@ ${planLinks.map(p => p.url
                                 const isSyncing = syncLoading === sub.id
                                 const sMsg = syncMsg[sub.id]
                                 return (
-                                  <div style={{ padding: '10px 16px', borderBottom: members.length > 0 ? '1px solid #0d0d0d' : 'none', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                    <span style={{ fontSize: '11px', color: '#374151', flexShrink: 0 }}>Not seeing someone?</span>
+                                  <div style={{ padding: '10px 16px', borderBottom: members.length > 0 ? '1px solid var(--nv-border-dim)' : 'none', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                    <span style={{ fontSize: '12px', color: 'var(--nv-text-primary)', flexShrink: 0 }}>Not seeing someone?</span>
                                     <input
                                       type="email"
                                       placeholder="Enter their email to sync"
                                       value={syncEmail[sub.id] || ''}
                                       onChange={e => setSyncEmail(prev => ({ ...prev, [sub.id]: e.target.value }))}
-                                      style={{ flex: '1', minWidth: '180px', padding: '5px 9px', background: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: '6px', color: '#4b5563', fontSize: '12px', outline: 'none' }} />
+                                      style={{ flex: '1', minWidth: '180px', padding: '5px 9px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border)', borderRadius: '6px', color: 'var(--nv-text-secondary)', fontSize: '13px', outline: 'none' }} />
                                     <button
                                       disabled={isSyncing || !(syncEmail[sub.id] || '').trim()}
                                       onClick={() => syncSubProfile(sub.id, sub.company_name)}
-                                      style={{ padding: '5px 12px', background: '#eff6ff', border: '1px solid #1a3050', borderRadius: '6px', color: '#2563eb', fontSize: '12px', fontWeight: '600', cursor: isSyncing ? 'not-allowed' : 'pointer', opacity: isSyncing || !(syncEmail[sub.id] || '').trim() ? 0.5 : 1, whiteSpace: 'nowrap' }}>
+                                      style={{ padding: '5px 12px', background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)', borderRadius: '6px', color: 'var(--nv-blue)', fontSize: '13px', fontWeight: '600', cursor: isSyncing ? 'not-allowed' : 'pointer', opacity: isSyncing || !(syncEmail[sub.id] || '').trim() ? 0.5 : 1, whiteSpace: 'nowrap' }}>
                                       {isSyncing ? 'Syncing…' : 'Sync Profile'}
                                     </button>
-                                    {sMsg && <span style={{ fontSize: '12px', color: sMsg.type === 'err' ? '#dc2626' : '#16a34a' }}>{sMsg.text}</span>}
+                                    {sMsg && <span style={{ fontSize: '13px', color: sMsg.type === 'err' ? 'var(--nv-red)' : 'var(--nv-green)' }}>{sMsg.text}</span>}
                                   </div>
                                 )
                               })()}
@@ -4972,31 +4969,31 @@ ${planLinks.map(p => p.url
 
                                 if (isEditing) {
                                   return (
-                                    <div key={m.id} style={{ padding: '16px', background: '#f3f4f6', borderBottom: isLast && !isAddOpen ? 'none' : '1px solid #131313' }}>
-                                      <p style={{ margin: '0 0 12px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Edit User</p>
+                                    <div key={m.id} style={{ padding: '16px', background: 'var(--nv-surface-inset)', borderBottom: isLast && !isAddOpen ? 'none' : '1px solid var(--nv-border-dim)' }}>
+                                      <p style={{ margin: '0 0 12px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Edit User</p>
                                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
                                         <div>
-                                          <p style={{ margin: '0 0 5px', fontSize: '10px', fontWeight: '600', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>Full Name</p>
-                                          <input style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '13px', boxSizing: 'border-box' }}
+                                          <p style={{ margin: '0 0 5px', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)' }}>Full Name</p>
+                                          <input style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '14px', boxSizing: 'border-box' }}
                                             value={editingSubUser.full_name || ''}
                                             onChange={e => setEditingSubUser(prev => ({ ...prev, full_name: e.target.value }))} />
                                         </div>
                                         <div>
-                                          <p style={{ margin: '0 0 5px', fontSize: '10px', fontWeight: '600', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>Phone</p>
-                                          <input style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '13px', boxSizing: 'border-box' }}
+                                          <p style={{ margin: '0 0 5px', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)' }}>Phone</p>
+                                          <input style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '14px', boxSizing: 'border-box' }}
                                             value={editingSubUser.phone || ''}
                                             onChange={e => setEditingSubUser(prev => ({ ...prev, phone: e.target.value }))} />
                                         </div>
                                       </div>
                                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
                                         <div>
-                                          <p style={{ margin: '0 0 5px', fontSize: '10px', fontWeight: '600', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>Email (read-only)</p>
-                                          <input style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '13px', boxSizing: 'border-box', opacity: 0.5, cursor: 'not-allowed' }}
+                                          <p style={{ margin: '0 0 5px', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)' }}>Email (read-only)</p>
+                                          <input style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '14px', boxSizing: 'border-box', opacity: 0.5, cursor: 'not-allowed' }}
                                             value={editingSubUser.invite_email || ''} readOnly />
                                         </div>
                                         <div>
-                                          <p style={{ margin: '0 0 5px', fontSize: '10px', fontWeight: '600', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>Role</p>
-                                          <select style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '13px', boxSizing: 'border-box' }}
+                                          <p style={{ margin: '0 0 5px', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)' }}>Role</p>
+                                          <select style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '14px', boxSizing: 'border-box' }}
                                             value={editingSubUser.role || 'sub_estimator'}
                                             onChange={e => setEditingSubUser(prev => ({ ...prev, role: e.target.value }))}>
                                             <option value="sub_estimator">Estimator</option>
@@ -5007,10 +5004,10 @@ ${planLinks.map(p => p.url
                                         </div>
                                       </div>
                                       <div style={{ marginBottom: '14px' }}>
-                                        <p style={{ margin: '0 0 5px', fontSize: '10px', fontWeight: '600', color: editingSubUser.company_id ? '#444' : '#c2410c', letterSpacing: '1px', textTransform: 'uppercase' }}>
+                                        <p style={{ margin: '0 0 5px', fontSize: '12px', fontWeight: '600', color: editingSubUser.company_id ? 'var(--nv-text-secondary)' : 'var(--nv-orange-text)', letterSpacing: '1px', textTransform: 'uppercase' }}>
                                           Company{!editingSubUser.company_id && ' ⚠ not linked — select to fix'}
                                         </p>
-                                        <select style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '13px', boxSizing: 'border-box', borderColor: editingSubUser.company_id ? '' : '#5a2a0a' }}
+                                        <select style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '14px', boxSizing: 'border-box', borderColor: editingSubUser.company_id ? '' : '#fed7aa' }}
                                           value={editingSubUser.company_id || ''}
                                           onChange={e => {
                                             const co = companiesData.find(c => c.id === e.target.value)
@@ -5031,50 +5028,50 @@ ${planLinks.map(p => p.url
                                 }
 
                                 return (
-                                  <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '13px 16px', borderBottom: isLast && !isAddOpen ? 'none' : '1px solid #0f0f0f', opacity: isActioning ? 0.5 : 1 }}>
+                                  <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '13px 16px', borderBottom: isLast && !isAddOpen ? 'none' : '1px solid var(--nv-border-dim)', opacity: isActioning ? 0.5 : 1 }}>
                                     {/* Avatar */}
-                                    <div style={{ width: '44px', height: '44px', borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', fontWeight: '700', background: isRegistered ? '#0d2010' : '#141414', border: `2px solid ${isRegistered ? '#1e4a22' : '#222'}`, color: isRegistered ? '#16a34a' : '#444' }}>
+                                    <div style={{ width: '44px', height: '44px', borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', fontWeight: '700', background: isRegistered ? 'var(--nv-green-bg)' : 'var(--nv-surface-inset)', border: `2px solid ${isRegistered ? 'var(--nv-green-border)' : 'var(--nv-border-dim)'}`, color: isRegistered ? 'var(--nv-green)' : 'var(--nv-text-secondary)' }}>
                                       {initials}
                                     </div>
 
                                     {/* Info */}
                                     <div style={{ flex: 1, minWidth: 0 }}>
-                                      <div style={{ fontSize: '14px', fontWeight: '600', color: isRegistered ? '#111827' : '#666', marginBottom: '3px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                      <div style={{ fontSize: '14px', fontWeight: '600', color: isRegistered ? 'var(--nv-text-primary)' : 'var(--nv-text-secondary)', marginBottom: '3px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                         {m.full_name || m.invite_email}
                                       </div>
                                       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-                                        {m.full_name && m.invite_email && <span style={{ fontSize: '12px', color: '#4a4a4a' }}>{m.invite_email}</span>}
-                                        {m.phone && <span style={{ fontSize: '12px', color: '#3a3a3a' }}>{m.phone}</span>}
+                                        {m.full_name && m.invite_email && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{m.invite_email}</span>}
+                                        {m.phone && <span style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>{m.phone}</span>}
                                         {lastSeen
-                                          ? <span style={{ fontSize: '11px', color: '#374151' }}>Last seen {lastSeen}</span>
+                                          ? <span style={{ fontSize: '12px', color: 'var(--nv-text-primary)' }}>Last seen {lastSeen}</span>
                                           : invitedOn
-                                          ? <span style={{ fontSize: '11px', color: '#374151' }}>Invited {invitedOn}</span>
-                                          : <span style={{ fontSize: '11px', color: '#374151' }}>Awaiting first login</span>}
+                                          ? <span style={{ fontSize: '12px', color: 'var(--nv-text-primary)' }}>Invited {invitedOn}</span>
+                                          : <span style={{ fontSize: '12px', color: 'var(--nv-text-primary)' }}>Awaiting first login</span>}
                                       </div>
                                     </div>
 
                                     {/* Status + actions */}
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                                       {m.role && m.role !== 'subcontractor' && (
-                                        <span style={{ fontSize: '10px', padding: '2px 8px', borderRadius: '4px', fontWeight: '700', letterSpacing: '0.5px', background: '#eff6ff', color: '#2563eb', border: '1px solid #1a3050' }}>
+                                        <span style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '4px', fontWeight: '700', letterSpacing: '0.5px', background: 'var(--nv-blue-bg)', color: 'var(--nv-blue)', border: '1px solid var(--nv-blue-border)' }}>
                                           {{ sub_estimator: 'ESTIMATOR', sub_pm: 'PM', sub_admin: 'ADMIN' }[m.role] || m.role.toUpperCase()}
                                         </span>
                                       )}
-                                      <span style={{ fontSize: '11px', padding: '3px 10px', borderRadius: '99px', fontWeight: '700', background: isRegistered ? '#dcfce7' : '#181800', color: isRegistered ? '#16a34a' : '#d4a017', border: `1px solid ${isRegistered ? '#bbf7d0' : '#3a3000'}` }}>
+                                      <span style={{ fontSize: '12px', padding: '3px 10px', borderRadius: '99px', fontWeight: '700', background: isRegistered ? 'var(--nv-green-bg)' : 'var(--nv-tint-amber)', color: isRegistered ? 'var(--nv-green)' : 'var(--nv-yellow)', border: `1px solid ${isRegistered ? 'var(--nv-green-border)' : 'var(--nv-st-pending-bd)'}` }}>
                                         {isRegistered ? '● Active' : '○ Pending'}
                                       </span>
                                       <button title={isRegistered ? 'Send password reset email' : 'Resend invite email'} disabled={isActioning}
-                                        style={{ padding: '5px 9px', background: 'transparent', border: '1px solid #e5e7eb', borderRadius: '6px', color: '#4a4a4a', cursor: 'pointer', fontSize: '11px', fontWeight: '500' }}
+                                        style={{ padding: '5px 9px', background: 'transparent', border: '1px solid var(--nv-border)', borderRadius: '6px', color: 'var(--nv-text-secondary)', cursor: 'pointer', fontSize: '12px', fontWeight: '500' }}
                                         onClick={() => resendSubInvite(m.id, m.invite_email, m.company_id || company?.id, sub.company_name)}>
                                         {isRegistered ? '↩ Reset PW' : '↩ Resend'}
                                       </button>
                                       <button title="Edit user" disabled={isActioning}
-                                        style={{ padding: '5px 9px', background: 'transparent', border: '1px solid #e5e7eb', borderRadius: '6px', color: '#4a4a4a', cursor: 'pointer', fontSize: '11px', fontWeight: '500' }}
+                                        style={{ padding: '5px 9px', background: 'transparent', border: '1px solid var(--nv-border)', borderRadius: '6px', color: 'var(--nv-text-secondary)', cursor: 'pointer', fontSize: '12px', fontWeight: '500' }}
                                         onClick={() => setEditingSubUser({ id: m.id, full_name: m.full_name || '', phone: m.phone || '', invite_email: m.invite_email || '', role: m.role || 'subcontractor', company_name: m.company_name || sub.company_name || '', company_id: m.company_id || company?.id || null })}>
                                         Edit
                                       </button>
                                       <button title="Revoke portal access" disabled={isActioning}
-                                        style={{ padding: '5px 9px', background: 'transparent', border: '1px solid #1e1010', borderRadius: '6px', color: '#7a3030', cursor: 'pointer', fontSize: '11px', fontWeight: '500' }}
+                                        style={{ padding: '5px 9px', background: 'transparent', border: '1px solid var(--nv-red-border)', borderRadius: '6px', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '12px', fontWeight: '500' }}
                                         onClick={() => revokeSubUser(m.id, m.invite_email, sub.company_name)}>
                                         {isActioning ? '…' : 'Revoke'}
                                       </button>
@@ -5085,26 +5082,26 @@ ${planLinks.map(p => p.url
 
                               {/* Add member form */}
                               {isAddOpen && (
-                                <div style={{ padding: '16px', background: '#f3f4f6', borderTop: members.length > 0 ? '1px solid #131313' : 'none' }}>
-                                  <p style={{ margin: '0 0 14px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>New Member</p>
+                                <div style={{ padding: '16px', background: 'var(--nv-surface-inset)', borderTop: members.length > 0 ? '1px solid var(--nv-border-dim)' : 'none' }}>
+                                  <p style={{ margin: '0 0 14px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>New Member</p>
                                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', marginBottom: '14px' }}>
                                     <div>
-                                      <p style={{ margin: '0 0 6px', fontSize: '10px', fontWeight: '600', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>Full Name</p>
-                                      <input type="text" style={{ ...s.input, width: '100%', padding: '9px 11px', fontSize: '13px', boxSizing: 'border-box' }}
+                                      <p style={{ margin: '0 0 6px', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)' }}>Full Name</p>
+                                      <input type="text" style={{ ...s.input, width: '100%', padding: '9px 11px', fontSize: '14px', boxSizing: 'border-box' }}
                                         placeholder="e.g. John Smith"
                                         value={invForm.name || ''}
                                         onChange={e => setSubTeamInviteForm(prev => ({ ...prev, [sub.id]: { ...(prev[sub.id] || {}), name: e.target.value } }))} />
                                     </div>
                                     <div>
-                                      <p style={{ margin: '0 0 6px', fontSize: '10px', fontWeight: '600', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>Email Address</p>
-                                      <input type="email" style={{ ...s.input, width: '100%', padding: '9px 11px', fontSize: '13px', boxSizing: 'border-box' }}
+                                      <p style={{ margin: '0 0 6px', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)' }}>Email Address</p>
+                                      <input type="email" style={{ ...s.input, width: '100%', padding: '9px 11px', fontSize: '14px', boxSizing: 'border-box' }}
                                         placeholder="email@company.com"
                                         value={invForm.email || ''}
                                         onChange={e => setSubTeamInviteForm(prev => ({ ...prev, [sub.id]: { ...(prev[sub.id] || {}), email: e.target.value } }))} />
                                     </div>
                                     <div>
-                                      <p style={{ margin: '0 0 6px', fontSize: '10px', fontWeight: '600', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>Role</p>
-                                      <select style={{ ...s.input, width: '100%', padding: '9px 11px', fontSize: '13px', boxSizing: 'border-box' }}
+                                      <p style={{ margin: '0 0 6px', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)' }}>Role</p>
+                                      <select style={{ ...s.input, width: '100%', padding: '9px 11px', fontSize: '14px', boxSizing: 'border-box' }}
                                         value={invForm.role || 'sub_estimator'}
                                         onChange={e => setSubTeamInviteForm(prev => ({ ...prev, [sub.id]: { ...(prev[sub.id] || {}), role: e.target.value } }))}>
                                         <option value="sub_estimator">Estimator</option>
@@ -5114,13 +5111,13 @@ ${planLinks.map(p => p.url
                                     </div>
                                   </div>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                    <button style={{ padding: '9px 20px', background: '#e8590c', border: 'none', borderRadius: '7px', color: '#fff', fontSize: '13px', fontWeight: '700', cursor: 'pointer', opacity: isInviting || !invForm.email ? 0.5 : 1 }}
+                                    <button style={{ padding: '9px 20px', background: '#e8590c', border: 'none', borderRadius: '7px', color: '#fff', fontSize: '14px', fontWeight: '700', cursor: 'pointer', opacity: isInviting || !invForm.email ? 0.5 : 1 }}
                                       disabled={isInviting || !invForm.email}
                                       onClick={() => inviteSubTeamMember(sub.id, sub.company_name)}>
                                       {isInviting ? 'Sending…' : 'Send Invite'}
                                     </button>
-                                    {invResult === 'sent' && <span style={{ fontSize: '12px', color: '#16a34a', fontWeight: '600' }}>✓ Invite sent</span>}
-                                    {invResult && invResult !== 'sent' && <span style={{ fontSize: '12px', color: '#dc2626' }}>{invResult}</span>}
+                                    {invResult === 'sent' && <span style={{ fontSize: '13px', color: 'var(--nv-green)', fontWeight: '600' }}>✓ Invite sent</span>}
+                                    {invResult && invResult !== 'sent' && <span style={{ fontSize: '13px', color: 'var(--nv-red)' }}>{invResult}</span>}
                                   </div>
                                 </div>
                               )}
@@ -5130,11 +5127,11 @@ ${planLinks.map(p => p.url
                         })()}
 
                         {/* ── Document status ── */}
-                        <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1rem', marginBottom: '1.25rem' }}>
-                          <p style={{ margin: '0 0 10px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Documents</p>
+                        <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1rem', marginBottom: '1.25rem' }}>
+                          <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Documents</p>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: sub.w9_url ? '#dcfce7' : '#1a0a0a', border: `1px solid ${sub.w9_url ? '#bbf7d0' : '#3a1a1a'}`, borderRadius: '6px', minWidth: '80px' }}>
-                              <span style={{ fontSize: '12px', fontWeight: '700', color: sub.w9_url ? '#16a34a' : '#dc2626' }}>{sub.w9_url ? '✓' : '✗'} W-9</span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: sub.w9_url ? 'var(--nv-green-bg)' : 'var(--nv-red-bg)', border: `1px solid ${sub.w9_url ? 'var(--nv-green-border)' : 'var(--nv-red-border)'}`, borderRadius: '6px', minWidth: '80px' }}>
+                              <span style={{ fontSize: '13px', fontWeight: '700', color: sub.w9_url ? 'var(--nv-green)' : 'var(--nv-red)' }}>{sub.w9_url ? '✓' : '✗'} W-9</span>
                             </div>
                             {sub.w9_url && <button style={s.btnSm('gray')} onClick={() => getDocUrl(sub.w9_url)}>View</button>}
                             {sub.w9_url && <button style={s.btnSm('gray')} onClick={() => downloadDoc(sub.w9_url, `W9-${sub.company_name}.pdf`)}>Download</button>}
@@ -5152,13 +5149,13 @@ ${planLinks.map(p => p.url
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                             {(() => {
                               const cs = coiState(sub)
-                              const look = cs === 'ok' ? { bg: '#dcfce7', bd: '#bbf7d0', fg: '#16a34a', mark: '✓' }
-                                : cs === 'expiring' || cs === 'no_date' ? { bg: '#fffbeb', bd: '#fde68a', fg: '#b45309', mark: '⚠' }
-                                : { bg: '#1a0a0a', bd: '#3a1a1a', fg: '#dc2626', mark: '✗' }
+                              const look = cs === 'ok' ? { bg: 'var(--nv-green-bg)', bd: 'var(--nv-green-border)', fg: 'var(--nv-green)', mark: '✓' }
+                                : cs === 'expiring' || cs === 'no_date' ? { bg: 'var(--nv-tint-amber)', bd: 'var(--nv-st-pending-bd)', fg: 'var(--nv-yellow)', mark: '⚠' }
+                                : { bg: 'var(--nv-red-bg)', bd: 'var(--nv-red-border)', fg: 'var(--nv-red)', mark: '✗' }
                               const detail = cs === 'no_date' ? ' · no expiration date' : cs === 'expired' ? ` · expired ${fmtCoiDate(sub.coi_expiration)}` : sub.coi_expiration ? ` · ${fmtCoiDate(sub.coi_expiration)}` : ''
                               return (
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: look.bg, border: `1px solid ${look.bd}`, borderRadius: '6px', minWidth: '80px' }}>
-                                  <span style={{ fontSize: '12px', fontWeight: '700', color: look.fg }}>{look.mark} COI{detail}</span>
+                                  <span style={{ fontSize: '13px', fontWeight: '700', color: look.fg }}>{look.mark} COI{detail}</span>
                                 </div>
                               )
                             })()}
@@ -5176,8 +5173,8 @@ ${planLinks.map(p => p.url
                             )}
                           </div>
                           {pendingCoi?.dirId === sub.id && (
-                            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', flexWrap: 'wrap', padding: '10px 12px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px' }}>
-                              <div style={{ fontSize: '12px', color: '#92400e', flexBasis: '100%' }}>New COI: <strong>{pendingCoi.file.name}</strong>. Enter the expiration date on this certificate.</div>
+                            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', flexWrap: 'wrap', padding: '10px 12px', background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '8px' }}>
+                              <div style={{ fontSize: '13px', color: 'var(--nv-yellow)', flexBasis: '100%' }}>New COI: <strong>{pendingCoi.file.name}</strong>. Enter the expiration date on this certificate.</div>
                               <div>
                                 <label style={s.label}>COI expiration *</label>
                                 <input type="date" required style={s.input} value={pendingCoi.exp} onChange={e => setPendingCoi(p => ({ ...p, exp: e.target.value }))} />
@@ -5224,8 +5221,8 @@ ${planLinks.map(p => p.url
                             }}>Edit info</button>
                           </>
                         ) : (
-                          <div style={{ background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '10px', padding: '1.25rem', marginBottom: '1rem' }}>
-                            <p style={{ margin: '0 0 1rem', fontSize: '13px', fontWeight: '700', color: '#e8590c', letterSpacing: '0.5px' }}>Editing {sub.company_name}</p>
+                          <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '10px', padding: '1.25rem', marginBottom: '1rem' }}>
+                            <p style={{ margin: '0 0 1rem', fontSize: '14px', fontWeight: '700', color: 'var(--nv-orange-text)', letterSpacing: '0.5px' }}>Editing {sub.company_name}</p>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
                               <div><label style={s.label}>Company name</label><input style={s.input} value={editSubForm.company_name} onChange={e => setEditSubForm(f => ({ ...f, company_name: e.target.value }))} /></div>
                               <div><label style={s.label}>Contact name</label><input style={s.input} value={editSubForm.contact_name} onChange={e => setEditSubForm(f => ({ ...f, contact_name: e.target.value }))} /></div>
@@ -5250,7 +5247,7 @@ ${planLinks.map(p => p.url
                                 {savingSubEdit ? 'Saving...' : 'Save changes'}
                               </button>
                               <button style={s.btnSm('gray')} onClick={() => { setEditingSubId(null); setSubEditMsg(null) }}>Cancel</button>
-                              {subEditMsg && <span style={{ fontSize: '12px', color: subEditMsg.ok ? '#16a34a' : '#dc2626' }}>{subEditMsg.text}</span>}
+                              {subEditMsg && <span style={{ fontSize: '13px', color: subEditMsg.ok ? 'var(--nv-green)' : 'var(--nv-red)' }}>{subEditMsg.text}</span>}
                             </div>
                           </div>
                         )}
@@ -5283,7 +5280,7 @@ ${planLinks.map(p => p.url
                             </div>
                             {companyJobs(sub).length > 0 && (
                               <div style={{ marginTop: '10px' }}>
-                                <div style={{ fontSize: '11px', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '6px' }}>Currently assigned to</div>
+                                <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '6px' }}>Currently assigned to</div>
                                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                                   {companyJobs(sub).map(a => {
                                     const chipKey = `${sub.id}:${a.job_id}`
@@ -5292,14 +5289,14 @@ ${planLinks.map(p => p.url
                                     const billingOn = onCount === rows.length
                                     const isSaving = savingChipBilling === chipKey
                                     return (
-                                      <span key={a.id} style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', fontSize: '12px', color: '#6b7280', background: '#f3f4f6', border: `1px solid ${chipBillingPanel === chipKey ? '#fdba74' : '#d1d5db'}`, borderRadius: '6px', padding: '4px 6px 4px 10px' }}>
+                                      <span key={a.id} style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', fontSize: '13px', color: 'var(--nv-text-secondary)', background: 'var(--nv-surface-inset)', border: `1px solid ${chipBillingPanel === chipKey ? '#fdba74' : 'var(--nv-border-strong)'}`, borderRadius: '6px', padding: '4px 6px 4px 10px' }}>
                                         #{a.jobs?.job_number} — {a.jobs?.project_name}
-                                        <span style={{ fontSize: '11px', padding: '1px 8px', borderRadius: '99px', fontWeight: '700', whiteSpace: 'nowrap', background: billingOn ? '#eff6ff' : '#fff', color: billingOn ? '#1d4ed8' : '#6b7280', border: `1px solid ${billingOn ? '#bfdbfe' : '#e5e7eb'}` }}>
+                                        <span style={{ fontSize: '12px', padding: '1px 8px', borderRadius: '99px', fontWeight: '700', whiteSpace: 'nowrap', background: billingOn ? 'var(--nv-blue-bg)' : 'var(--nv-surface)', color: billingOn ? 'var(--nv-blue)' : 'var(--nv-text-secondary)', border: `1px solid ${billingOn ? 'var(--nv-blue-border)' : 'var(--nv-border)'}` }}>
                                           {billingOn ? 'Billing on' : onCount > 0 ? 'Billing partly on' : 'Billing off'}
                                         </span>
                                         <button
                                           disabled={isSaving}
-                                          style={{ ...s.btnSm(billingOn ? 'gray' : 'orange'), padding: '3px 9px', fontSize: '11px', opacity: isSaving ? 0.6 : 1 }}
+                                          style={{ ...s.btnSm(billingOn ? 'gray' : 'orange'), padding: '3px 9px', fontSize: '12px', opacity: isSaving ? 0.6 : 1 }}
                                           onClick={() => {
                                             if (companyFor(sub)) { setChipBillingPanel(chipBillingPanel === chipKey ? null : chipKey); return }
                                             if (billingOn) {
@@ -5314,7 +5311,7 @@ ${planLinks.map(p => p.url
                                           title="Remove company from job"
                                           aria-label={`Remove from #${a.jobs?.job_number}`}
                                           onClick={() => removeCompanyFromJob(sub, a)}
-                                          style={{ background: 'none', border: 'none', color: '#6b7280', cursor: 'pointer', fontSize: '15px', lineHeight: 1, padding: '2px 4px', display: 'flex', alignItems: 'center' }}>
+                                          style={{ background: 'none', border: 'none', color: 'var(--nv-text-secondary)', cursor: 'pointer', fontSize: '15px', lineHeight: 1, padding: '2px 4px', display: 'flex', alignItems: 'center' }}>
                                           ×
                                         </button>
                                       </span>
@@ -5328,8 +5325,8 @@ ${planLinks.map(p => p.url
                                   if (co) {
                                     const pj = jobs.find(j => j.id === panelJobId)
                                     return (
-                                      <div style={{ marginTop: '10px', border: '1px solid #fed7aa', background: '#fff', borderRadius: '8px', padding: '12px 14px' }}>
-                                        <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: '600', color: '#111827' }}>{sub.company_name} on #{pj?.job_number} — {pj?.project_name}</p>
+                                      <div style={{ marginTop: '10px', border: '1px solid #fed7aa', background: 'var(--nv-surface)', borderRadius: '8px', padding: '12px 14px' }}>
+                                        <p style={{ margin: '0 0 8px', fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{sub.company_name} on #{pj?.job_number} — {pj?.project_name}</p>
                                         <CompanyPeoplePanel companyId={co.id} companyName={co.name} jobId={panelJobId} jobLabel={pj?.project_name} onChanged={loadAll} />
                                       </div>
                                     )
@@ -5340,14 +5337,14 @@ ${planLinks.map(p => p.url
                                   const isSaving = savingChipBilling === chipBillingPanel
                                   return (
                                     <div style={{ marginTop: '10px', border: '1px solid #fed7aa', background: '#fff7ed', borderRadius: '8px', padding: '12px 14px' }}>
-                                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: '600', color: '#111827' }}>
+                                      <p style={{ margin: '0 0 8px', fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>
                                         Turn billing on for {sub.company_name} on #{job?.job_number} — {job?.project_name}
                                       </p>
-                                      <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '13px', color: '#111827', cursor: recipients.length ? 'pointer' : 'default' }}>
+                                      <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '14px', color: 'var(--nv-text-primary)', cursor: recipients.length ? 'pointer' : 'default' }}>
                                         <input type="checkbox" disabled={recipients.length === 0} checked={chipBillingEmail && recipients.length > 0} onChange={e => setChipBillingEmail(e.target.checked)} style={{ marginTop: '2px' }} />
                                         <span>Email these contacts that billing is open (asks them to set up their Schedule of Values): {recipients.join(', ') || 'none on file'}</span>
                                       </label>
-                                      <p style={{ fontSize: '12px', margin: '8px 0 10px', color: chipBillingEmail && recipients.length ? '#c2410c' : '#15803d', fontWeight: '600' }}>
+                                      <p style={{ fontSize: '13px', margin: '8px 0 10px', color: chipBillingEmail && recipients.length ? 'var(--nv-orange-text)' : 'var(--nv-green)', fontWeight: '600' }}>
                                         {chipBillingEmail && recipients.length
                                           ? `An email WILL be sent to: ${recipients.join(', ')}`
                                           : recipients.length ? 'No email will be sent.' : 'No email will be sent (no email address on file).'}
@@ -5368,7 +5365,7 @@ ${planLinks.map(p => p.url
 
                         <div style={{ marginBottom: '1rem' }}>
                           <p style={s.assignTitle}>People, job access & email</p>
-                          <p style={{ margin: '0 0 8px', fontSize: '12px', color: '#6b7280', lineHeight: '1.5' }}>
+                          <p style={{ margin: '0 0 8px', fontSize: '13px', color: 'var(--nv-text-secondary)', lineHeight: '1.5' }}>
                             Everyone at {sub.company_name}: portal users, contacts without a login, and the directory contact. Set who sees all company jobs vs. only jobs they're assigned to, and who may submit billing. Nothing here sends email except the Email button, which lets you tick exactly who receives it.
                           </p>
                           <CompanyPeoplePanel companyId={companyFor(sub)?.id || null} companyName={sub.company_name} contactEmail={sub.email} onChanged={refreshSubProfiles} />
@@ -5387,7 +5384,7 @@ ${planLinks.map(p => p.url
                           {sub.status === 'rejected' && (
                             <div style={{ display: 'flex', gap: '8px' }}>
                               <button onClick={() => updateDirStatus(sub.id, 'approved')} style={s.btnSm('green')}>Re-approve</button>
-                              <button onClick={() => deleteDirEntry(sub.id)} style={s.btnSm('red')}>Delete</button>
+                              <button className="nv-del" onClick={() => deleteDirEntry(sub.id)} style={s.btnSm('gray')}>Delete</button>
                             </div>
                           )}
                         </div>
@@ -5411,14 +5408,14 @@ ${planLinks.map(p => p.url
               const unmatched = subProfiles.filter(p => !matchedIds.has(p.id))
               if (unmatched.length === 0) return null
               return (
-                <div style={{ margin: '2rem 0', background: '#fefce8', border: '1px solid #fbbf24', borderRadius: '10px', overflow: 'hidden' }}>
-                  <div style={{ padding: '14px 18px', borderBottom: '1px solid #fbbf24', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ margin: '2rem 0', background: 'var(--nv-yellow-bg)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '10px', overflow: 'hidden' }}>
+                  <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--nv-st-pending-bd)', display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <span style={{ fontSize: '16px' }}>⚠</span>
                     <div>
-                      <p style={{ margin: 0, fontSize: '13px', fontWeight: '800', color: '#92400e' }}>
+                      <p style={{ margin: 0, fontSize: '14px', fontWeight: '800', color: 'var(--nv-yellow)' }}>
                         {unmatched.length} portal user{unmatched.length > 1 ? 's' : ''} not linked to any company
                       </p>
-                      <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#78350f' }}>
+                      <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--nv-yellow)' }}>
                         These accounts exist but won't appear under any company until reassigned. Edit each one and pick the correct company.
                       </p>
                     </div>
@@ -5430,18 +5427,18 @@ ${planLinks.map(p => p.url
                     const isLast = idx === unmatched.length - 1
                     if (isEditing) {
                       return (
-                        <div key={m.id} style={{ padding: '16px 18px', borderBottom: isLast ? 'none' : '1px solid #fbbf24', background: '#fffbeb' }}>
-                          <p style={{ margin: '0 0 12px', fontSize: '11px', fontWeight: '700', color: '#92400e', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Edit User — assign to a company to restore visibility</p>
+                        <div key={m.id} style={{ padding: '16px 18px', borderBottom: isLast ? 'none' : '1px solid var(--nv-st-pending-bd)', background: 'var(--nv-tint-amber)' }}>
+                          <p style={{ margin: '0 0 12px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-yellow)' }}>Edit User — assign to a company to restore visibility</p>
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
                             <div>
-                              <p style={{ margin: '0 0 5px', fontSize: '10px', fontWeight: '600', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>Full Name</p>
-                              <input style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '13px', boxSizing: 'border-box' }}
+                              <p style={{ margin: '0 0 5px', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)' }}>Full Name</p>
+                              <input style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '14px', boxSizing: 'border-box' }}
                                 value={editingSubUser.full_name || ''}
                                 onChange={e => setEditingSubUser(prev => ({ ...prev, full_name: e.target.value }))} />
                             </div>
                             <div>
-                              <p style={{ margin: '0 0 5px', fontSize: '10px', fontWeight: '600', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>Role</p>
-                              <select style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '13px', boxSizing: 'border-box' }}
+                              <p style={{ margin: '0 0 5px', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)' }}>Role</p>
+                              <select style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '14px', boxSizing: 'border-box' }}
                                 value={editingSubUser.role || 'subcontractor'}
                                 onChange={e => setEditingSubUser(prev => ({ ...prev, role: e.target.value }))}>
                                 <option value="sub_estimator">Estimator</option>
@@ -5452,8 +5449,8 @@ ${planLinks.map(p => p.url
                             </div>
                           </div>
                           <div style={{ marginBottom: '14px' }}>
-                            <p style={{ margin: '0 0 5px', fontSize: '10px', fontWeight: '800', color: '#c2410c', letterSpacing: '1px', textTransform: 'uppercase' }}>Company ⚠ not linked — select to fix</p>
-                            <select style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '13px', boxSizing: 'border-box', borderColor: '#fbbf24' }}
+                            <p style={{ margin: '0 0 5px', fontSize: '12px', fontWeight: '800', color: 'var(--nv-orange-text)' }}>Company ⚠ not linked — select to fix</p>
+                            <select style={{ ...s.input, width: '100%', padding: '8px 10px', fontSize: '14px', boxSizing: 'border-box', borderColor: 'var(--nv-st-pending-bd)' }}
                               value={editingSubUser.company_id || ''}
                               onChange={e => {
                                 const co = companiesData.find(c => c.id === e.target.value)
@@ -5473,28 +5470,28 @@ ${planLinks.map(p => p.url
                       )
                     }
                     return (
-                      <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '13px 18px', borderBottom: isLast ? 'none' : '1px solid #fbbf24', opacity: isActioning ? 0.5 : 1 }}>
-                        <div style={{ width: '44px', height: '44px', borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', fontWeight: '700', background: '#fef3c7', border: '2px solid #fbbf24', color: '#92400e' }}>
+                      <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '13px 18px', borderBottom: isLast ? 'none' : '1px solid var(--nv-st-pending-bd)', opacity: isActioning ? 0.5 : 1 }}>
+                        <div style={{ width: '44px', height: '44px', borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', fontWeight: '700', background: 'var(--nv-tint-amber)', border: '2px solid var(--nv-st-pending-bd)', color: 'var(--nv-yellow)' }}>
                           {(m.full_name || m.invite_email || '?').split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?'}
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: '14px', fontWeight: '600', color: '#111827', marginBottom: '2px' }}>{m.full_name || m.invite_email}</div>
-                          <div style={{ fontSize: '12px', color: '#78350f' }}>
+                          <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)', marginBottom: '2px' }}>{m.full_name || m.invite_email}</div>
+                          <div style={{ fontSize: '13px', color: 'var(--nv-yellow)' }}>
                             {m.invite_email}{m.company_name ? ` · ${m.company_name} (unlinked)` : ' · no company assigned'}
                           </div>
-                          <div style={{ fontSize: '11px', color: '#92400e', marginTop: '2px' }}>
+                          <div style={{ fontSize: '12px', color: 'var(--nv-yellow)', marginTop: '2px' }}>
                             {isRegistered ? `Last seen ${new Date(m.last_sign_in_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : 'Never logged in'}
                           </div>
                         </div>
                         <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
                           <button title={isRegistered ? 'Send password reset' : 'Resend invite'}
-                            style={{ padding: '5px 9px', background: 'transparent', border: '1px solid #fbbf24', borderRadius: '6px', color: '#92400e', cursor: 'pointer', fontSize: '11px', fontWeight: '500' }}
+                            style={{ padding: '5px 9px', background: 'transparent', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '6px', color: 'var(--nv-yellow)', cursor: 'pointer', fontSize: '12px', fontWeight: '500' }}
                             disabled={isActioning}
                             onClick={() => resendSubInvite(m.id, m.invite_email, m.company_id, m.company_name)}>
                             {isRegistered ? '↩ Reset PW' : '↩ Resend'}
                           </button>
                           <button title="Edit and reassign company" disabled={isActioning}
-                            style={{ padding: '5px 9px', background: '#e8590c', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer', fontSize: '11px', fontWeight: '700' }}
+                            style={{ padding: '5px 9px', background: '#e8590c', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: '700' }}
                             onClick={() => setEditingSubUser({ id: m.id, full_name: m.full_name || '', phone: m.phone || '', invite_email: m.invite_email || '', role: m.role || 'subcontractor', company_name: m.company_name || '', company_id: m.company_id || null })}>
                             Fix →
                           </button>
@@ -5528,23 +5525,23 @@ ${planLinks.map(p => p.url
               const filteredA = subProfiles.filter(p => !mergePersonA && mergeSearchA.length > 1 && (p.full_name?.toLowerCase().includes(mergeSearchA.toLowerCase()) || p.invite_email?.toLowerCase().includes(mergeSearchA.toLowerCase()) || p.company_name?.toLowerCase().includes(mergeSearchA.toLowerCase())))
               const filteredB = subProfiles.filter(p => !mergePersonB && mergeSearchB.length > 1 && (p.full_name?.toLowerCase().includes(mergeSearchB.toLowerCase()) || p.invite_email?.toLowerCase().includes(mergeSearchB.toLowerCase()) || p.company_name?.toLowerCase().includes(mergeSearchB.toLowerCase())))
               return (
-                <div style={{ marginTop: '3rem', borderTop: '1px solid #e5e7eb', paddingTop: '2rem' }}>
-                  <h3 style={{ margin: '0 0 4px', fontSize: '14px', fontWeight: '800', color: '#111827', letterSpacing: '1px' }}>Merge Sub Accounts</h3>
-                  <p style={{ margin: '0 0 1.5rem', fontSize: '13px', color: '#6b7280' }}>Use this when two people from the same company were invited separately and need to share contracts and billing.</p>
+                <div style={{ marginTop: '3rem', borderTop: '1px solid var(--nv-border)', paddingTop: '2rem' }}>
+                  <h3 style={{ margin: '0 0 4px', fontSize: '14px', fontWeight: '800', color: 'var(--nv-text-primary)' }}>Merge Sub Accounts</h3>
+                  <p style={{ margin: '0 0 1.5rem', fontSize: '14px', color: 'var(--nv-text-secondary)' }}>Use this when two people from the same company were invited separately and need to share contracts and billing.</p>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
                     {[
                       { label: 'Person A', search: mergeSearchA, setSearch: setMergeSearchA, person: mergePersonA, setPerson: setMergePersonA, filtered: filteredA, key: 'a' },
                       { label: 'Person B', search: mergeSearchB, setSearch: setMergeSearchB, person: mergePersonB, setPerson: setMergePersonB, filtered: filteredB, key: 'b' },
                     ].map(({ label, search, setSearch, person, setPerson, filtered, key }) => (
                       <div key={key}>
-                        <p style={{ margin: '0 0 6px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>{label}</p>
+                        <p style={{ margin: '0 0 6px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '2px', textTransform: 'uppercase' }}>{label}</p>
                         {person ? (
-                          <div style={{ background: '#ffffff', border: '1px solid #d1d5db', borderRadius: '8px', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <div>
-                              <div style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{person.full_name || person.invite_email}</div>
-                              <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>{person.company_name} · {person.invite_email}</div>
+                              <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{person.full_name || person.invite_email}</div>
+                              <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>{person.company_name} · {person.invite_email}</div>
                             </div>
-                            <button onClick={() => { setPerson(null); setSearch('') }} style={{ background: 'none', border: 'none', color: '#6b7280', cursor: 'pointer', fontSize: '18px' }}>×</button>
+                            <button onClick={() => { setPerson(null); setSearch('') }} style={{ background: 'none', border: 'none', color: 'var(--nv-text-secondary)', cursor: 'pointer', fontSize: '18px' }}>×</button>
                           </div>
                         ) : (
                           <div style={{ position: 'relative' }}>
@@ -5555,14 +5552,14 @@ ${planLinks.map(p => p.url
                               style={s.input}
                             />
                             {filtered.length > 0 && (
-                              <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '0 0 8px 8px', zIndex: 10, maxHeight: '200px', overflowY: 'auto' }}>
+                              <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '0 0 8px 8px', zIndex: 10, maxHeight: '200px', overflowY: 'auto' }}>
                                 {filtered.slice(0, 8).map(p => (
-                                  <div key={p.id} onClick={() => { setPerson(p); setSearch(p.full_name || p.invite_email) }} style={{ padding: '10px 14px', cursor: 'pointer', borderBottom: '1px solid #e5e7eb' }}
-                                    onMouseEnter={e => e.currentTarget.style.background = '#222'}
+                                  <div key={p.id} onClick={() => { setPerson(p); setSearch(p.full_name || p.invite_email) }} style={{ padding: '10px 14px', cursor: 'pointer', borderBottom: '1px solid var(--nv-border)' }}
+                                    onMouseEnter={e => e.currentTarget.style.background = 'var(--nv-border)'}
                                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                                   >
-                                    <div style={{ fontSize: '13px', fontWeight: '600', color: '#111827' }}>{p.full_name || '(no name)'}</div>
-                                    <div style={{ fontSize: '11px', color: '#6b7280' }}>{p.company_name} · {p.invite_email}</div>
+                                    <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{p.full_name || '(no name)'}</div>
+                                    <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{p.company_name} · {p.invite_email}</div>
                                   </div>
                                 ))}
                               </div>
@@ -5574,17 +5571,17 @@ ${planLinks.map(p => p.url
                   </div>
 
                   {mergePersonA && mergePersonB && mergePersonA.company_id !== mergePersonB.company_id && (
-                    <div style={{ marginTop: '1.5rem', background: '#ffffff', border: '1px solid #d1d5db', borderRadius: '10px', padding: '1.25rem' }}>
-                      <p style={{ margin: '0 0 10px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>Which company name to keep?</p>
+                    <div style={{ marginTop: '1.5rem', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '10px', padding: '1.25rem' }}>
+                      <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Which company name to keep?</p>
                       {[
                         { val: 'a', name: mergePersonA.company_name, sub: `Keep this — move ${mergePersonB.company_name} into it` },
                         { val: 'b', name: mergePersonB.company_name, sub: `Keep this — move ${mergePersonA.company_name} into it` },
                       ].map(opt => (
-                        <label key={opt.val} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '7px', background: mergeKeep === opt.val ? '#f0f0f0' : 'transparent', cursor: 'pointer', marginBottom: '4px' }}>
+                        <label key={opt.val} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '7px', background: mergeKeep === opt.val ? 'var(--nv-surface-inset)' : 'transparent', cursor: 'pointer', marginBottom: '4px' }}>
                           <input type="radio" name="mergeKeep" value={opt.val} checked={mergeKeep === opt.val} onChange={() => setMergeKeep(opt.val)} style={{ accentColor: '#e8590c' }} />
                           <div>
-                            <div style={{ fontSize: '13px', fontWeight: '700', color: '#111827' }}>{opt.name}</div>
-                            <div style={{ fontSize: '11px', color: '#6b7280' }}>{opt.sub}</div>
+                            <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{opt.name}</div>
+                            <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{opt.sub}</div>
                           </div>
                         </label>
                       ))}
@@ -5595,11 +5592,11 @@ ${planLinks.map(p => p.url
                   )}
 
                   {mergePersonA && mergePersonB && mergePersonA.company_id === mergePersonB.company_id && (
-                    <p style={{ marginTop: '1rem', fontSize: '13px', color: '#16a34a' }}>These accounts are already on the same company.</p>
+                    <p style={{ marginTop: '1rem', fontSize: '14px', color: 'var(--nv-green)' }}>These accounts are already on the same company.</p>
                   )}
 
                   {mergeResult && (
-                    <p style={{ marginTop: '1rem', fontSize: '13px', color: mergeResult.error ? '#dc2626' : '#16a34a', fontWeight: '600' }}>
+                    <p style={{ marginTop: '1rem', fontSize: '14px', color: mergeResult.error ? 'var(--nv-red)' : 'var(--nv-green)', fontWeight: '600' }}>
                       {mergeResult.error || mergeResult.msg}
                     </p>
                   )}
@@ -5674,17 +5671,17 @@ ${planLinks.map(p => p.url
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
                     <button style={s.btnSm('gray')} onClick={() => setCalMonth(m => { const d = new Date(m.year, m.month - 1, 1); return { year: d.getFullYear(), month: d.getMonth() } })}>‹ Prev</button>
-                    <span style={{ fontWeight: '700', fontSize: '15px', color: '#111827' }}>{monthNames[month]} {year}</span>
+                    <span style={{ fontWeight: '700', fontSize: '15px', color: 'var(--nv-text-primary)' }}>{monthNames[month]} {year}</span>
                     <button style={s.btnSm('gray')} onClick={() => setCalMonth(m => { const d = new Date(m.year, m.month + 1, 1); return { year: d.getFullYear(), month: d.getMonth() } })}>Next ›</button>
                   </div>
                   <div style={{ display: 'flex', gap: '16px', marginBottom: '1rem', flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#eff6ff' }} /><span style={{ fontSize: '12px', color: '#6b7280' }}>Sub billing due</span></div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#f0fdf4' }} /><span style={{ fontSize: '12px', color: '#6b7280' }}>Owner billing due</span></div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#2a1a4a' }} /><span style={{ fontSize: '12px', color: '#6b7280' }}>Bid deadline</span></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--nv-blue-bg)' }} /><span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Sub billing due</span></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--nv-green-bg)' }} /><span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Owner billing due</span></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#faf5ff' }} /><span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Bid deadline</span></div>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px' }}>
                     {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
-                      <div key={d} style={{ textAlign: 'center', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', paddingBottom: '8px', textTransform: 'uppercase' }}>{d}</div>
+                      <div key={d} style={{ textAlign: 'center', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', paddingBottom: '8px', textTransform: 'uppercase' }}>{d}</div>
                     ))}
                     {cells.map((day, i) => {
                       const subJobs = day ? (subByDay[day] || []) : []
@@ -5692,20 +5689,20 @@ ${planLinks.map(p => p.url
                       const bidsDue = day ? (bidByDay[day] || []) : []
                       const isToday = day && new Date().getFullYear() === year && new Date().getMonth() === month && new Date().getDate() === day
                       return (
-                        <div key={i} style={{ minHeight: '80px', background: day ? '#ffffff' : 'transparent', border: day ? `1px solid ${isToday ? '#e8590c' : '#e5e7eb'}` : 'none', borderRadius: '8px', padding: '6px', boxShadow: day && isToday ? '0 0 0 2px rgba(232,89,12,0.15)' : 'none' }}>
-                          {day && <div style={{ fontSize: '12px', fontWeight: isToday ? '700' : '400', color: isToday ? '#e8590c' : '#374151', marginBottom: '4px' }}>{day}</div>}
+                        <div key={i} style={{ minHeight: '80px', background: day ? 'var(--nv-surface)' : 'transparent', border: day ? `1px solid ${isToday ? 'var(--nv-orange)' : 'var(--nv-border)'}` : 'none', borderRadius: '8px', padding: '6px', boxShadow: day && isToday ? '0 0 0 2px rgba(232,89,12,0.15)' : 'none' }}>
+                          {day && <div style={{ fontSize: '13px', fontWeight: isToday ? '700' : '400', color: isToday ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)', marginBottom: '4px' }}>{day}</div>}
                           {subJobs.map(j => (
-                            <div key={j.id} onClick={() => router.push(jobHref(j))} style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '4px', padding: '2px 5px', marginBottom: '3px', fontSize: '10px', color: '#2563eb', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
+                            <div key={j.id} onClick={() => router.push(jobHref(j))} style={{ background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)', borderRadius: '4px', padding: '2px 5px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-blue)', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
                               #{j.job_number} Sub
                             </div>
                           ))}
                           {ownerJobs.map(j => (
-                            <div key={j.id} onClick={() => router.push(jobHref(j))} style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '4px', padding: '2px 5px', marginBottom: '3px', fontSize: '10px', color: '#16a34a', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
+                            <div key={j.id} onClick={() => router.push(jobHref(j))} style={{ background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '4px', padding: '2px 5px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-green)', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
                               #{j.job_number} Owner
                             </div>
                           ))}
                           {bidsDue.map(p => (
-                            <div key={p.id} onClick={() => { setActiveTab('estimator'); setEstimatorInnerTab('bids') }} style={{ background: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: '4px', padding: '2px 5px', marginBottom: '3px', fontSize: '10px', color: '#7c3aed', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
+                            <div key={p.id} onClick={() => { setActiveTab('estimator'); setEstimatorInnerTab('bids') }} style={{ background: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: '4px', padding: '2px 5px', marginBottom: '3px', fontSize: '12px', color: '#7c3aed', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
                               {p.title}
                             </div>
                           ))}
@@ -5753,7 +5750,7 @@ ${planLinks.map(p => p.url
                         <label style={s.label}>NV role on this job</label>
                         <div style={{ display: 'flex', gap: '8px' }}>
                           {[{ v: 'gc', label: 'General Contractor' }, { v: 'sub', label: 'Subcontractor' }].map(({ v, label }) => (
-                            <button key={v} type="button" onClick={() => setNewJob(j => ({ ...j, nv_role: v }))} style={{ padding: '8px 18px', borderRadius: '6px', border: `1px solid ${(newJob.nv_role || 'gc') === v ? '#e8590c' : '#d1d5db'}`, background: (newJob.nv_role || 'gc') === v ? '#fff7ed' : '#ffffff', color: (newJob.nv_role || 'gc') === v ? '#e8590c' : '#666', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
+                            <button key={v} type="button" onClick={() => setNewJob(j => ({ ...j, nv_role: v }))} style={{ padding: '8px 18px', borderRadius: '6px', border: `1px solid ${(newJob.nv_role || 'gc') === v ? 'var(--nv-orange)' : 'var(--nv-border-strong)'}`, background: (newJob.nv_role || 'gc') === v ? '#fff7ed' : 'var(--nv-surface)', color: (newJob.nv_role || 'gc') === v ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)', fontSize: '14px', fontWeight: '600', cursor: 'pointer' }}>
                               {label}
                             </button>
                           ))}
@@ -5776,8 +5773,8 @@ ${planLinks.map(p => p.url
                         </select>
                       </div>
                       {(newJob.nv_role || 'gc') === 'gc' && (
-                        <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '12px', marginBottom: '12px' }}>
-                          <p style={{ margin: '0 0 10px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>Subcontractor billing</p>
+                        <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '12px', marginBottom: '12px' }}>
+                          <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Subcontractor billing</p>
                           <div style={{ ...s.grid2, marginBottom: '10px' }} className="rx-grid-2">
                             <div><label style={s.label}>Billing start date</label><input style={s.input} type="date" value={newJob.sub_billing_start} onChange={e => setNewJob(j => ({ ...j, sub_billing_start: e.target.value }))} /></div>
                             <div><label style={s.label}>Frequency</label>
@@ -5802,8 +5799,8 @@ ${planLinks.map(p => p.url
                           </div>
                         </div>
                       )}
-                      <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '12px', marginBottom: '12px' }}>
-                        <p style={{ margin: '0 0 10px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>{(newJob.nv_role || 'gc') === 'sub' ? 'Our billing to GC' : 'Prime contract (owner) billing'}</p>
+                      <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '12px', marginBottom: '12px' }}>
+                        <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '2px', textTransform: 'uppercase' }}>{(newJob.nv_role || 'gc') === 'sub' ? 'Our billing to GC' : 'Prime contract (owner) billing'}</p>
                         <div style={{ ...s.grid2, marginBottom: '10px' }} className="rx-grid-2">
                           <div><label style={s.label}>Billing start date</label><input style={s.input} type="date" value={newJob.owner_billing_start} onChange={e => setNewJob(j => ({ ...j, owner_billing_start: e.target.value }))} /></div>
                           <div><label style={s.label}>Frequency</label>
@@ -5883,7 +5880,7 @@ ${planLinks.map(p => p.url
                     if (jobSort === 'start') return (b.start_date || '').localeCompare(a.start_date || '')
                     return (a.project_name || '').localeCompare(b.project_name || '')
                   })
-                  if (jobsLoadError) return <div style={{ ...s.emptyMsg, color: '#dc2626' }}>Could not load jobs: {jobsLoadError}. Refresh to try again.</div>
+                  if (jobsLoadError) return <div style={{ ...s.emptyMsg, color: 'var(--nv-red)' }}>Could not load jobs: {jobsLoadError}. Refresh to try again.</div>
                   if (visibleJobs.length === 0) return <div style={s.emptyMsg}>{jobSearch ? `No jobs match "${jobSearch}".` : showStarredJobs ? 'No starred commercial jobs. Click ☆ on any job to star it.' : showCompletedJobs ? 'No completed jobs.' : 'No active commercial jobs.'}</div>
                   const teamByEmail = teamMembers.reduce((m, t) => { m[t.email] = t; return m }, {})
                   if (viewMode === 'grid') return (
@@ -5904,23 +5901,23 @@ ${planLinks.map(p => p.url
                                 ? <img src={coverUrls[j.id]} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                                 : <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                                     <span style={{ fontSize: '15px', fontWeight: '600', color: 'var(--nv-text-disabled)', fontVariantNumeric: 'tabular-nums' }}>#{j.job_number}</span>
-                                    <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ fontSize: '11px', color: 'var(--nv-text-tertiary)', background: 'none', border: '1px solid var(--nv-border)', borderRadius: CHIP_RADIUS, padding: '3px 10px', cursor: 'pointer' }}>+ Add cover</button>
+                                    <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', background: 'none', border: '1px solid var(--nv-border)', borderRadius: CHIP_RADIUS, padding: '3px 10px', cursor: 'pointer' }}>+ Add cover</button>
                                   </div>
                               }
                               <button onClick={e => { e.stopPropagation(); toggleStar(j.id) }} style={{ position: 'absolute', top: '6px', right: '8px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px', lineHeight: 1, padding: '2px', color: coverUrls[j.id] ? (isStarred ? '#fff' : 'rgba(255,255,255,0.75)') : (isStarred ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)'), textShadow: coverUrls[j.id] ? '0 1px 2px rgba(0,0,0,0.4)' : 'none' }} title={isStarred ? 'Unstar' : 'Star'}>{isStarred ? '★' : '☆'}</button>
-                              {coverUrls[j.id] && <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ position: 'absolute', bottom: '7px', right: '8px', background: 'rgba(0,0,0,0.38)', border: 'none', borderRadius: '4px', padding: '2px 8px', fontSize: '10px', color: 'rgba(255,255,255,0.88)', cursor: 'pointer', letterSpacing: '0.2px' }}>Change cover</button>}
+                              {coverUrls[j.id] && <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ position: 'absolute', bottom: '7px', right: '8px', background: 'rgba(0,0,0,0.38)', border: 'none', borderRadius: '4px', padding: '2px 8px', fontSize: '12px', color: 'rgba(255,255,255,0.88)', cursor: 'pointer', letterSpacing: '0.2px' }}>Change cover</button>}
                             </div>
                             <div onClick={() => router.push(jobHref(j))} style={{ padding: '12px 14px', flex: 1, cursor: 'pointer' }}>
-                              <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', marginBottom: '2px', fontVariantNumeric: 'tabular-nums' }}>#{j.job_number}</div>
+                              <div style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)', marginBottom: '2px', fontVariantNumeric: 'tabular-nums' }}>#{j.job_number}</div>
                               <p style={{ margin: '0 0 3px', fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)', lineHeight: '1.3', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{j.project_name}</p>
-                              {j.location && <p style={{ margin: '0 0 8px', fontSize: '12px', color: 'var(--nv-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{j.location}</p>}
+                              {j.location && <p style={{ margin: '0 0 8px', fontSize: '13px', color: 'var(--nv-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{j.location}</p>}
                               <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
                                 <span style={s.jobBadge(j.archived ? 'archived' : j.status)}>{j.archived ? 'Archived' : sentenceLabel(j.status)}</span>
                                 {j.nv_role === 'sub' && <span style={chipStyle('neutral')}>Sub</span>}
                                 {pendingCount > 0 && <span style={chipStyle('warning')}>{pendingCount} pending</span>}
                                 {completion && <span title="Current contract completion (original + approved CO days)" style={completionBadgeStyle(completion)}>{completion.label}</span>}
                               </div>
-                              {pmFirst && <div style={{ marginTop: '6px', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>PM: {pmFirst}</div>}
+                              {pmFirst && <div style={{ marginTop: '6px', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>PM: {pmFirst}</div>}
                               {contract > 0 && (
                                 <div style={{ marginTop: '10px' }}>
                                   <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'flex-end' }}>
@@ -5972,11 +5969,11 @@ ${planLinks.map(p => p.url
                             const completion = jobCompletionFlag(j)
                             const isSub = j.nv_role === 'sub'
                             return (
-                              <tr key={j.id} onClick={() => router.push(jobHref(j))} style={{ cursor: 'pointer' }}>
+                              <tr key={j.id} onClick={() => router.push(jobHref(j))} style={{ cursor: 'pointer' }} className="nv-row">
                                 <td style={s.jobsTd}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                                     <div style={{ width: '40px', height: '30px', borderRadius: CHIP_RADIUS, overflow: 'hidden', background: 'var(--nv-surface-inset)', flexShrink: 0 }}>
-                                      {coverUrls[j.id] ? <img src={coverUrls[j.id]} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: '9px', color: 'var(--nv-text-disabled)', fontWeight: '600' }}>#{j.job_number}</span></div>}
+                                      {coverUrls[j.id] ? <img src={coverUrls[j.id]} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: '12px', color: 'var(--nv-text-disabled)', fontWeight: '600' }}>#{j.job_number}</span></div>}
                                     </div>
                                     <button onClick={e => { e.stopPropagation(); toggleStar(j.id) }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '15px', color: isStarred ? 'var(--nv-text-primary)' : 'var(--nv-text-disabled)', padding: '0 2px', flexShrink: 0, lineHeight: 1 }} title={isStarred ? 'Unstar' : 'Star'}>{isStarred ? '★' : '☆'}</button>
                                     <div style={{ minWidth: 0 }}>
@@ -5997,7 +5994,7 @@ ${planLinks.map(p => p.url
                                 </td>
                                 <td style={s.jobsTdMoney()}>
                                   {contract > 0 ? fmtMoney(contract) : '—'}
-                                  {isSub && contract > 0 && <div style={{ fontSize: '11px', color: 'var(--nv-text-secondary)' }}>our contract</div>}
+                                  {isSub && contract > 0 && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>our contract</div>}
                                 </td>
                                 <td style={s.jobsTdMoney(!isSub && over ? '#dc2626' : null)}>{!isSub && contract > 0 ? fmtMoney(billed) : '—'}</td>
                                 <td style={s.jobsTdMoney(!isSub && over ? '#dc2626' : null)}>{!isSub && contract > 0 ? pct.toFixed(0) + '%' : '—'}</td>
@@ -6068,8 +6065,8 @@ ${planLinks.map(p => p.url
                           ))}
                         </select>
                       </div>
-                      <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '12px', marginBottom: '12px' }}>
-                        <p style={{ margin: '0 0 10px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>Subcontractor billing schedule</p>
+                      <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '12px', marginBottom: '12px' }}>
+                        <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Subcontractor billing schedule</p>
                         <div style={{ ...s.grid2, marginBottom: '10px' }} className="rx-grid-2">
                           <div><label style={s.label}>Billing start date</label><input style={s.input} type="date" value={newResJob.sub_billing_start} onChange={e => setNewResJob(j => ({ ...j, sub_billing_start: e.target.value }))} /></div>
                           <div><label style={s.label}>Frequency</label>
@@ -6095,7 +6092,7 @@ ${planLinks.map(p => p.url
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <button type="submit" style={s.btn}>Create & open project</button>
-                        {resJobMsg && <span style={{ fontSize: '13px', color: '#dc2626' }}>{resJobMsg}</span>}
+                        {resJobMsg && <span style={{ fontSize: '14px', color: 'var(--nv-red)' }}>{resJobMsg}</span>}
                       </div>
                     </form>
                   </div>
@@ -6162,7 +6159,7 @@ ${planLinks.map(p => p.url
                     if (resJobSort === 'start') return (b.start_date || '').localeCompare(a.start_date || '')
                     return (a.project_name || '').localeCompare(b.project_name || '')
                   })
-                  if (jobsLoadError) return <div style={{ ...s.emptyMsg, color: '#dc2626' }}>Could not load jobs: {jobsLoadError}. Refresh to try again.</div>
+                  if (jobsLoadError) return <div style={{ ...s.emptyMsg, color: 'var(--nv-red)' }}>Could not load jobs: {jobsLoadError}. Refresh to try again.</div>
                   const fundedLine = st => !st.hasDraws ? 'No draws yet'
                     : resDraws.unknownFields ? 'Funded: unknown (not recorded)'
                     : st.pct === null ? (st.funding.unknownFunded ? `${fmtMoney(st.funding.fundedKnown)} funded + ${st.funding.unknownFunded} unknown` : 'Funded: —')
@@ -6184,23 +6181,23 @@ ${planLinks.map(p => p.url
                                 ? <img src={coverUrls[j.id]} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                                 : <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                                     <span style={{ fontSize: '15px', fontWeight: '600', color: 'var(--nv-text-disabled)', fontVariantNumeric: 'tabular-nums' }}>#{j.job_number}</span>
-                                    <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ fontSize: '11px', color: 'var(--nv-text-tertiary)', background: 'none', border: '1px solid var(--nv-border)', borderRadius: CHIP_RADIUS, padding: '3px 10px', cursor: 'pointer' }}>+ Add cover</button>
+                                    <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', background: 'none', border: '1px solid var(--nv-border)', borderRadius: CHIP_RADIUS, padding: '3px 10px', cursor: 'pointer' }}>+ Add cover</button>
                                   </div>
                               }
                               <button onClick={e => { e.stopPropagation(); toggleStar(j.id) }} style={{ position: 'absolute', top: '6px', right: '8px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px', lineHeight: 1, padding: '2px', color: coverUrls[j.id] ? (isStarred ? '#fff' : 'rgba(255,255,255,0.75)') : (isStarred ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)'), textShadow: coverUrls[j.id] ? '0 1px 2px rgba(0,0,0,0.4)' : 'none' }} title={isStarred ? 'Unstar' : 'Star'}>{isStarred ? '★' : '☆'}</button>
-                              {coverUrls[j.id] && <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ position: 'absolute', bottom: '7px', right: '8px', background: 'rgba(0,0,0,0.38)', border: 'none', borderRadius: '4px', padding: '2px 8px', fontSize: '10px', color: 'rgba(255,255,255,0.88)', cursor: 'pointer', letterSpacing: '0.2px' }}>Change cover</button>}
+                              {coverUrls[j.id] && <button onClick={e => { e.stopPropagation(); openCoverPicker(j) }} style={{ position: 'absolute', bottom: '7px', right: '8px', background: 'rgba(0,0,0,0.38)', border: 'none', borderRadius: '4px', padding: '2px 8px', fontSize: '12px', color: 'rgba(255,255,255,0.88)', cursor: 'pointer', letterSpacing: '0.2px' }}>Change cover</button>}
                             </div>
                             <div onClick={() => router.push(jobHref(j))} style={{ padding: '12px 14px', flex: 1, cursor: 'pointer' }}>
-                              <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', marginBottom: '2px', fontVariantNumeric: 'tabular-nums' }}>#{j.job_number}</div>
+                              <div style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)', marginBottom: '2px', fontVariantNumeric: 'tabular-nums' }}>#{j.job_number}</div>
                               <p style={{ margin: '0 0 3px', fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)', lineHeight: '1.3', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{j.project_name}</p>
-                              {j.owner_name && <p style={{ margin: '0 0 2px', fontSize: '12px', color: '#374151', fontWeight: '500' }}>{j.owner_name}</p>}
-                              {j.location && <p style={{ margin: '0 0 8px', fontSize: '12px', color: 'var(--nv-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{j.location}</p>}
+                              {j.owner_name && <p style={{ margin: '0 0 2px', fontSize: '13px', color: 'var(--nv-text-primary)', fontWeight: '500' }}>{j.owner_name}</p>}
+                              {j.location && <p style={{ margin: '0 0 8px', fontSize: '13px', color: 'var(--nv-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{j.location}</p>}
                               <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
                                 <span style={s.jobBadge(j.archived ? 'archived' : j.status)}>{j.archived ? 'Archived' : sentenceLabel(j.status)}</span>
                                 <span style={chipStyle('neutral')}>Residential</span>
                                 {pendingCount > 0 && <span style={chipStyle('warning')}>{pendingCount} pending</span>}
                               </div>
-                              {pmFirst && <div style={{ marginTop: '6px', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>PM: {pmFirst}</div>}
+                              {pmFirst && <div style={{ marginTop: '6px', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>PM: {pmFirst}</div>}
                               {st.revised > 0 && (
                                 <div style={{ marginTop: '10px' }}>
                                   <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'flex-end' }}>
@@ -6213,7 +6210,7 @@ ${planLinks.map(p => p.url
                                       <div style={s.jobsFigValue(st.pct > 100 ? '#dc2626' : null)}>{fmtMoney(st.funding.fundedKnown)}</div>
                                     </div>}
                                   </div>
-                                  <div style={{ marginTop: '6px', fontSize: '12px', color: st.pct === null && st.hasDraws ? 'var(--nv-yellow)' : st.pct > 100 ? 'var(--nv-red)' : 'var(--nv-text-secondary)' }}>{fundedLine(st)}</div>
+                                  <div style={{ marginTop: '6px', fontSize: '13px', color: st.pct === null && st.hasDraws ? 'var(--nv-yellow)' : st.pct > 100 ? 'var(--nv-red)' : 'var(--nv-text-secondary)' }}>{fundedLine(st)}</div>
                                   {st.pct !== null && <div style={s.jobsTrack}><div style={s.jobsTrackFill(st.pct, st.pct > 100)} /></div>}
                                 </div>
                               )}
@@ -6247,11 +6244,11 @@ ${planLinks.map(p => p.url
                             const showFunding = st.revised > 0 && st.hasDraws
                             const fundedOver = st.pct !== null && st.pct > 100
                             return (
-                              <tr key={j.id} onClick={() => router.push(jobHref(j))} style={{ cursor: 'pointer' }}>
+                              <tr key={j.id} onClick={() => router.push(jobHref(j))} style={{ cursor: 'pointer' }} className="nv-row">
                                 <td style={s.jobsTd}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                                     <div style={{ width: '40px', height: '30px', borderRadius: CHIP_RADIUS, overflow: 'hidden', background: 'var(--nv-surface-inset)', flexShrink: 0 }}>
-                                      {coverUrls[j.id] ? <img src={coverUrls[j.id]} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: '9px', color: 'var(--nv-text-disabled)', fontWeight: '600' }}>#{j.job_number}</span></div>}
+                                      {coverUrls[j.id] ? <img src={coverUrls[j.id]} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: '12px', color: 'var(--nv-text-disabled)', fontWeight: '600' }}>#{j.job_number}</span></div>}
                                     </div>
                                     <button onClick={e => { e.stopPropagation(); toggleStar(j.id) }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '15px', color: isStarred ? 'var(--nv-text-primary)' : 'var(--nv-text-disabled)', padding: '0 2px', flexShrink: 0, lineHeight: 1 }} title={isStarred ? 'Unstar' : 'Star'}>{isStarred ? '★' : '☆'}</button>
                                     <div style={{ minWidth: 0 }}>
@@ -6272,7 +6269,7 @@ ${planLinks.map(p => p.url
                                 <td style={s.jobsTdMoney()}>{st.revised > 0 ? fmtMoney(st.revised) : '—'}</td>
                                 <td style={s.jobsTdMoney(fundedOver ? '#dc2626' : null)}>
                                   {!showFunding ? '—'
-                                    : st.pct === null || resDraws.unknownFields ? <span style={{ fontSize: '12px', color: 'var(--nv-yellow)', whiteSpace: 'normal' }}>{fundedLine(st)}</span>
+                                    : st.pct === null || resDraws.unknownFields ? <span style={{ fontSize: '13px', color: 'var(--nv-yellow)', whiteSpace: 'normal' }}>{fundedLine(st)}</span>
                                     : fmtMoney(st.funding.fundedKnown)}
                                 </td>
                                 <td style={s.jobsTdMoney(fundedOver ? '#dc2626' : null)}>{showFunding && st.pct !== null ? st.pct.toFixed(0) + '%' : '—'}</td>
@@ -6293,7 +6290,7 @@ ${planLinks.map(p => p.url
             {activeTab === 'estimator' && estimatorInnerTab === 'bids' && (
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>{bidPackages.length} package{bidPackages.length !== 1 ? 's' : ''} · {bidPackages.filter(b => b.status === 'open').length} open{bidPackages.filter(b => b.status === 'won').length > 0 ? ` · ${bidPackages.filter(b => b.status === 'won').length} won` : ''}{bidPackages.filter(b => b.status === 'lost').length > 0 ? ` · ${bidPackages.filter(b => b.status === 'lost').length} lost` : ''}</p>
+                  <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{bidPackages.length} package{bidPackages.length !== 1 ? 's' : ''} · {bidPackages.filter(b => b.status === 'open').length} open{bidPackages.filter(b => b.status === 'won').length > 0 ? ` · ${bidPackages.filter(b => b.status === 'won').length} won` : ''}{bidPackages.filter(b => b.status === 'lost').length > 0 ? ` · ${bidPackages.filter(b => b.status === 'lost').length} lost` : ''}</p>
                   {atLeastPM(profile?.role) && <button style={s.btnSm('orange')} onClick={() => setShowCreateBid(v => !v)}>{showCreateBid ? 'Cancel' : '+ New bid package'}</button>}
                 </div>
 
@@ -6333,7 +6330,7 @@ ${planLinks.map(p => p.url
                         <textarea style={{ ...s.input, minHeight: '60px', resize: 'vertical' }} value={bidForm.bid_instructions} onChange={e => setBidForm(f => ({ ...f, bid_instructions: e.target.value }))} placeholder="Any special instructions, substitution procedures, pre-bid meeting info, etc." />
                       </div>
                       {createBidError && (
-                        <div style={{ marginBottom: '12px', padding: '10px 14px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', fontSize: '12px', color: '#dc2626' }}>
+                        <div style={{ marginBottom: '12px', padding: '10px 14px', background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '6px', fontSize: '13px', color: 'var(--nv-red)' }}>
                           Error: {createBidError}
                         </div>
                       )}
@@ -6358,33 +6355,33 @@ ${planLinks.map(p => p.url
                   const uninvited = approvedDir.filter(d => !invitations.some(i => i.sub_email === d.email))
 
                   return (
-                    <div key={pkg.id} style={{ border: '1px solid #e5e7eb', borderRadius: '8px', marginBottom: '8px', overflow: 'hidden' }}>
-                      <button type="button" className="est-package-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px', background: '#ffffff', cursor: 'pointer', width: '100%', border: 'none', textAlign: 'left' }}
+                    <div key={pkg.id} style={{ border: '1px solid var(--nv-border)', borderRadius: '8px', marginBottom: '8px', overflow: 'hidden' }}>
+                      <button type="button" className="est-package-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px', background: 'var(--nv-surface)', cursor: 'pointer', width: '100%', border: 'none', textAlign: 'left' }}
                         onClick={() => router.push('/bid/' + pkg.id)}>
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '3px' }}>
-                            <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{pkg.title}</span>
+                            <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{pkg.title}</span>
                             <span style={s.badge(bidStatusColor)}>{pkg.status}</span>
-                            {pkg.job_id && <span style={{ fontSize: '11px', color: '#2563eb', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '4px', padding: '2px 8px' }}>linked to job</span>}
+                            {pkg.job_id && <span style={{ fontSize: '12px', color: 'var(--nv-blue)', background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)', borderRadius: '4px', padding: '2px 8px' }}>linked to job</span>}
                           </div>
-                          <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                          <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                             {pkg.due_date ? `Due ${new Date(pkg.due_date + 'T00:00:00').toLocaleDateString()}` : 'No due date'}
                             {invitations.length > 0 && ` · ${invitations.length} invited`}
                             {submissions.length > 0 && ` · ${submissions.length} bid${submissions.length !== 1 ? 's' : ''} received`}
                           </div>
                         </div>
-                        <span style={{ color: '#e8590c', fontSize: '13px', fontWeight: '600' }}>Open workspace →</span>
+                        <span style={{ color: 'var(--nv-orange-text)', fontSize: '14px', fontWeight: '600' }}>Open workspace →</span>
                       </button>
 
                       {isExp && (
                         <div className="est-package-workspace">
                           <BidWorkspaceNav step={bidWorkspaceStep} pkg={pkg} plans={plans} items={scopeItems[pkg.id] || []} submissions={submissions} loading={bidWorkspaceLoading[pkg.id]} error={bidWorkspaceErrors[pkg.id]} onRetry={() => { loadBidDetail(pkg.id); loadScopeItems(pkg.id) }} onBack={() => { if (!leaveScope()) return; setExpandedBid(null); setShowCreateBid(false) }} onChange={step => { if (step !== bidWorkspaceStep && !leaveScope()) return; setBidWorkspaceStep(step); if (step === 'compare') { loadLevelingEntries(pkg.id) } }} />
                           <div className="est-step-panel" hidden={bidWorkspaceStep !== 'proposal'}>
-                          {pkg.description && <p style={{ fontSize: '13px', color: '#6b7280', margin: '0 0 1rem' }}>{pkg.description}</p>}
+                          {pkg.description && <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 1rem' }}>{pkg.description}</p>}
                           {pkg.scope_of_work && (
-                            <div style={{ background: '#f9fafb', border: '1px solid #f0f0f0', borderRadius: '6px', padding: '1rem', marginBottom: '1.25rem' }}>
-                              <div style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '6px' }}>Scope of work</div>
-                              <div style={{ fontSize: '13px', color: '#4b5563', lineHeight: '1.7', whiteSpace: 'pre-wrap' }}>{pkg.scope_of_work}</div>
+                            <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-dim)', borderRadius: '6px', padding: '1rem', marginBottom: '1.25rem' }}>
+                              <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', marginBottom: '6px' }}>Scope of work</div>
+                              <div style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', lineHeight: '1.7', whiteSpace: 'pre-wrap' }}>{pkg.scope_of_work}</div>
                             </div>
                           )}
 
@@ -6417,7 +6414,7 @@ ${planLinks.map(p => p.url
                               {(pkg.status === 'won' || pkg.status === 'lost' || pkg.status === 'closed') && <button style={s.btnSm('orange')} onClick={() => setBidStatus(pkg.id, 'open')}>Re-open</button>}
                               {editingBidId === pkg.id
                                 ? <>
-                                    <input type="date" style={{ ...s.input, width: 'auto', padding: '6px 10px', fontSize: '13px' }} value={editBidDueDate} onChange={e => setEditBidDueDate(e.target.value)} />
+                                    <input type="date" style={{ ...s.input, width: 'auto', padding: '6px 10px', fontSize: '14px' }} value={editBidDueDate} onChange={e => setEditBidDueDate(e.target.value)} />
                                     <button style={s.btnSm('green')} onClick={() => saveBidDueDate(pkg.id)}>Save</button>
                                     <button style={s.btnSm('gray')} onClick={() => setEditingBidId(null)}>Cancel</button>
                                   </>
@@ -6428,14 +6425,14 @@ ${planLinks.map(p => p.url
                           </div>
                           {/* Create Job from Bid form */}
                           {showCreateJobFor === pkg.id && (
-                            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '1.25rem', marginBottom: '1rem' }}>
-                              <p style={{ fontSize: '11px', fontWeight: '700', color: '#16a34a', letterSpacing: '2px', textTransform: 'uppercase', margin: '0 0 1rem' }}>🏗 Create job from bid — {pkg.title}</p>
+                            <div style={{ background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '8px', padding: '1.25rem', marginBottom: '1rem' }}>
+                              <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-green)', letterSpacing: '2px', textTransform: 'uppercase', margin: '0 0 1rem' }}>🏗 Create job from bid — {pkg.title}</p>
                               {(() => {
                                 const det = bidDetails[pkg.id] || {}
                                 const awardedSub = (det.submissions || []).find(s => s.status === 'awarded')
                                 return (
                                   <>
-                                    {awardedSub && <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 1rem' }}>Awarded to: <strong style={{ color: '#16a34a' }}>{awardedSub.company_name}</strong> — a subcontract will be auto-created for their scope.</p>}
+                                    {awardedSub && <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0 0 1rem' }}>Awarded to: <strong style={{ color: 'var(--nv-green)' }}>{awardedSub.company_name}</strong> — a subcontract will be auto-created for their scope.</p>}
                                     <div style={{ ...s.grid3, marginBottom: '12px' }} className="rx-grid-3">
                                       <div>
                                         <label style={s.label}>Job number *</label>
@@ -6452,7 +6449,7 @@ ${planLinks.map(p => p.url
                                       </div>
                                     </div>
                                     {createJobFromBidError && (
-                                      <div style={{ marginBottom: '10px', padding: '10px 14px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', fontSize: '12px', color: '#dc2626' }}>
+                                      <div style={{ marginBottom: '10px', padding: '10px 14px', background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '6px', fontSize: '13px', color: 'var(--nv-red)' }}>
                                         {createJobFromBidError}
                                       </div>
                                     )}
@@ -6476,22 +6473,22 @@ ${planLinks.map(p => p.url
                             const items = scopeItems[pkg.id] || []
                             const entries = levelingEntries[pkg.id] || []
                             const trades = [...new Set(items.map(i => i.trade || 'General'))]
-                            if (items.length === 0) return <div style={{ padding: '1rem', fontSize: '13px', color: '#6b7280', marginBottom: '1rem' }}>Add scope items to see the coverage matrix.</div>
+                            if (items.length === 0) return <div style={{ padding: '1rem', fontSize: '14px', color: 'var(--nv-text-secondary)', marginBottom: '1rem' }}>Add scope items to see the coverage matrix.</div>
                             return (
-                              <div style={{ marginBottom: '1.5rem', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', overflow: 'hidden' }}>
-                                <div style={{ padding: '12px 16px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                  <span style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Superintendent Scope Matrix</span>
-                                  <span style={{ fontSize: '11px', color: '#6b7280' }}>{subs.length} sub{subs.length !== 1 ? 's' : ''} · {items.length} scope items</span>
+                              <div style={{ marginBottom: '1.5rem', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', overflow: 'hidden' }}>
+                                <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--nv-border-dim)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                  <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Superintendent Scope Matrix</span>
+                                  <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{subs.length} sub{subs.length !== 1 ? 's' : ''} · {items.length} scope items</span>
                                 </div>
                                 <div style={{ overflowX: 'auto' }}>
-                                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: '500px' }}>
+                                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '500px' }}>
                                     <thead>
-                                      <tr style={{ background: '#f9fafb', borderBottom: '1px solid #e5e7eb' }}>
-                                        <th style={{ padding: '8px 12px', textAlign: 'left', color: '#6b7280', fontSize: '11px', letterSpacing: '1px', textTransform: 'uppercase', fontWeight: '700', minWidth: '200px' }}>Scope item</th>
+                                      <tr style={{ background: 'var(--nv-surface-alt)', borderBottom: '1px solid var(--nv-border)' }}>
+                                        <th style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', minWidth: '200px', background: 'var(--nv-surface-alt)' }}>Scope item</th>
                                         {subs.map(sub => (
-                                          <th key={sub.id} style={{ padding: '8px 12px', textAlign: 'center', color: sub.status === 'awarded' ? '#16a34a' : '#666', fontSize: '11px', letterSpacing: '0.5px', fontWeight: '700', whiteSpace: 'nowrap' }}>
+                                          <th key={sub.id} style={{ padding: '8px 12px', textAlign: 'center', color: sub.status === 'awarded' ? 'var(--nv-green)' : 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '700', whiteSpace: 'nowrap' }}>
                                             {sub.company_name}
-                                            {sub.status === 'awarded' && <span style={{ display: 'block', fontSize: '10px', color: '#16a34a', letterSpacing: '1px' }}>AWARDED</span>}
+                                            {sub.status === 'awarded' && <span style={{ display: 'block', fontSize: '12px', color: 'var(--nv-green)' }}>AWARDED</span>}
                                           </th>
                                         ))}
                                       </tr>
@@ -6502,15 +6499,15 @@ ${planLinks.map(p => p.url
                                         return (
                                           <>
                                             <tr key={`trade-${trade}`}>
-                                              <td colSpan={subs.length + 1} style={{ padding: '6px 12px', background: '#ffffff', fontSize: '10px', fontWeight: '700', color: '#e8590c', letterSpacing: '2px', textTransform: 'uppercase' }}>{trade}</td>
+                                              <td colSpan={subs.length + 1} style={{ padding: '6px 12px', background: 'var(--nv-surface)', fontSize: '12px', fontWeight: '700', color: 'var(--nv-orange-text)', letterSpacing: '2px', textTransform: 'uppercase' }}>{trade}</td>
                                             </tr>
                                             {tradeItems.map(item => {
                                               const awardedEntry = awardedSub ? entries.find(e => e.bid_scope_item_id === item.id && e.bid_submission_id === awardedSub.id) : null
                                               const isGap = awardedSub && awardedEntry?.included === false
                                               return (
-                                                <tr key={item.id} style={{ borderBottom: '1px solid #111', background: isGap ? 'rgba(255,107,107,0.06)' : 'transparent' }}>
-                                                  <td style={{ padding: '9px 12px', color: isGap ? '#dc2626' : '#ccc' }}>
-                                                    {isGap && <span style={{ color: '#dc2626', fontWeight: '700', marginRight: '4px' }}>⚠</span>}
+                                                <tr key={item.id} style={{ borderBottom: '1px solid var(--nv-border-dim)', background: isGap ? 'rgba(255,107,107,0.06)' : 'transparent' }}>
+                                                  <td style={{ padding: '9px 12px', color: isGap ? 'var(--nv-red)' : 'var(--nv-text-tertiary)' }}>
+                                                    {isGap && <span style={{ color: 'var(--nv-red)', fontWeight: '700', marginRight: '4px' }}>⚠</span>}
                                                     {item.description}
                                                   </td>
                                                   {subs.map(sub => {
@@ -6519,12 +6516,12 @@ ${planLinks.map(p => p.url
                                                     return (
                                                       <td key={sub.id} style={{ padding: '9px 12px', textAlign: 'center' }}>
                                                         {included === null
-                                                          ? <span style={{ color: '#374151', fontSize: '11px' }}>—</span>
+                                                          ? <span style={{ color: 'var(--nv-text-primary)', fontSize: '12px' }}>—</span>
                                                           : included
-                                                            ? <span style={{ color: '#16a34a', fontWeight: '700', fontSize: '13px' }}>✓</span>
-                                                            : <span style={{ color: '#dc2626', fontWeight: '700', fontSize: '13px' }}>✗</span>
+                                                            ? <span style={{ color: 'var(--nv-green)', fontWeight: '700', fontSize: '14px' }}>✓</span>
+                                                            : <span style={{ color: 'var(--nv-red)', fontWeight: '700', fontSize: '14px' }}>✗</span>
                                                         }
-                                                        {entry?.amount > 0 && <div style={{ fontSize: '10px', color: '#6b7280', marginTop: '2px' }}>${Number(entry.amount).toLocaleString()}</div>}
+                                                        {entry?.amount > 0 && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>${Number(entry.amount).toLocaleString()}</div>}
                                                       </td>
                                                     )
                                                   })}
@@ -6536,10 +6533,10 @@ ${planLinks.map(p => p.url
                                       })}
                                     </tbody>
                                     <tfoot>
-                                      <tr style={{ borderTop: '1px solid #e5e7eb', background: '#f9fafb' }}>
-                                        <td style={{ padding: '10px 12px', fontSize: '12px', fontWeight: '700', color: '#6b7280' }}>Total bid</td>
+                                      <tr style={{ borderTop: '1px solid var(--nv-border)', background: 'var(--nv-surface-alt)' }}>
+                                        <td style={{ padding: '10px 12px', fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Total bid</td>
                                         {subs.map(sub => (
-                                          <td key={sub.id} style={{ padding: '10px 12px', textAlign: 'center', fontWeight: '800', fontSize: '14px', color: sub.status === 'awarded' ? '#16a34a' : '#111827' }}>
+                                          <td key={sub.id} style={{ padding: '10px 12px', textAlign: 'center', fontWeight: '800', fontSize: '14px', color: sub.status === 'awarded' ? 'var(--nv-green)' : 'var(--nv-text-primary)' }}>
                                             ${Number(sub.amount).toLocaleString()}
                                           </td>
                                         ))}
@@ -6548,7 +6545,7 @@ ${planLinks.map(p => p.url
                                   </table>
                                 </div>
                                 {items.some(item => { const aEntry = awardedSub && entries.find(e => e.bid_scope_item_id === item.id && e.bid_submission_id === awardedSub.id); return aEntry?.included === false }) && (
-                                  <div style={{ padding: '10px 14px', background: '#fef2f2', borderTop: '1px solid #2a1a1a', fontSize: '12px', color: '#dc2626' }}>
+                                  <div style={{ padding: '10px 14px', background: 'var(--nv-red-bg)', borderTop: '1px solid var(--nv-red-border)', fontSize: '13px', color: 'var(--nv-red)' }}>
                                     ⚠ Gap detected — awarded sub excluded one or more scope items. Confirm coverage with another subcontractor.
                                   </div>
                                 )}
@@ -6560,13 +6557,13 @@ ${planLinks.map(p => p.url
                             const apms = teamMembers.filter(m => m.role === 'apm')
                             if (!apms.length) return null
                             return (
-                              <div style={{ marginBottom: '1.5rem', padding: '12px 14px', background: '#f9fafb', border: '1px solid #f0f0f0', borderRadius: '8px' }}>
-                                <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase', margin: '0 0 10px' }}>APM Access</p>
+                              <div style={{ marginBottom: '1.5rem', padding: '12px 14px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-dim)', borderRadius: '8px' }}>
+                                <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', margin: '0 0 10px' }}>APM Access</p>
                                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                                   {apms.map(apm => {
                                     const hasAccess = (pkg.allowed_users || []).includes(apm.id)
                                     return (
-                                      <button key={apm.id} style={{ padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', border: `1px solid ${hasAccess ? '#16a34a' : '#333'}`, background: hasAccess ? '#dcfce7' : '#111', color: hasAccess ? '#16a34a' : '#555', transition: 'all 0.15s' }} onClick={() => toggleBidAccess(pkg.id, apm.id)}>
+                                      <button key={apm.id} style={{ padding: '4px 12px', borderRadius: '20px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', border: `1px solid ${hasAccess ? 'var(--nv-green)' : 'var(--nv-border-dim)'}`, background: hasAccess ? 'var(--nv-green-bg)' : 'var(--nv-surface-inset)', color: hasAccess ? 'var(--nv-green)' : 'var(--nv-text-secondary)', transition: 'all 0.15s' }} onClick={() => toggleBidAccess(pkg.id, apm.id)}>
                                         {hasAccess ? '✓ ' : ''}{apm.full_name || apm.email}
                                       </button>
                                     )
@@ -6579,11 +6576,11 @@ ${planLinks.map(p => p.url
                           </div>
                           {/* Plans */}
                           <div className="est-step-panel" hidden={bidWorkspaceStep !== 'plans'}>
-                            <h3 style={{ margin: '0 0 12px', color: '#e3e9ef' }}>Project documents</h3>
-                            <p style={{ color: '#b2bbc5', fontSize: '13px', marginBottom: '20px' }}>Upload the current drawings, specifications, and addenda. Use clear revision names so the team can identify the current set.</p>
+                            <h3 style={{ margin: '0 0 12px', color: 'var(--nv-text-primary)' }}>Project documents</h3>
+                            <p style={{ color: 'var(--nv-text-tertiary)', fontSize: '14px', marginBottom: '20px' }}>Upload the current drawings, specifications, and addenda. Use clear revision names so the team can identify the current set.</p>
                           <div style={{ marginBottom: '1.5rem' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                              <span style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Plans & documents ({plans.length})</span>
+                              <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Plans & documents ({plans.length})</span>
                               <label style={{ ...s.btnSm('orange'), cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
                                 {uploadingPlanFor === pkg.id ? 'Uploading...' : '+ Upload'}
                                 <input type="file" accept=".pdf,.dwg,.dxf,.png,.jpg,.jpeg,.xlsx,.docx" style={{ display: 'none' }}
@@ -6591,12 +6588,12 @@ ${planLinks.map(p => p.url
                                   onChange={e => e.target.files[0] && uploadPlan(pkg.id, e.target.files[0])} />
                               </label>
                             </div>
-                            {plans.length === 0 ? <p style={{ fontSize: '13px', color: '#6b7280' }}>No plans uploaded yet.</p> : plans.map(plan => (
-                              <div key={plan.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: '#f9fafb', borderRadius: '6px', marginBottom: '4px' }}>
-                                <span style={{ fontSize: '13px', color: '#374151' }}>📄 {plan.file_name}</span>
+                            {plans.length === 0 ? <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>No plans uploaded yet.</p> : plans.map(plan => (
+                              <div key={plan.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'var(--nv-surface-alt)', borderRadius: '6px', marginBottom: '4px' }}>
+                                <span style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>📄 {plan.file_name}</span>
                                 <div style={{ display: 'flex', gap: '6px' }}>
                                   <button style={s.btnSm('gray')} onClick={() => openPlan(plan.storage_path)}>Open</button>
-                                  <button style={s.btnSm('red')} onClick={() => deletePlan(plan, pkg.id)}>Delete</button>
+                                  <button className="nv-del" style={s.btnSm('gray')} onClick={() => deletePlan(plan, pkg.id)}>Delete</button>
                                 </div>
                               </div>
                             ))}
@@ -6607,27 +6604,27 @@ ${planLinks.map(p => p.url
                           <div className="est-step-panel" hidden={bidWorkspaceStep !== 'quotes'}>
                           <div style={{ marginBottom: '1.5rem' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                              <span style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Invited subs ({invitations.length})</span>
+                              <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Invited subs ({invitations.length})</span>
                               {showInviteFor !== pkg.id && pkg.status === 'open' && (
                                 <button style={s.btnSm('orange')} onClick={() => { setShowInviteFor(pkg.id); setSelectedEmails([]) }}>+ Invite subs</button>
                               )}
                             </div>
 
                             {showInviteFor === pkg.id && (
-                              <div style={{ background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '8px', padding: '1rem', marginBottom: '0.75rem' }}>
-                                <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 0.75rem' }}>
+                              <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', padding: '1rem', marginBottom: '0.75rem' }}>
+                                <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', margin: '0 0 0.75rem' }}>
                                   Select from approved directory
                                 </p>
-                                {uninvited.length === 0 ? <p style={{ fontSize: '13px', color: '#6b7280', margin: '0 0 0.75rem' }}>All directory subs have already been invited.</p> : (
+                                {uninvited.length === 0 ? <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 0.75rem' }}>All directory subs have already been invited.</p> : (
                                   <div style={{ maxHeight: '220px', overflowY: 'auto', marginBottom: '0.75rem' }}>
                                     {uninvited.map(sub => (
-                                      <label key={sub.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '7px 0', cursor: 'pointer', borderBottom: '1px solid #f0f0f0' }}>
+                                      <label key={sub.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '7px 0', cursor: 'pointer', borderBottom: '1px solid var(--nv-border-dim)' }}>
                                         <input type="checkbox" checked={selectedEmails.includes(sub.email)}
                                           onChange={e => setSelectedEmails(prev => e.target.checked ? [...prev, sub.email] : prev.filter(em => em !== sub.email))}
                                           style={{ accentColor: '#e8590c', width: '16px', height: '16px' }} />
-                                        <span style={{ fontSize: '13px', color: '#111827', fontWeight: '600' }}>{sub.company_name}</span>
-                                        {sub.trade && <span style={{ fontSize: '11px', color: '#6b7280' }}>{sub.trade}</span>}
-                                        {sub.email && <span style={{ fontSize: '11px', color: '#6b7280' }}>{sub.email}</span>}
+                                        <span style={{ fontSize: '14px', color: 'var(--nv-text-primary)', fontWeight: '600' }}>{sub.company_name}</span>
+                                        {sub.trade && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{sub.trade}</span>}
+                                        {sub.email && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{sub.email}</span>}
                                       </label>
                                     ))}
                                   </div>
@@ -6648,7 +6645,7 @@ ${planLinks.map(p => p.url
                                 <input
                                   type="email"
                                   placeholder="Invite by email — they'll be sent a link to register"
-                                  style={{ ...s.input, flex: 1, minWidth: '220px', fontSize: '13px', padding: '8px 12px' }}
+                                  style={{ ...s.input, flex: 1, minWidth: '220px', fontSize: '14px', padding: '8px 12px' }}
                                   value={quickInviteEmail[pkg.id] || ''}
                                   onChange={e => setQuickInviteEmail(prev => ({ ...prev, [pkg.id]: e.target.value }))}
                                   onKeyDown={e => e.key === 'Enter' && sendQuickInvite(pkg.id, pkg)}
@@ -6659,7 +6656,7 @@ ${planLinks.map(p => p.url
                                   onClick={() => sendQuickInvite(pkg.id, pkg)}>
                                   {quickInviteSending === pkg.id ? 'Sending...' : 'Send invite'}
                                 </button>
-                                {quickInviteMsg[pkg.id] && <span style={{ fontSize: '12px', color: '#16a34a' }}>{quickInviteMsg[pkg.id]}</span>}
+                                {quickInviteMsg[pkg.id] && <span style={{ fontSize: '13px', color: 'var(--nv-green)' }}>{quickInviteMsg[pkg.id]}</span>}
                               </div>
                             )}
 
@@ -6667,11 +6664,11 @@ ${planLinks.map(p => p.url
                               const subEntry = directory.find(d => d.email === inv.sub_email)
                               const invBadge = inv.status === 'submitted' ? 'approved' : inv.status === 'declined' ? 'rejected' : 'pending'
                               return (
-                                <div key={inv.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: '#f9fafb', borderRadius: '6px', marginBottom: '4px' }}>
-                                  <span style={{ fontSize: '13px', color: '#374151', fontWeight: '600' }}>{subEntry?.company_name || inv.sub_email}</span>
+                                <div key={inv.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'var(--nv-surface-alt)', borderRadius: '6px', marginBottom: '4px' }}>
+                                  <span style={{ fontSize: '14px', color: 'var(--nv-text-primary)', fontWeight: '600' }}>{subEntry?.company_name || inv.sub_email}</span>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                     <span style={s.badge(invBadge)}>{inv.status}</span>
-                                    <button onClick={() => uninviteSub(inv.id, pkg.id)} style={{ background: 'none', border: '1px solid #3a1a1a', borderRadius: '6px', color: '#dc2626', fontSize: '11px', fontWeight: '700', cursor: 'pointer', padding: '3px 10px' }}>Remove</button>
+                                    <button className="nv-del" onClick={() => uninviteSub(inv.id, pkg.id)} style={{ background: 'none', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-red)', fontSize: '12px', fontWeight: '700', cursor: 'pointer', padding: '3px 10px' }}>Remove</button>
                                   </div>
                                 </div>
                               )
@@ -6682,7 +6679,7 @@ ${planLinks.map(p => p.url
                           <div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                <span style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Submitted bids ({submissions.length})</span>
+                                <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Submitted bids ({submissions.length})</span>
                                 {submissions.length >= 2 && (
                                   <button style={s.btnSm(showBidCompare === pkg.id ? 'orange' : 'gray')} onClick={() => setShowBidCompare(showBidCompare === pkg.id ? null : pkg.id)}>
                                     {showBidCompare === pkg.id ? 'List view' : 'Compare'}
@@ -6695,8 +6692,8 @@ ${planLinks.map(p => p.url
                             </div>
 
                             {showManualBidFor === pkg.id && (
-                              <div style={{ background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '8px', padding: '1rem', marginBottom: '12px' }}>
-                                <p style={{ margin: '0 0 12px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Enter bid received by email/phone</p>
+                              <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', padding: '1rem', marginBottom: '12px' }}>
+                                <p style={{ margin: '0 0 12px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Enter bid received by email/phone</p>
                                 <div style={{ ...s.grid2, marginBottom: '10px' }} className="rx-grid-2">
                                   <div>
                                     <label style={s.label}>Company name *</label>
@@ -6713,7 +6710,7 @@ ${planLinks.map(p => p.url
                                 </div>
                                 <div style={{ marginBottom: '12px' }}>
                                   <label style={s.label}>Attach estimate (PDF/image)</label>
-                                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => setManualBidFile(e.target.files[0] || null)} style={{ fontSize: '13px', color: '#6b7280' }} />
+                                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => setManualBidFile(e.target.files[0] || null)} style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }} />
                                 </div>
                                 <button style={{ ...s.btn, opacity: submittingManualBid || !manualBidForm.company_name || !manualBidForm.amount ? 0.6 : 1 }} disabled={submittingManualBid || !manualBidForm.company_name || !manualBidForm.amount} onClick={() => submitManualBid(pkg.id)}>
                                   {submittingManualBid ? 'Saving...' : 'Save bid'}
@@ -6721,19 +6718,19 @@ ${planLinks.map(p => p.url
                               </div>
                             )}
 
-                            {submissions.length === 0 ? <p style={{ fontSize: '13px', color: '#6b7280' }}>No bids submitted yet.</p> : showBidCompare === pkg.id ? (() => {
+                            {submissions.length === 0 ? <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>No bids submitted yet.</p> : showBidCompare === pkg.id ? (() => {
                               const sorted = [...submissions].filter(s => s.status !== 'rejected').sort((a, b) => Number(a.amount) - Number(b.amount))
                               const low = sorted.length > 0 ? Number(sorted[0].amount) : 0
                               return (
-                                <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', overflowX: 'auto' }}>
-                                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                                <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', overflowX: 'auto' }}>
+                                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                                     <thead>
-                                      <tr style={{ borderBottom: '1px solid #e5e7eb' }}>
-                                        <th style={{ padding: '10px 12px', textAlign: 'left', color: '#6b7280', fontSize: '11px', letterSpacing: '1px', textTransform: 'uppercase', fontWeight: '700' }}>Rank</th>
-                                        <th style={{ padding: '10px 12px', textAlign: 'left', color: '#6b7280', fontSize: '11px', letterSpacing: '1px', textTransform: 'uppercase', fontWeight: '700' }}>Company</th>
-                                        <th style={{ padding: '10px 12px', textAlign: 'right', color: '#6b7280', fontSize: '11px', letterSpacing: '1px', textTransform: 'uppercase', fontWeight: '700' }}>Bid amount</th>
-                                        <th style={{ padding: '10px 12px', textAlign: 'right', color: '#6b7280', fontSize: '11px', letterSpacing: '1px', textTransform: 'uppercase', fontWeight: '700' }}>vs Low</th>
-                                        <th style={{ padding: '10px 12px', textAlign: 'left', color: '#6b7280', fontSize: '11px', letterSpacing: '1px', textTransform: 'uppercase', fontWeight: '700' }}>Notes</th>
+                                      <tr style={{ borderBottom: '1px solid var(--nv-border)' }}>
+                                        <th style={{ padding: '10px 12px', textAlign: 'left', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Rank</th>
+                                        <th style={{ padding: '10px 12px', textAlign: 'left', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Company</th>
+                                        <th style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Bid amount</th>
+                                        <th style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>vs Low</th>
+                                        <th style={{ padding: '10px 12px', textAlign: 'left', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Notes</th>
                                         <th style={{ padding: '10px 12px' }}></th>
                                       </tr>
                                     </thead>
@@ -6743,20 +6740,20 @@ ${planLinks.map(p => p.url
                                         const isLow = rank === 0
                                         const isAwarded = sub.status === 'awarded'
                                         return (
-                                          <tr key={sub.id} style={{ borderBottom: '1px solid #111', background: isLow ? 'rgba(74,222,128,0.04)' : isAwarded ? 'rgba(74,222,128,0.07)' : 'transparent' }}>
-                                            <td style={{ padding: '10px 12px', color: isLow ? '#16a34a' : '#666', fontWeight: '700', fontSize: '12px' }}>#{rank + 1}{isLow && ' ★'}</td>
+                                          <tr key={sub.id} style={{ borderBottom: '1px solid var(--nv-border-dim)', background: isLow ? 'rgba(74,222,128,0.04)' : isAwarded ? 'rgba(74,222,128,0.07)' : 'transparent' }}>
+                                            <td style={{ padding: '10px 12px', color: isLow ? 'var(--nv-green)' : 'var(--nv-text-secondary)', fontWeight: '700', fontSize: '13px' }}>#{rank + 1}{isLow && ' ★'}</td>
                                             <td style={{ padding: '10px 12px' }}>
                                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                <span style={{ color: '#111827', fontWeight: '600' }}>{sub.company_name}</span>
+                                                <span style={{ color: 'var(--nv-text-primary)', fontWeight: '600' }}>{sub.company_name}</span>
                                                 {isAwarded && <span style={s.badge('approved')}>awarded</span>}
-                                                {!sub.sub_id && <span style={{ fontSize: '10px', color: '#666', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '4px', padding: '2px 6px' }}>manual</span>}
+                                                {!sub.sub_id && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '4px', padding: '2px 6px' }}>manual</span>}
                                               </div>
                                             </td>
-                                            <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '800', fontSize: '15px', color: isLow ? '#16a34a' : '#111827' }}>${Number(sub.amount).toLocaleString()}</td>
-                                            <td style={{ padding: '10px 12px', textAlign: 'right', color: isLow ? '#555' : '#e8590c', fontSize: '13px', fontWeight: '600' }}>
+                                            <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '800', fontSize: '15px', color: isLow ? 'var(--nv-green)' : 'var(--nv-text-primary)' }}>${Number(sub.amount).toLocaleString()}</td>
+                                            <td style={{ padding: '10px 12px', textAlign: 'right', color: isLow ? 'var(--nv-text-secondary)' : 'var(--nv-orange-text)', fontSize: '14px', fontWeight: '600' }}>
                                               {isLow ? '—' : `+$${diff.toLocaleString()}`}
                                             </td>
-                                            <td style={{ padding: '10px 12px', color: '#6b7280', fontSize: '12px', maxWidth: '180px' }}>{sub.notes || '—'}</td>
+                                            <td style={{ padding: '10px 12px', color: 'var(--nv-text-secondary)', fontSize: '13px', maxWidth: '180px' }}>{sub.notes || '—'}</td>
                                             <td style={{ padding: '10px 12px' }}>
                                               <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
                                                 {sub.doc_url && <button style={s.btnSm('gray')} onClick={() => openBidDoc(sub.doc_url)}>📎</button>}
@@ -6777,18 +6774,18 @@ ${planLinks.map(p => p.url
                                 </div>
                               )
                             })() : submissions.map(sub => (
-                              <div key={sub.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: '#f9fafb', borderRadius: '8px', marginBottom: '6px', flexWrap: 'wrap', gap: '12px', border: sub.status === 'awarded' ? '1px solid #1a4a1a' : '1px solid transparent' }}>
+                              <div key={sub.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: 'var(--nv-surface-alt)', borderRadius: '8px', marginBottom: '6px', flexWrap: 'wrap', gap: '12px', border: sub.status === 'awarded' ? '1px solid var(--nv-green-border)' : '1px solid transparent' }}>
                                 <div style={{ flex: 1, minWidth: '180px' }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '3px' }}>
-                                    <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{sub.company_name}</span>
+                                    <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{sub.company_name}</span>
                                     <span style={s.badge(sub.status === 'awarded' ? 'approved' : sub.status === 'rejected' ? 'rejected' : 'pending')}>{sub.status}</span>
-                                    {!sub.sub_id && <span style={{ fontSize: '10px', color: '#666', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '4px', padding: '2px 6px', letterSpacing: '0.5px' }}>manual entry</span>}
+                                    {!sub.sub_id && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '4px', padding: '2px 6px' }}>manual entry</span>}
                                   </div>
-                                  {sub.notes && <p style={{ fontSize: '12px', color: '#6b7280', margin: '0', lineHeight: '1.5' }}>{sub.notes}</p>}
-                                  <span style={{ fontSize: '11px', color: '#6b7280' }}>{new Date(sub.submitted_at).toLocaleDateString()}</span>
+                                  {sub.notes && <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0', lineHeight: '1.5' }}>{sub.notes}</p>}
+                                  <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{new Date(sub.submitted_at).toLocaleDateString()}</span>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                  <span style={{ fontSize: '20px', fontWeight: '800', color: sub.status === 'awarded' ? '#16a34a' : '#111827' }}>${Number(sub.amount).toLocaleString()}</span>
+                                  <span style={{ fontSize: '20px', fontWeight: '800', color: sub.status === 'awarded' ? 'var(--nv-green)' : 'var(--nv-text-primary)' }}>${Number(sub.amount).toLocaleString()}</span>
                                   {sub.doc_url && (
                                     <button style={s.btnSm('gray')} onClick={() => openBidDoc(sub.doc_url)}>📎 Estimate</button>
                                   )}
@@ -6814,8 +6811,8 @@ ${planLinks.map(p => p.url
                             <div hidden={bidWorkspaceStep !== 'scope'}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                               <div>
-                                <span style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Scope Builder</span>
-                                {(scopeItems[pkg.id] || []).length > 0 && <span style={{ marginLeft: '8px', fontSize: '11px', color: '#6b7280' }}>{(scopeItems[pkg.id] || []).length} items</span>}
+                                <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Scope Builder</span>
+                                {(scopeItems[pkg.id] || []).length > 0 && <span style={{ marginLeft: '8px', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{(scopeItems[pkg.id] || []).length} items</span>}
                               </div>
                               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                                 <button style={s.btnSm('gray')} onClick={() => { setShowScopeTemplate(showScopeTemplate === pkg.id ? null : pkg.id); if (showScopeTemplate !== pkg.id) loadScopeItems(pkg.id) }}>
@@ -6911,8 +6908,8 @@ ${planLinks.map(p => p.url
                                 ],
                               }
                               return (
-                                <div style={{ background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '8px', padding: '14px', marginBottom: '12px' }}>
-                                  <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase', margin: '0 0 10px' }}>Load scope template</p>
+                                <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', padding: '14px', marginBottom: '12px' }}>
+                                  <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', margin: '0 0 10px' }}>Load scope template</p>
                                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
                                     {Object.keys(TEMPLATES).map(tpl => (
                                       <button key={tpl} style={{ ...s.btnSm('gray') }} onClick={() => bulkAddScopeItems(pkg.id, TEMPLATES[tpl])}>
@@ -6920,14 +6917,14 @@ ${planLinks.map(p => p.url
                                       </button>
                                     ))}
                                   </div>
-                                  <p style={{ fontSize: '11px', color: '#6b7280', margin: 0 }}>Loads standard scope items for that project type. Delete any that don't apply.</p>
+                                  <p style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', margin: 0 }}>Loads standard scope items for that project type. Delete any that don't apply.</p>
                                 </div>
                               )
                             })()}
 
                             {/* Add scope item form */}
                             {addingScopeItem === pkg.id && (
-                              <div style={{ background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '8px', padding: '14px', marginBottom: '12px' }}>
+                              <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', padding: '14px', marginBottom: '12px' }}>
                                 <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr 120px auto', gap: '8px', alignItems: 'flex-end', marginBottom: '10px' }} className="rx-grid-2">
                                   <div>
                                     <label style={s.label}>Trade / Division</label>
@@ -6988,7 +6985,7 @@ ${planLinks.map(p => p.url
             {activeTab === 'nv-directory' && (
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>
+                  <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>
                     Internal team — {teamMembers.length} member{teamMembers.length !== 1 ? 's' : ''}
                   </p>
                   <button style={s.btnSm('orange')} onClick={() => { setShowTeamInviteForm(v => !v); setTeamInviteMsg(null) }}>
@@ -7000,7 +6997,7 @@ ${planLinks.map(p => p.url
                   <div style={s.formBox}>
                     <p style={s.formTitle}>Invite team member</p>
                     {teamInviteMsg && (
-                      <p style={{ fontSize: '13px', color: teamInviteMsg.ok ? '#16a34a' : '#dc2626', marginBottom: '1rem', marginTop: 0 }}>{teamInviteMsg.text}</p>
+                      <p style={{ fontSize: '14px', color: teamInviteMsg.ok ? 'var(--nv-green)' : 'var(--nv-red)', marginBottom: '1rem', marginTop: 0 }}>{teamInviteMsg.text}</p>
                     )}
                     <div style={{ ...s.grid2, marginBottom: '12px' }} className="rx-grid-2">
                       <div><label style={s.label}>Email *</label><input style={s.input} type="email" value={teamInviteForm.email} onChange={e => setTeamInviteForm(f => ({ ...f, email: e.target.value }))} placeholder="jane@email.com" /></div>
@@ -7023,13 +7020,13 @@ ${planLinks.map(p => p.url
                     <button style={{ ...s.btnSm('orange'), opacity: teamInviting || !teamInviteForm.email ? 0.6 : 1 }} disabled={teamInviting || !teamInviteForm.email} onClick={inviteTeamMember}>
                       {teamInviting ? 'Sending invite...' : 'Send invite'}
                     </button>
-                    <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '10px', marginBottom: 0 }}>They'll receive an email to set their password and access the system.</p>
+                    <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '10px', marginBottom: 0 }}>They'll receive an email to set their password and access the system.</p>
                   </div>
                 )}
-                <div style={{ marginBottom: '1.25rem', padding: '12px 14px', background: '#f9fafb', border: '1px solid #2a1a00', borderRadius: '8px' }}>
-                  <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>Fix existing user access</p>
-                  <p style={{ margin: '0 0 10px', fontSize: '12px', color: '#6b7280' }}>If a team member can log in but doesn't appear in the list above, use this to repair their profile.</p>
-                  {fixProfileMsg && <p style={{ fontSize: '13px', color: fixProfileMsg.ok ? '#16a34a' : '#dc2626', margin: '0 0 10px' }}>{fixProfileMsg.text}</p>}
+                <div style={{ marginBottom: '1.25rem', padding: '12px 14px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '8px' }}>
+                  <p style={{ margin: '0 0 10px', fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Fix existing user access</p>
+                  <p style={{ margin: '0 0 10px', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>If a team member can log in but doesn't appear in the list above, use this to repair their profile.</p>
+                  {fixProfileMsg && <p style={{ fontSize: '14px', color: fixProfileMsg.ok ? 'var(--nv-green)' : 'var(--nv-red)', margin: '0 0 10px' }}>{fixProfileMsg.text}</p>}
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
                     <div style={{ flex: '1', minWidth: '180px' }}>
                       <label style={s.label}>Email</label>
@@ -7051,7 +7048,7 @@ ${planLinks.map(p => p.url
                 </div>
 
                 {teamLoadError ? (
-                  <div style={{ ...s.emptyMsg, color: '#dc2626' }}>Could not load the team list: {teamLoadError}. Refresh to try again.</div>
+                  <div style={{ ...s.emptyMsg, color: 'var(--nv-red)' }}>Could not load the team list: {teamLoadError}. Refresh to try again.</div>
                 ) : teamMembers.length === 0 ? (
                   <div style={s.emptyMsg}>No team members yet. Create accounts in Supabase and assign a role.</div>
                 ) : teamMembers.map(member => {
@@ -7067,7 +7064,7 @@ ${planLinks.map(p => p.url
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                           <span style={s.roleBadge(member.role)}>{roleLabel(member.role)}</span>
-                          <span style={{ color: '#6b7280', fontSize: '16px' }}>{isExp ? '▲' : '▼'}</span>
+                          <span style={{ color: 'var(--nv-text-secondary)', fontSize: '16px' }}>{isExp ? '▲' : '▼'}</span>
                         </div>
                       </div>
 
@@ -7075,7 +7072,7 @@ ${planLinks.map(p => p.url
                         <div style={s.detail}>
                           {editingTeamId === member.id ? (
                             <>
-                              <p style={{ ...s.detailLabel, marginBottom: '1rem', fontSize: '12px' }}>Edit team member</p>
+                              <p style={{ ...s.detailLabel, marginBottom: '1rem', fontSize: '13px' }}>Edit team member</p>
                               <div style={{ ...s.grid2, marginBottom: '12px' }} className="rx-grid-2">
                                 <div><label style={s.label}>Full name</label><input style={s.input} value={editTeamForm.full_name} onChange={e => setEditTeamForm(f => ({ ...f, full_name: e.target.value }))} placeholder="Jane Smith" /></div>
                                 <div><label style={s.label}>Phone</label><input style={s.input} value={editTeamForm.phone} onChange={e => setEditTeamForm(f => ({ ...f, phone: e.target.value }))} placeholder="555-0100" /></div>
@@ -7084,14 +7081,14 @@ ${planLinks.map(p => p.url
                                 <label style={s.label}>Email</label>
                                 <input style={s.input} type="email" value={editTeamForm.email || ''} onChange={e => setEditTeamForm(f => ({ ...f, email: e.target.value }))} placeholder="jane@email.com" />
                                 {editTeamForm.email && editTeamForm.email !== teamMembers.find(m => m.id === editingTeamId)?.email && (
-                                  <p style={{ fontSize: '11px', color: '#e8590c', marginTop: '4px', marginBottom: 0 }}>A new invite will be sent to this address.</p>
+                                  <p style={{ fontSize: '12px', color: 'var(--nv-orange-text)', marginTop: '4px', marginBottom: 0 }}>A new invite will be sent to this address.</p>
                                 )}
                               </div>
                               <div style={{ marginBottom: '1.25rem' }}>
                                 <label style={s.label}>Company / title</label>
                                 <input style={s.input} value={editTeamForm.company_name} onChange={e => setEditTeamForm(f => ({ ...f, company_name: e.target.value }))} placeholder="Project Manager" />
                               </div>
-                              {teamEditMsg && <p style={{ fontSize: '12px', color: teamEditMsg.ok ? '#16a34a' : '#dc2626', margin: '0 0 10px', wordBreak: 'break-all' }}>{teamEditMsg.text}</p>}
+                              {teamEditMsg && <p style={{ fontSize: '13px', color: teamEditMsg.ok ? 'var(--nv-green)' : 'var(--nv-red)', margin: '0 0 10px', wordBreak: 'break-all' }}>{teamEditMsg.text}</p>}
                               <div style={{ display: 'flex', gap: '8px' }}>
                                 <button onClick={saveTeamEdit} disabled={savingTeamEdit} style={{ ...s.btnSm('orange'), opacity: savingTeamEdit ? 0.6 : 1 }}>{savingTeamEdit ? 'Saving...' : 'Save'}</button>
                                 <button onClick={() => { setEditingTeamId(null); setTeamEditMsg(null) }} style={s.btnSm('gray')}>Cancel</button>
@@ -7113,7 +7110,7 @@ ${planLinks.map(p => p.url
                                   setEditTeamForm({ full_name: member.full_name || '', phone: member.phone || '', company_name: member.company_name || '' })
                                   setEditTeamForm(f => ({ ...f, email: member.email || '' }))
                                 }} style={s.btnSm('orange')}>Edit details</button>
-                                <button onClick={() => deleteTeamMember(member)} style={s.btnSm('red')}>Remove</button>
+                                <button className="nv-del" onClick={() => deleteTeamMember(member)} style={s.btnSm('gray')}>Remove</button>
                               </div>
 
                               {/* Role changer */}
@@ -7142,13 +7139,13 @@ ${planLinks.map(p => p.url
                                 <div>
                                   <div style={s.detailLabel}>Assigned jobs</div>
                                   {memberAssigns.length === 0 ? (
-                                    <p style={{ fontSize: '13px', color: '#6b7280', margin: '6px 0 1rem' }}>Not assigned to any jobs yet.</p>
+                                    <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '6px 0 1rem' }}>Not assigned to any jobs yet.</p>
                                   ) : (
                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', margin: '6px 0 1rem' }}>
                                       {memberAssigns.map(a => (
-                                        <span key={a.id} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#4b5563', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '6px', padding: '4px 10px' }}>
+                                        <span key={a.id} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--nv-text-secondary)', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', padding: '4px 10px' }}>
                                           #{a.jobs?.job_number} — {a.jobs?.project_name}
-                                          <button onClick={() => removeApmFromJob(a.id)} style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '14px', padding: '0', lineHeight: 1 }}>×</button>
+                                          <button className="nv-del" onClick={() => removeApmFromJob(a.id)} style={{ background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '14px', padding: '0', lineHeight: 1 }}>×</button>
                                         </span>
                                       ))}
                                     </div>
@@ -7205,21 +7202,21 @@ ${planLinks.map(p => p.url
                 return 'estimating'
               }
               const STAGES = [
-                { key: 'lead',        label: 'LEAD',        color: '#9ca3af' },
-                { key: 'estimating',  label: 'ESTIMATING',  color: '#2563eb' },
-                { key: 'bid_out',     label: 'BID OUT',     color: '#e8590c' },
-                { key: 'negotiating', label: 'NEGOTIATING', color: '#d97706' },
-                { key: 'won',         label: 'WON',         color: '#16a34a' },
+                { key: 'lead',        label: 'LEAD',        color: 'var(--nv-text-tertiary)' },
+                { key: 'estimating',  label: 'ESTIMATING',  color: 'var(--nv-blue)' },
+                { key: 'bid_out',     label: 'BID OUT',     color: 'var(--nv-orange-text)' },
+                { key: 'negotiating', label: 'NEGOTIATING', color: 'var(--nv-yellow)' },
+                { key: 'won',         label: 'WON',         color: 'var(--nv-green)' },
               ]
               // Shared light-theme column styles; the 3px top stripe is the only stage color.
-              const colStyle = (color) => ({ minWidth: '230px', flex: '0 0 230px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderTop: `3px solid ${color}`, borderRadius: '10px', display: 'flex', flexDirection: 'column' })
+              const colStyle = (color) => ({ minWidth: '230px', flex: '0 0 230px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderTop: `3px solid ${color}`, borderRadius: '10px', display: 'flex', flexDirection: 'column' })
               const colHdrStyle = { background: 'var(--nv-surface-alt)', padding: '10px 14px', borderBottom: '1px solid var(--nv-border)', borderRadius: '8px 8px 0 0' }
-              const colLabelStyle = { fontSize: '11px', fontWeight: '800', color: '#374151', letterSpacing: '2px' }
-              const colCountStyle = { fontSize: '11px', fontWeight: '700', color: 'var(--nv-text-secondary)', background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '99px', padding: '1px 7px' }
+              const colLabelStyle = { fontSize: '12px', fontWeight: '800', color: 'var(--nv-text-primary)', letterSpacing: '2px' }
+              const colCountStyle = { fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '99px', padding: '1px 7px' }
               const colTotalStyle = { fontSize: '14px', fontWeight: '800', color: 'var(--nv-text-primary)', marginTop: '3px', fontVariantNumeric: 'tabular-nums' }
-              const cardStyle = { background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '10px 11px', cursor: 'pointer' }
+              const cardStyle = { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '10px 11px', cursor: 'pointer' }
               const cardAmtStyle = { fontSize: '15px', fontWeight: '800', color: 'var(--nv-text-primary)', fontVariantNumeric: 'tabular-nums' }
-              const jobBadgeStyle = { fontSize: '10px', color: 'var(--nv-text-secondary)', background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '3px', padding: '2px 6px', display: 'inline-block', marginTop: '5px', fontWeight: '700', letterSpacing: '0.5px', textTransform: 'uppercase' }
+              const jobBadgeStyle = { fontSize: '12px', color: 'var(--nv-text-secondary)', background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '3px', padding: '2px 6px', display: 'inline-block', marginTop: '5px', fontWeight: '700', letterSpacing: '0.5px', textTransform: 'uppercase' }
               const NEXT = { lead: 'estimating', estimating: 'bid_out', bid_out: 'negotiating', negotiating: 'won' }
               const PREV = { estimating: 'lead', bid_out: 'estimating', negotiating: 'bid_out', won: 'negotiating' }
               const active = estimates.filter(e => !['lost','declined'].includes(e.status))
@@ -7241,23 +7238,23 @@ ${planLinks.map(p => p.url
                 <>
                   {/* Export button + stage picker */}
                   <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1rem', position: 'relative' }}>
-                    <button style={{ ...s.btnSm('gray'), fontSize: '12px', padding: '7px 14px', display: 'flex', alignItems: 'center', gap: '6px' }}
+                    <button style={{ ...s.btnSm('gray'), fontSize: '13px', padding: '7px 14px', display: 'flex', alignItems: 'center', gap: '6px' }}
                       onClick={() => setPipelineExportOpen(v => !v)}>
                       ↓ Export Report
                     </button>
                     {pipelineExportOpen && (
-                      <div style={{ position: 'absolute', top: '36px', right: 0, background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '8px', padding: '14px 16px', zIndex: 50, minWidth: '240px', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
-                        <div style={{ fontSize: '10px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '10px' }}>Include stages</div>
-                        {[...STAGES, { key: 'under_construction', label: 'UNDER CONSTRUCTION', color: '#38bdf8' }].map(st => (
+                      <div style={{ position: 'absolute', top: '36px', right: 0, background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', padding: '14px 16px', zIndex: 50, minWidth: '240px', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
+                        <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', marginBottom: '10px' }}>Include stages</div>
+                        {[...STAGES, { key: 'under_construction', label: 'UNDER CONSTRUCTION', color: 'var(--nv-st-ready-fg)' }].map(st => (
                           <label key={st.key} style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', cursor: 'pointer' }}>
                             <input type="checkbox"
                               checked={!!pipelineExportStages[st.key]}
                               onChange={e => setPipelineExportStages(prev => ({ ...prev, [st.key]: e.target.checked }))}
                               style={{ width: '14px', height: '14px', cursor: 'pointer', accentColor: st.color }} />
-                            <span style={{ fontSize: '12px', color: pipelineExportStages[st.key] ? st.color : '#555', fontWeight: pipelineExportStages[st.key] ? '700' : '400' }}>{st.label}</span>
+                            <span style={{ fontSize: '13px', color: pipelineExportStages[st.key] ? st.color : 'var(--nv-text-secondary)', fontWeight: pipelineExportStages[st.key] ? '700' : '400' }}>{st.label}</span>
                           </label>
                         ))}
-                        <button style={{ ...s.btn, width: '100%', marginTop: '10px', fontSize: '12px', padding: '8px' }}
+                        <button style={{ ...s.btn, width: '100%', marginTop: '10px', fontSize: '13px', padding: '8px' }}
                           onClick={() => { setPipelineExportOpen(false); generatePipelineReport(pipelineExportStages) }}>
                           Generate PDF
                         </button>
@@ -7268,16 +7265,16 @@ ${planLinks.map(p => p.url
                   {/* Metrics bar */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: '12px', marginBottom: '1.75rem' }} className="rx-grid-4">
                     {[
-                      { label: 'Pipeline Value', value: fmtK(pipelineVal), sub: `${pipeline.length} active estimate${pipeline.length !== 1 ? 's' : ''}`, color: '#111827', bg: '#f9fafb', border: '#e5e7eb' },
-                      { label: 'Under Construction', value: fmtK(activeVal), sub: `${activeJobs.length} active job${activeJobs.length !== 1 ? 's' : ''}`, color: '#38bdf8', bg: '#f9fafb', border: '#e5e7eb' },
-                      { label: 'Won YTD', value: fmtK(wonVal), sub: `${won.length} est. won · ${completedJobs.length} jobs complete`, color: '#16a34a', bg: '#f9fafb', border: '#e5e7eb' },
-                      { label: 'Win Rate', value: `${winRate}%`, sub: `${closed} closed · ${lost.length} lost`, color: winRate >= 50 ? '#16a34a' : winRate >= 25 ? '#d97706' : '#dc2626', bg: '#f9fafb', border: '#e5e7eb' },
-                      { label: 'Avg $/SqFt', value: avgPsf ? `$${avgPsf}` : '—', sub: `${withSqft.length} estimate${withSqft.length !== 1 ? 's' : ''} with sqft`, color: '#e8590c', bg: '#f9fafb', border: '#e5e7eb' },
+                      { label: 'Pipeline Value', value: fmtK(pipelineVal), sub: `${pipeline.length} active estimate${pipeline.length !== 1 ? 's' : ''}`, color: 'var(--nv-text-primary)', bg: 'var(--nv-surface-alt)', border: 'var(--nv-border)' },
+                      { label: 'Under Construction', value: fmtK(activeVal), sub: `${activeJobs.length} active job${activeJobs.length !== 1 ? 's' : ''}`, color: 'var(--nv-st-ready-fg)', bg: 'var(--nv-surface-alt)', border: 'var(--nv-border)' },
+                      { label: 'Won YTD', value: fmtK(wonVal), sub: `${won.length} est. won · ${completedJobs.length} jobs complete`, color: 'var(--nv-green)', bg: 'var(--nv-surface-alt)', border: 'var(--nv-border)' },
+                      { label: 'Win Rate', value: `${winRate}%`, sub: `${closed} closed · ${lost.length} lost`, color: winRate >= 50 ? 'var(--nv-green)' : winRate >= 25 ? 'var(--nv-yellow)' : 'var(--nv-red)', bg: 'var(--nv-surface-alt)', border: 'var(--nv-border)' },
+                      { label: 'Avg $/SqFt', value: avgPsf ? `$${avgPsf}` : '—', sub: `${withSqft.length} estimate${withSqft.length !== 1 ? 's' : ''} with sqft`, color: 'var(--nv-orange-text)', bg: 'var(--nv-surface-alt)', border: 'var(--nv-border)' },
                     ].map(m => (
                       <div key={m.label} className="nv-metric-card" style={{ background: m.bg, border: `1px solid ${m.border}`, borderRadius: '10px', padding: '1rem 1.25rem' }}>
-                        <div style={{ fontSize: '10px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '6px' }}>{m.label}</div>
+                        <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '6px' }}>{m.label}</div>
                         <div style={{ fontSize: '24px', fontWeight: '800', color: m.color, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{m.value}</div>
-                        <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '5px' }}>{m.sub}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '5px' }}>{m.sub}</div>
                       </div>
                     ))}
                   </div>
@@ -7300,31 +7297,31 @@ ${planLinks.map(p => p.url
                             {colTotal > 0 && <div style={colTotalStyle}>{fmtK(colTotal)}</div>}
                           </div>
                           <div style={{ padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px', flex: 1, minHeight: '100px' }}>
-                            {cards.length === 0 && <div style={{ textAlign: 'center', color: '#d1d5db', fontSize: '12px', paddingTop: '1.5rem' }}>Empty</div>}
+                            {cards.length === 0 && <div style={{ textAlign: 'center', color: 'var(--nv-text-tertiary)', fontSize: '13px', paddingTop: '1.5rem' }}>Empty</div>}
                             {cards.map(est => {
                               const tot = calcTotal(est)
                               const psf = est.square_footage > 0 ? tot / est.square_footage : null
                               return (
                                 <div key={est.id} className="nv-kanban-card" style={cardStyle}
                                   onClick={() => { if (!leaveScope()) return; router.push(estimateHrefFromPipeline(est.id)) }}>
-                                  <div style={{ fontSize: '13px', fontWeight: '700', color: '#111827', lineHeight: '1.3', marginBottom: '2px' }}>{est.project_name}</div>
-                                  {(est.owner_company || est.owner_name) && <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '5px' }}>{est.owner_company || est.owner_name}</div>}
+                                  <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)', lineHeight: '1.3', marginBottom: '2px' }}>{est.project_name}</div>
+                                  {(est.owner_company || est.owner_name) && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '5px' }}>{est.owner_company || est.owner_name}</div>}
                                   <div style={cardAmtStyle}>{fmtK(tot)}</div>
                                   <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: '2px', flexWrap: 'wrap' }}>
-                                    {psf && <span style={{ fontSize: '11px', color: '#6b7280' }}>${Math.round(psf)}/sqft</span>}
-                                    {est.project_type && <span style={{ fontSize: '10px', color: '#6b7280', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '3px', padding: '1px 5px' }}>{est.project_type}</span>}
+                                    {psf && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>${Math.round(psf)}/sqft</span>}
+                                    {est.project_type && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '3px', padding: '1px 5px' }}>{est.project_type}</span>}
                                   </div>
                                   <div style={{ display: 'flex', gap: '4px', marginTop: '8px', flexWrap: 'wrap' }} onClick={e => e.stopPropagation()}>
-                                    {isPrincipal(profile?.role) && PREV[stage.key] && <button style={{ fontSize: '10px', padding: '2px 6px', background: 'transparent', border: '1px solid #e5e7eb', borderRadius: '4px', color: '#6b7280', cursor: 'pointer' }} onClick={() => moveEstimateStage(est.id, PREV[stage.key])}>← Back</button>}
-                                    {isPrincipal(profile?.role) && NEXT[stage.key] && <button style={{ fontSize: '10px', padding: '2px 6px', background: 'transparent', border: '1px solid var(--nv-border-strong)', borderRadius: '4px', color: '#374151', cursor: 'pointer' }} onClick={() => moveEstimateStage(est.id, NEXT[stage.key])}>{STAGES.find(s => s.key === NEXT[stage.key])?.label.charAt(0) + STAGES.find(s => s.key === NEXT[stage.key])?.label.slice(1).toLowerCase().split(' ')[0]} →</button>}
-                                    {isPrincipal(profile?.role) && stage.key !== 'won' && <button style={{ fontSize: '10px', padding: '2px 6px', background: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '4px', color: '#16a34a', cursor: 'pointer' }} onClick={() => moveEstimateStage(est.id, 'won')}>Won ✓</button>}
-                                    {isPrincipal(profile?.role) && <button style={{ fontSize: '10px', padding: '2px 6px', background: '#fef2f2', border: '1px solid var(--nv-red-border)', borderRadius: '4px', color: '#dc2626', cursor: 'pointer' }} onClick={() => moveEstimateStage(est.id, 'lost')}>Lost ✗</button>}
+                                    {isPrincipal(profile?.role) && PREV[stage.key] && <button style={{ fontSize: '12px', padding: '2px 6px', background: 'transparent', border: '1px solid var(--nv-border)', borderRadius: '4px', color: 'var(--nv-text-secondary)', cursor: 'pointer' }} onClick={() => moveEstimateStage(est.id, PREV[stage.key])}>← Back</button>}
+                                    {isPrincipal(profile?.role) && NEXT[stage.key] && <button style={{ fontSize: '12px', padding: '2px 6px', background: 'transparent', border: '1px solid var(--nv-border-strong)', borderRadius: '4px', color: 'var(--nv-text-primary)', cursor: 'pointer' }} onClick={() => moveEstimateStage(est.id, NEXT[stage.key])}>{STAGES.find(s => s.key === NEXT[stage.key])?.label.charAt(0) + STAGES.find(s => s.key === NEXT[stage.key])?.label.slice(1).toLowerCase().split(' ')[0]} →</button>}
+                                    {isPrincipal(profile?.role) && stage.key !== 'won' && <button style={{ fontSize: '12px', padding: '2px 6px', background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '4px', color: 'var(--nv-green)', cursor: 'pointer' }} onClick={() => moveEstimateStage(est.id, 'won')}>Won ✓</button>}
+                                    {isPrincipal(profile?.role) && <button style={{ fontSize: '12px', padding: '2px 6px', background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '4px', color: 'var(--nv-red)', cursor: 'pointer' }} onClick={() => moveEstimateStage(est.id, 'lost')}>Lost ✗</button>}
                                   </div>
                                 </div>
                               )
                             })}
                             {stage.key === 'lead' && isPrincipal(profile?.role) && (
-                              <button style={{ background: 'transparent', border: '1px dashed var(--nv-border-strong)', borderRadius: '8px', color: '#374151', cursor: 'pointer', padding: '10px', fontSize: '12px', textAlign: 'center' }}
+                              <button style={{ background: 'transparent', border: '1px dashed var(--nv-border-strong)', borderRadius: '8px', color: 'var(--nv-text-primary)', cursor: 'pointer', padding: '10px', fontSize: '13px', textAlign: 'center' }}
                                 onClick={() => { setEstimatorInnerTab('estimates'); setShowNewEstimate(true) }}>
                                 + New estimate
                               </button>
@@ -7337,7 +7334,7 @@ ${planLinks.map(p => p.url
                     {/* Active jobs column */}
                     {(() => {
                       return (
-                        <div style={colStyle('#38bdf8')}>
+                        <div style={colStyle('var(--nv-st-ready-fg)')}>
                           <div style={colHdrStyle}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                               <span style={colLabelStyle}>UNDER CONSTRUCTION</span>
@@ -7346,12 +7343,12 @@ ${planLinks.map(p => p.url
                             {activeVal > 0 && <div style={colTotalStyle}>{fmtK(activeVal)}</div>}
                           </div>
                           <div style={{ padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px', flex: 1, minHeight: '100px' }}>
-                            {activeJobs.length === 0 && <div style={{ textAlign: 'center', color: '#d1d5db', fontSize: '12px', paddingTop: '1.5rem' }}>No active jobs</div>}
+                            {activeJobs.length === 0 && <div style={{ textAlign: 'center', color: 'var(--nv-text-tertiary)', fontSize: '13px', paddingTop: '1.5rem' }}>No active jobs</div>}
                             {activeJobs.map(job => (
                               <div key={job.id} style={cardStyle}
                                 onClick={() => router.push(jobHref(job))}>
-                                <div style={{ fontSize: '13px', fontWeight: '700', color: '#111827', lineHeight: '1.3', marginBottom: '2px' }}>{job.project_name}</div>
-                                {job.job_number && <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '5px' }}>#{job.job_number}</div>}
+                                <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)', lineHeight: '1.3', marginBottom: '2px' }}>{job.project_name}</div>
+                                {job.job_number && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '5px' }}>#{job.job_number}</div>}
                                 {job.contract_value > 0 && <div style={cardAmtStyle}>{fmtK(Number(job.contract_value))}</div>}
                                 <div style={jobBadgeStyle}>Active</div>
                               </div>
@@ -7373,12 +7370,12 @@ ${planLinks.map(p => p.url
                             {completedVal > 0 && <div style={colTotalStyle}>{fmtK(completedVal)}</div>}
                           </div>
                           <div style={{ padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px', flex: 1, minHeight: '100px' }}>
-                            {completedJobs.length === 0 && <div style={{ textAlign: 'center', color: '#d1d5db', fontSize: '12px', paddingTop: '1.5rem' }}>No completed jobs</div>}
+                            {completedJobs.length === 0 && <div style={{ textAlign: 'center', color: 'var(--nv-text-tertiary)', fontSize: '13px', paddingTop: '1.5rem' }}>No completed jobs</div>}
                             {completedJobs.map(job => (
                               <div key={job.id} style={cardStyle}
                                 onClick={() => router.push(jobHref(job))}>
-                                <div style={{ fontSize: '13px', fontWeight: '700', color: '#111827', lineHeight: '1.3', marginBottom: '2px' }}>{job.project_name}</div>
-                                {job.job_number && <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '5px' }}>#{job.job_number}</div>}
+                                <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)', lineHeight: '1.3', marginBottom: '2px' }}>{job.project_name}</div>
+                                {job.job_number && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '5px' }}>#{job.job_number}</div>}
                                 {job.contract_value > 0 && <div style={cardAmtStyle}>{fmtK(Number(job.contract_value))}</div>}
                                 <div style={jobBadgeStyle}>Complete</div>
                               </div>
@@ -7397,7 +7394,7 @@ ${planLinks.map(p => p.url
             {activeTab === 'estimator' && estimatorInnerTab === 'estimates' && (
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>{estimates.filter(e => !['won','lost','accepted','declined'].includes(e.status)).length} active estimate{estimates.filter(e => !['won','lost','accepted','declined'].includes(e.status)).length !== 1 ? 's' : ''} — won/lost are in Archive</p>
+                  <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{estimates.filter(e => !['won','lost','accepted','declined'].includes(e.status)).length} active estimate{estimates.filter(e => !['won','lost','accepted','declined'].includes(e.status)).length !== 1 ? 's' : ''} — won/lost are in Archive</p>
                   {isPrincipal(profile?.role) && <button style={s.btn} onClick={() => { setShowNewEstimate(v => !v); setExpandedEstimate(null); setEstimateForm({ project_name: '', address: '', owner_name: '', owner_company: '', owner_email: '', owner_phone: '', notes: '', markup_pct: '', markup_flat: '', taxable: false, tax_rate: String(DEFAULT_TAX_RATE), square_footage: '', project_type: '' }); setEstimateLines([{ description: '', amount: '', scope: '' }]) }}>{showNewEstimate ? 'Cancel' : '+ New estimate'}</button>}
                 </div>
 
@@ -7432,21 +7429,21 @@ ${planLinks.map(p => p.url
                     </div>
                     <div style={{ marginBottom: '1.25rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <label style={s.label}>Schedule of values <span style={{ color: '#6b7280', fontWeight: '400' }}>(enter your costs)</span></label>
+                        <label style={s.label}>Schedule of values <span style={{ color: 'var(--nv-text-secondary)', fontWeight: '400' }}>(enter your costs)</span></label>
                         <button type="button" style={s.btnSm('green')} onClick={() => setEstimateLines(l => [...l, { description: '', amount: '', scope: '', markup_pct: '', markup_flat: '' }])}>+ Add line</button>
                       </div>
-                      <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', overflow: 'hidden' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px 62px 72px 40px', padding: '8px 12px', borderBottom: '1px solid #e5e7eb', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
+                      <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', overflow: 'hidden' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px 62px 72px 40px', padding: '8px 12px', borderBottom: '1px solid var(--nv-border)', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
                           <div>Description</div><div style={{ textAlign: 'right' }}>Cost</div><div style={{ textAlign: 'center' }}>Markup %</div><div style={{ textAlign: 'center' }}>Markup $</div><div></div>
                         </div>
                         {estimateLines.map((line, idx) => (
-                          <div key={idx} style={{ borderBottom: idx < estimateLines.length - 1 ? '1px solid #f3f4f6' : 'none' }}>
+                          <div key={idx} style={{ borderBottom: idx < estimateLines.length - 1 ? '1px solid var(--nv-border-dim)' : 'none' }}>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px 62px 72px 40px', alignItems: 'center' }}>
-                              <input style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', borderRight: '1px solid #f3f4f6' }} value={line.description} onChange={e => setEstimateLines(l => l.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} placeholder={`Line item ${idx + 1}`} />
-                              <input type="number" step="0.01" style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', textAlign: 'right', borderRight: '1px solid #f3f4f6' }} value={line.amount} onChange={e => setEstimateLines(l => l.map((x, i) => i === idx ? { ...x, amount: e.target.value } : x))} placeholder="0.00" />
-                              <input type="number" step="0.1" min="0" style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', textAlign: 'center', borderRight: '1px solid #f3f4f6', fontSize: '12px', padding: '0 4px' }} value={line.markup_pct} onChange={e => setEstimateLines(l => l.map((x, i) => i === idx ? { ...x, markup_pct: e.target.value } : x))} placeholder="%" />
-                              <input type="number" step="1" min="0" style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', textAlign: 'center', borderRight: '1px solid #f3f4f6', fontSize: '12px', padding: '0 4px' }} value={line.markup_flat} onChange={e => setEstimateLines(l => l.map((x, i) => i === idx ? { ...x, markup_flat: e.target.value } : x))} placeholder="$" />
-                              <button style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '18px', padding: 0, width: '40px', textAlign: 'center' }} onClick={() => setEstimateLines(l => l.filter((_, i) => i !== idx))}>×</button>
+                              <input style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', borderRight: '1px solid var(--nv-border-dim)' }} value={line.description} onChange={e => setEstimateLines(l => l.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} placeholder={`Line item ${idx + 1}`} />
+                              <input type="number" step="0.01" style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', textAlign: 'right', borderRight: '1px solid var(--nv-border-dim)' }} value={line.amount} onChange={e => setEstimateLines(l => l.map((x, i) => i === idx ? { ...x, amount: e.target.value } : x))} placeholder="0.00" />
+                              <input type="number" step="0.1" min="0" style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', textAlign: 'center', borderRight: '1px solid var(--nv-border-dim)', fontSize: '13px', padding: '0 4px' }} value={line.markup_pct} onChange={e => setEstimateLines(l => l.map((x, i) => i === idx ? { ...x, markup_pct: e.target.value } : x))} placeholder="%" />
+                              <input type="number" step="1" min="0" style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', textAlign: 'center', borderRight: '1px solid var(--nv-border-dim)', fontSize: '13px', padding: '0 4px' }} value={line.markup_flat} onChange={e => setEstimateLines(l => l.map((x, i) => i === idx ? { ...x, markup_flat: e.target.value } : x))} placeholder="$" />
+                              <button className="nv-del" style={{ background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '18px', padding: 0, width: '40px', textAlign: 'center' }} onClick={() => setEstimateLines(l => l.filter((_, i) => i !== idx))}>×</button>
                             </div>
                             <textarea
                               rows={1}
@@ -7454,7 +7451,7 @@ ${planLinks.map(p => p.url
                               onChange={e => setEstimateLines(l => l.map((x, i) => i === idx ? { ...x, scope: e.target.value } : x))}
                               onInput={e => { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px' }}
                               placeholder="Scope of work (optional)"
-                              style={{ display: 'block', width: '100%', padding: '5px 12px', background: '#fafafa', border: 'none', borderTop: '1px solid #f3f4f6', color: '#6b7280', fontSize: '12px', resize: 'none', outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit', lineHeight: '1.5', minHeight: '28px', overflow: 'hidden' }}
+                              style={{ display: 'block', width: '100%', padding: '5px 12px', background: 'var(--nv-surface-alt)', border: 'none', borderTop: '1px solid var(--nv-border-dim)', color: 'var(--nv-text-secondary)', fontSize: '13px', resize: 'none', outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit', lineHeight: '1.5', minHeight: '28px', overflow: 'hidden' }}
                             />
                           </div>
                         ))}
@@ -7469,29 +7466,29 @@ ${planLinks.map(p => p.url
                           const fmt2 = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
                           const hasExtra = estimateForm.taxable || markupAmt > 0
                           return (
-                            <div style={{ padding: '10px 12px', background: '#f9fafb', borderTop: '1px solid #e5e7eb' }}>
+                            <div style={{ padding: '10px 12px', background: 'var(--nv-surface-alt)', borderTop: '1px solid var(--nv-border)' }}>
                               <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px 40px', marginBottom: hasExtra ? '4px' : 0 }}>
-                                <div style={{ fontSize: '12px', fontWeight: '700', color: '#6b7280', textAlign: 'right' }}>Cost subtotal:</div>
-                                <div style={{ textAlign: 'right', fontWeight: '700', color: '#6b7280', fontSize: '13px', fontFamily: 'monospace' }}>{fmt2(rawTotal)}</div>
+                                <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-secondary)', textAlign: 'right' }}>Cost subtotal:</div>
+                                <div style={{ textAlign: 'right', fontWeight: '700', color: 'var(--nv-text-secondary)', fontSize: '14px', fontFamily: 'monospace' }}>{fmt2(rawTotal)}</div>
                                 <div></div>
                               </div>
                               {taxAmt > 0 && (
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px 40px', marginBottom: '4px' }}>
-                                  <div style={{ fontSize: '12px', color: '#4b5563', textAlign: 'right' }}>{taxLabel(newBd)}:</div>
-                                  <div style={{ textAlign: 'right', color: '#4b5563', fontSize: '13px', fontFamily: 'monospace' }}>+{fmt2(taxAmt)}</div>
+                                  <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', textAlign: 'right' }}>{taxLabel(newBd)}:</div>
+                                  <div style={{ textAlign: 'right', color: 'var(--nv-text-secondary)', fontSize: '14px', fontFamily: 'monospace' }}>+{fmt2(taxAmt)}</div>
                                   <div></div>
                                 </div>
                               )}
                               {markupAmt > 0 && (
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px 40px', marginBottom: '4px' }}>
-                                  <div style={{ fontSize: '12px', color: '#e8590c', textAlign: 'right' }}>Markup (all lines):</div>
-                                  <div style={{ textAlign: 'right', color: '#e8590c', fontSize: '13px', fontFamily: 'monospace' }}>+{fmt2(markupAmt)}</div>
+                                  <div style={{ fontSize: '13px', color: 'var(--nv-orange-text)', textAlign: 'right' }}>Markup (all lines):</div>
+                                  <div style={{ textAlign: 'right', color: 'var(--nv-orange-text)', fontSize: '14px', fontFamily: 'monospace' }}>+{fmt2(markupAmt)}</div>
                                   <div></div>
                                 </div>
                               )}
-                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px 40px', borderTop: hasExtra ? '1px solid #e5e7eb' : 'none', paddingTop: hasExtra ? '6px' : 0, marginTop: hasExtra ? '2px' : 0 }}>
-                                <div style={{ fontSize: '12px', fontWeight: '700', color: hasExtra ? '#e8590c' : '#555', textAlign: 'right' }}>{hasExtra ? 'Owner total:' : 'Total:'}</div>
-                                <div style={{ textAlign: 'right', fontWeight: '800', color: '#e8590c', fontSize: hasExtra ? '15px' : '14px', fontFamily: 'monospace' }}>{fmt2(grandTotal)}</div>
+                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px 40px', borderTop: hasExtra ? '1px solid var(--nv-border)' : 'none', paddingTop: hasExtra ? '6px' : 0, marginTop: hasExtra ? '2px' : 0 }}>
+                                <div style={{ fontSize: '13px', fontWeight: '700', color: hasExtra ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)', textAlign: 'right' }}>{hasExtra ? 'Owner total:' : 'Total:'}</div>
+                                <div style={{ textAlign: 'right', fontWeight: '800', color: 'var(--nv-orange-text)', fontSize: hasExtra ? '15px' : '14px', fontFamily: 'monospace' }}>{fmt2(grandTotal)}</div>
                                 <div></div>
                               </div>
                             </div>
@@ -7499,36 +7496,36 @@ ${planLinks.map(p => p.url
                         })()}
                       </div>
                     </div>
-                    <div style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '16px', padding: '12px 14px', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '12px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>Markup</span>
+                    <div style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '16px', padding: '12px 14px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Markup</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <input type="number" min="0" max="200" step="0.5" style={{ ...s.input, width: '80px', padding: '6px 10px', textAlign: 'center' }}
                           value={estimateForm.markup_pct}
                           onChange={e => setEstimateForm(f => ({ ...f, markup_pct: e.target.value }))}
                           placeholder="0" />
-                        <span style={{ fontSize: '13px', color: '#6b7280' }}>%</span>
+                        <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>%</span>
                       </div>
-                      <span style={{ fontSize: '12px', color: '#374151' }}>or</span>
+                      <span style={{ fontSize: '13px', color: 'var(--nv-text-primary)' }}>or</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontSize: '13px', color: '#6b7280' }}>$</span>
+                        <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>$</span>
                         <input type="number" min="0" step="0.01" style={{ ...s.input, width: '110px', padding: '6px 10px', textAlign: 'center' }}
                           value={estimateForm.markup_flat}
                           onChange={e => setEstimateForm(f => ({ ...f, markup_flat: e.target.value }))}
                           placeholder="0.00" />
-                        <span style={{ fontSize: '11px', color: '#6b7280' }}>flat</span>
+                        <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>flat</span>
                       </div>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '12px', color: estimateForm.taxable ? '#111827' : '#555' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '13px', color: estimateForm.taxable ? 'var(--nv-text-primary)' : 'var(--nv-text-secondary)' }}>
                         <input type="checkbox" checked={!!estimateForm.taxable} onChange={e => setEstimateForm(f => ({ ...f, taxable: e.target.checked }))} style={{ width: '14px', height: '14px', cursor: 'pointer' }} />
                         Taxable — sales tax on raw cost (not marked up)
                       </label>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontSize: '12px', color: '#374151' }}>Tax rate</span>
-                        <input type="number" min="0" max={MAX_TAX_RATE} step="0.001" inputMode="decimal" style={{ ...s.input, width: '90px', padding: '6px 10px', textAlign: 'center', ...(validateTaxRate(normalizeTaxRateInput(estimateForm.tax_rate)).error ? { borderColor: '#dc2626' } : {}) }}
+                        <span style={{ fontSize: '13px', color: 'var(--nv-text-primary)' }}>Tax rate</span>
+                        <input type="number" min="0" max={MAX_TAX_RATE} step="0.001" inputMode="decimal" style={{ ...s.input, width: '90px', padding: '6px 10px', textAlign: 'center', ...(validateTaxRate(normalizeTaxRateInput(estimateForm.tax_rate)).error ? { borderColor: 'var(--nv-red)' } : {}) }}
                           value={estimateForm.tax_rate ?? DEFAULT_TAX_RATE}
                           onChange={e => setEstimateForm(f => ({ ...f, tax_rate: e.target.value }))}
                           placeholder={String(DEFAULT_TAX_RATE)} />
-                        <span style={{ fontSize: '13px', color: '#6b7280' }}>%</span>
-                        {validateTaxRate(normalizeTaxRateInput(estimateForm.tax_rate)).error && <span style={{ fontSize: '11px', color: '#dc2626' }}>{validateTaxRate(normalizeTaxRateInput(estimateForm.tax_rate)).error}</span>}
+                        <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>%</span>
+                        {validateTaxRate(normalizeTaxRateInput(estimateForm.tax_rate)).error && <span style={{ fontSize: '12px', color: 'var(--nv-red)' }}>{validateTaxRate(normalizeTaxRateInput(estimateForm.tax_rate)).error}</span>}
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: '8px' }}>
@@ -7552,21 +7549,21 @@ ${planLinks.map(p => p.url
                   const estTaxAmt = estBd.tax
                   const total = Math.round(estBd.total * 100) / 100
                   const psf = est.square_footage > 0 ? Math.round(total / est.square_footage) : null
-                  const stageLabels = { lead: { label: 'Lead', color: '#9ca3af', bg: '#111', border: '#d1d5db' }, estimating: { label: 'Estimating', color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe' }, bid_out: { label: 'Bid Out', color: '#e8590c', bg: '#1a0e00', border: '#3a1e00' }, negotiating: { label: 'Negotiating', color: '#a16207', bg: '#1a1400', border: '#3a2a00' }, sent: { label: 'Bid Out', color: '#e8590c', bg: '#1a0e00', border: '#3a1e00' }, draft: { label: 'Estimating', color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe' } }
-                  const stageCfg = stageLabels[est.status] || { label: est.status, color: '#6b7280', bg: '#f0f0f0', border: '#d1d5db' }
+                  const stageLabels = { lead: { label: 'Lead', color: 'var(--nv-text-tertiary)', bg: 'var(--nv-surface-inset)', border: 'var(--nv-border-strong)' }, estimating: { label: 'Estimating', color: 'var(--nv-blue)', bg: 'var(--nv-blue-bg)', border: 'var(--nv-blue-border)' }, bid_out: { label: 'Bid Out', color: 'var(--nv-orange-text)', bg: '#fff7ed', border: '#fed7aa' }, negotiating: { label: 'Negotiating', color: 'var(--nv-yellow)', bg: 'var(--nv-tint-amber)', border: 'var(--nv-st-pending-bd)' }, sent: { label: 'Bid Out', color: 'var(--nv-orange-text)', bg: '#fff7ed', border: '#fed7aa' }, draft: { label: 'Estimating', color: 'var(--nv-blue)', bg: 'var(--nv-blue-bg)', border: 'var(--nv-blue-border)' } }
+                  const stageCfg = stageLabels[est.status] || { label: est.status, color: 'var(--nv-text-secondary)', bg: 'var(--nv-surface-inset)', border: 'var(--nv-border-strong)' }
                   const isEditingEst = editingEstimate === est.id
                   return (
                     <div key={est.id} style={s.rowBorder}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 8px', cursor: 'pointer' }}
                         onClick={() => { const newId = isExp ? null : est.id; setExpandedEstimate(newId); if (newId) loadEstDocs(newId) }}>
                         <div>
-                          <p style={s.company}>{est.project_name}{est.project_type ? <span style={{ fontSize: '11px', color: '#6b7280', fontWeight: '400', marginLeft: '8px' }}>{est.project_type}</span> : null}</p>
+                          <p style={s.company}>{est.project_name}{est.project_type ? <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontWeight: '400', marginLeft: '8px' }}>{est.project_type}</span> : null}</p>
                           <p style={s.meta}>{est.estimate_number} · {fmtDate(est.created_at)}{est.owner_name ? ' · ' + est.owner_name : ''}{psf ? ` · $${psf}/sqft` : ''}</p>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <span style={{ fontSize: '16px', fontWeight: '800', color: '#111827' }}>${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                          <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '10px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', background: stageCfg.bg, color: stageCfg.color, border: `1px solid ${stageCfg.border}` }}>{stageCfg.label}</span>
-                          <span style={{ color: '#6b7280', fontSize: '16px' }}>{isExp ? '▲' : '▼'}</span>
+                          <span style={{ fontSize: '16px', fontWeight: '800', color: 'var(--nv-text-primary)' }}>${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                          <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', background: stageCfg.bg, color: stageCfg.color, border: `1px solid ${stageCfg.border}` }}>{stageCfg.label}</span>
+                          <span style={{ color: 'var(--nv-text-secondary)', fontSize: '16px' }}>{isExp ? '▲' : '▼'}</span>
                         </div>
                       </div>
 
@@ -7574,7 +7571,7 @@ ${planLinks.map(p => p.url
                         <div style={s.detail}>
                           {isEditingEst ? (
                             <>
-                              <p style={{ ...s.detailLabel, marginBottom: '1rem', fontSize: '12px' }}>Edit estimate</p>
+                              <p style={{ ...s.detailLabel, marginBottom: '1rem', fontSize: '13px' }}>Edit estimate</p>
                               <div style={{ ...s.grid2, marginBottom: '12px' }} className="rx-grid-2">
                                 <div><label style={s.label}>Project name</label><input style={s.input} value={editEstimateForm.project_name} onChange={e => setEditEstimateForm(f => ({ ...f, project_name: e.target.value }))} /></div>
                                 <div><label style={s.label}>Address</label><input style={s.input} value={editEstimateForm.address} onChange={e => setEditEstimateForm(f => ({ ...f, address: e.target.value }))} /></div>
@@ -7616,21 +7613,21 @@ ${planLinks.map(p => p.url
                               </div>
                               <div style={{ marginBottom: '1.25rem' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                                  <label style={s.label}>Schedule of values <span style={{ color: '#6b7280', fontWeight: '400' }}>(enter your costs)</span></label>
+                                  <label style={s.label}>Schedule of values <span style={{ color: 'var(--nv-text-secondary)', fontWeight: '400' }}>(enter your costs)</span></label>
                                   <button type="button" style={s.btnSm('green')} onClick={() => setEditEstimateLines(l => [...l, { description: '', amount: '', scope: '', markup_pct: '', markup_flat: '' }])}>+ Add line</button>
                                 </div>
-                                <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', overflow: 'hidden' }}>
-                                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px 62px 72px 40px', padding: '8px 12px', borderBottom: '1px solid #e5e7eb', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
+                                <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', overflow: 'hidden' }}>
+                                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px 62px 72px 40px', padding: '8px 12px', borderBottom: '1px solid var(--nv-border)', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
                                     <div>Description</div><div style={{ textAlign: 'right' }}>Cost</div><div style={{ textAlign: 'center' }}>Markup %</div><div style={{ textAlign: 'center' }}>Markup $</div><div></div>
                                   </div>
                                   {editEstimateLines.map((line, idx) => (
-                                    <div key={idx} style={{ borderBottom: idx < editEstimateLines.length - 1 ? '1px solid #1a1a1a' : 'none' }}>
+                                    <div key={idx} style={{ borderBottom: idx < editEstimateLines.length - 1 ? '1px solid var(--nv-border-dim)' : 'none' }}>
                                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px 62px 72px 40px', alignItems: 'center' }}>
-                                        <input style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', borderRight: '1px solid #1e1e1e' }} value={line.description} onChange={e => setEditEstimateLines(l => l.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} />
-                                        <input type="number" step="0.01" style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', textAlign: 'right', borderRight: '1px solid #1e1e1e' }} value={line.amount} onChange={e => setEditEstimateLines(l => l.map((x, i) => i === idx ? { ...x, amount: e.target.value } : x))} />
-                                        <input type="number" step="0.1" min="0" style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', textAlign: 'center', borderRight: '1px solid #1e1e1e', fontSize: '12px', padding: '0 4px' }} value={line.markup_pct} onChange={e => setEditEstimateLines(l => l.map((x, i) => i === idx ? { ...x, markup_pct: e.target.value } : x))} placeholder="%" />
-                                        <input type="number" step="1" min="0" style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', textAlign: 'center', borderRight: '1px solid #1e1e1e', fontSize: '12px', padding: '0 4px' }} value={line.markup_flat} onChange={e => setEditEstimateLines(l => l.map((x, i) => i === idx ? { ...x, markup_flat: e.target.value } : x))} placeholder="$" />
-                                        <button style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '18px', padding: 0, width: '40px', textAlign: 'center' }} onClick={() => setEditEstimateLines(l => l.filter((_, i) => i !== idx))}>×</button>
+                                        <input style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', borderRight: '1px solid var(--nv-border-dim)' }} value={line.description} onChange={e => setEditEstimateLines(l => l.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} />
+                                        <input type="number" step="0.01" style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', textAlign: 'right', borderRight: '1px solid var(--nv-border-dim)' }} value={line.amount} onChange={e => setEditEstimateLines(l => l.map((x, i) => i === idx ? { ...x, amount: e.target.value } : x))} />
+                                        <input type="number" step="0.1" min="0" style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', textAlign: 'center', borderRight: '1px solid var(--nv-border-dim)', fontSize: '13px', padding: '0 4px' }} value={line.markup_pct} onChange={e => setEditEstimateLines(l => l.map((x, i) => i === idx ? { ...x, markup_pct: e.target.value } : x))} placeholder="%" />
+                                        <input type="number" step="1" min="0" style={{ ...s.input, border: 'none', borderRadius: 0, background: 'transparent', textAlign: 'center', borderRight: '1px solid var(--nv-border-dim)', fontSize: '13px', padding: '0 4px' }} value={line.markup_flat} onChange={e => setEditEstimateLines(l => l.map((x, i) => i === idx ? { ...x, markup_flat: e.target.value } : x))} placeholder="$" />
+                                        <button className="nv-del" style={{ background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '18px', padding: 0, width: '40px', textAlign: 'center' }} onClick={() => setEditEstimateLines(l => l.filter((_, i) => i !== idx))}>×</button>
                                       </div>
                                       <textarea
                                         rows={1}
@@ -7638,7 +7635,7 @@ ${planLinks.map(p => p.url
                                         onChange={e => setEditEstimateLines(l => l.map((x, i) => i === idx ? { ...x, scope: e.target.value } : x))}
                                         onInput={e => { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px' }}
                                         placeholder="Scope of work (optional)"
-                                        style={{ display: 'block', width: '100%', padding: '5px 12px', background: '#fafafa', border: 'none', borderTop: '1px solid #f3f4f6', color: '#6b7280', fontSize: '12px', resize: 'none', outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit', lineHeight: '1.5', minHeight: '28px', overflow: 'hidden' }}
+                                        style={{ display: 'block', width: '100%', padding: '5px 12px', background: 'var(--nv-surface-alt)', border: 'none', borderTop: '1px solid var(--nv-border-dim)', color: 'var(--nv-text-secondary)', fontSize: '13px', resize: 'none', outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit', lineHeight: '1.5', minHeight: '28px', overflow: 'hidden' }}
                                       />
                                     </div>
                                   ))}
@@ -7651,29 +7648,29 @@ ${planLinks.map(p => p.url
                                     const fmt2 = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
                                     const editHasExtra = editEstimateForm.taxable || editMarkupAmt > 0
                                     return (
-                                      <div style={{ padding: '10px 12px', background: '#f9fafb', borderTop: '1px solid #e5e7eb' }}>
+                                      <div style={{ padding: '10px 12px', background: 'var(--nv-surface-alt)', borderTop: '1px solid var(--nv-border)' }}>
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px 40px', marginBottom: editHasExtra ? '4px' : 0 }}>
-                                          <div style={{ fontSize: '12px', fontWeight: '700', color: '#6b7280', textAlign: 'right' }}>Cost subtotal:</div>
-                                          <div style={{ textAlign: 'right', fontWeight: '700', color: '#6b7280', fontSize: '13px', fontFamily: 'monospace' }}>{fmt2(editRaw)}</div>
+                                          <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-secondary)', textAlign: 'right' }}>Cost subtotal:</div>
+                                          <div style={{ textAlign: 'right', fontWeight: '700', color: 'var(--nv-text-secondary)', fontSize: '14px', fontFamily: 'monospace' }}>{fmt2(editRaw)}</div>
                                           <div></div>
                                         </div>
                                         {editTaxAmt > 0 && (
                                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px 40px', marginBottom: '4px' }}>
-                                            <div style={{ fontSize: '12px', color: '#4b5563', textAlign: 'right' }}>{taxLabel(editBd)}:</div>
-                                            <div style={{ textAlign: 'right', color: '#4b5563', fontSize: '13px', fontFamily: 'monospace' }}>+{fmt2(editTaxAmt)}</div>
+                                            <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', textAlign: 'right' }}>{taxLabel(editBd)}:</div>
+                                            <div style={{ textAlign: 'right', color: 'var(--nv-text-secondary)', fontSize: '14px', fontFamily: 'monospace' }}>+{fmt2(editTaxAmt)}</div>
                                             <div></div>
                                           </div>
                                         )}
                                         {editMarkupAmt > 0 && (
                                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px 40px', marginBottom: '4px' }}>
-                                            <div style={{ fontSize: '12px', color: '#e8590c', textAlign: 'right' }}>Markup (all lines):</div>
-                                            <div style={{ textAlign: 'right', color: '#e8590c', fontSize: '13px', fontFamily: 'monospace' }}>+{fmt2(editMarkupAmt)}</div>
+                                            <div style={{ fontSize: '13px', color: 'var(--nv-orange-text)', textAlign: 'right' }}>Markup (all lines):</div>
+                                            <div style={{ textAlign: 'right', color: 'var(--nv-orange-text)', fontSize: '14px', fontFamily: 'monospace' }}>+{fmt2(editMarkupAmt)}</div>
                                             <div></div>
                                           </div>
                                         )}
-                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px 40px', borderTop: editHasExtra ? '1px solid #2a2a2a' : 'none', paddingTop: editHasExtra ? '6px' : 0, marginTop: editHasExtra ? '2px' : 0 }}>
-                                          <div style={{ fontSize: '12px', fontWeight: '700', color: editHasExtra ? '#e8590c' : '#555', textAlign: 'right' }}>{editHasExtra ? 'Owner total:' : 'Total:'}</div>
-                                          <div style={{ textAlign: 'right', fontWeight: '800', color: '#e8590c', fontSize: editHasExtra ? '15px' : '14px', fontFamily: 'monospace' }}>{fmt2(editGrand)}</div>
+                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px 40px', borderTop: editHasExtra ? '1px solid var(--nv-border-dim)' : 'none', paddingTop: editHasExtra ? '6px' : 0, marginTop: editHasExtra ? '2px' : 0 }}>
+                                          <div style={{ fontSize: '13px', fontWeight: '700', color: editHasExtra ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)', textAlign: 'right' }}>{editHasExtra ? 'Owner total:' : 'Total:'}</div>
+                                          <div style={{ textAlign: 'right', fontWeight: '800', color: 'var(--nv-orange-text)', fontSize: editHasExtra ? '15px' : '14px', fontFamily: 'monospace' }}>{fmt2(editGrand)}</div>
                                           <div></div>
                                         </div>
                                       </div>
@@ -7681,36 +7678,36 @@ ${planLinks.map(p => p.url
                                   })()}
                                 </div>
                               </div>
-                              <div style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '16px', padding: '12px 14px', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', flexWrap: 'wrap' }}>
-                                <span style={{ fontSize: '12px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>Markup</span>
+                              <div style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '16px', padding: '12px 14px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', flexWrap: 'wrap' }}>
+                                <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Markup</span>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                   <input type="number" min="0" max="200" step="0.5" style={{ ...s.input, width: '80px', padding: '6px 10px', textAlign: 'center' }}
                                     value={editEstimateForm.markup_pct}
                                     onChange={e => setEditEstimateForm(f => ({ ...f, markup_pct: e.target.value }))}
                                     placeholder="0" />
-                                  <span style={{ fontSize: '13px', color: '#6b7280' }}>%</span>
+                                  <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>%</span>
                                 </div>
-                                <span style={{ fontSize: '12px', color: '#374151' }}>or</span>
+                                <span style={{ fontSize: '13px', color: 'var(--nv-text-primary)' }}>or</span>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <span style={{ fontSize: '13px', color: '#6b7280' }}>$</span>
+                                  <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>$</span>
                                   <input type="number" min="0" step="0.01" style={{ ...s.input, width: '110px', padding: '6px 10px', textAlign: 'center' }}
                                     value={editEstimateForm.markup_flat}
                                     onChange={e => setEditEstimateForm(f => ({ ...f, markup_flat: e.target.value }))}
                                     placeholder="0.00" />
-                                  <span style={{ fontSize: '11px', color: '#6b7280' }}>flat</span>
+                                  <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>flat</span>
                                 </div>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '12px', color: editEstimateForm.taxable ? '#111827' : '#555' }}>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '13px', color: editEstimateForm.taxable ? 'var(--nv-text-primary)' : 'var(--nv-text-secondary)' }}>
                                   <input type="checkbox" checked={!!editEstimateForm.taxable} onChange={e => setEditEstimateForm(f => ({ ...f, taxable: e.target.checked }))} style={{ width: '14px', height: '14px', cursor: 'pointer' }} />
                                   Taxable — sales tax on raw cost (not marked up)
                                 </label>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <span style={{ fontSize: '12px', color: '#374151' }}>Tax rate</span>
+                                  <span style={{ fontSize: '13px', color: 'var(--nv-text-primary)' }}>Tax rate</span>
                                   <input type="number" min="0" max={MAX_TAX_RATE} step="0.001" inputMode="decimal" style={{ ...s.input, width: '90px', padding: '6px 10px', textAlign: 'center' }}
                                     value={editEstimateForm.tax_rate ?? DEFAULT_TAX_RATE}
                                     onChange={e => setEditEstimateForm(f => ({ ...f, tax_rate: e.target.value }))}
                                     placeholder={String(DEFAULT_TAX_RATE)} />
-                                  <span style={{ fontSize: '13px', color: '#6b7280' }}>%</span>
-                                  {validateTaxRate(normalizeTaxRateInput(editEstimateForm.tax_rate)).error && <span style={{ fontSize: '11px', color: '#dc2626' }}>{validateTaxRate(normalizeTaxRateInput(editEstimateForm.tax_rate)).error}</span>}
+                                  <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>%</span>
+                                  {validateTaxRate(normalizeTaxRateInput(editEstimateForm.tax_rate)).error && <span style={{ fontSize: '12px', color: 'var(--nv-red)' }}>{validateTaxRate(normalizeTaxRateInput(editEstimateForm.tax_rate)).error}</span>}
                                 </div>
                               </div>
                               <div style={{ display: 'flex', gap: '8px' }}>
@@ -7729,44 +7726,44 @@ ${planLinks.map(p => p.url
                               {est.notes && (
                                 <div style={{ marginBottom: '1rem' }}>
                                   <div style={s.detailLabel}>Scope / notes</div>
-                                  <div style={{ fontSize: '13px', color: '#6b7280', whiteSpace: 'pre-wrap', marginTop: '4px', lineHeight: 1.6 }}>{est.notes}</div>
+                                  <div style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', whiteSpace: 'pre-wrap', marginTop: '4px', lineHeight: 1.6 }}>{est.notes}</div>
                                 </div>
                               )}
                               {lines.length > 0 && (
                                 <div style={{ marginBottom: '1.25rem' }}>
                                   <div style={s.detailLabel}>Schedule of values</div>
-                                  <div style={{ marginTop: '8px', border: '1px solid #e5e7eb', borderRadius: '6px', overflow: 'hidden' }}>
+                                  <div style={{ marginTop: '8px', border: '1px solid var(--nv-border)', borderRadius: '6px', overflow: 'hidden' }}>
                                     {lines.map((l, i) => (
-                                      <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', borderBottom: i < lines.length - 1 ? '1px solid #111' : 'none', fontSize: '13px' }}>
-                                        <span style={{ color: '#374151' }}>{l.description}</span>
+                                      <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', borderBottom: i < lines.length - 1 ? '1px solid var(--nv-border-dim)' : 'none', fontSize: '14px' }}>
+                                        <span style={{ color: 'var(--nv-text-primary)' }}>{l.description}</span>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                          <span style={{ color: '#6b7280', fontFamily: 'monospace', fontSize: '12px' }}>${Number(l.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                                          {globalPct > 0 && <span style={{ color: '#111827', fontWeight: '600', fontFamily: 'monospace' }}>${Math.round(Number(l.amount) * (1 + globalPct / 100) * 100 / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>}
-                                          {globalPct === 0 && <span style={{ color: '#111827', fontWeight: '600', fontFamily: 'monospace' }}>${Number(l.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>}
+                                          <span style={{ color: 'var(--nv-text-secondary)', fontFamily: 'monospace', fontSize: '13px' }}>${Number(l.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                                          {globalPct > 0 && <span style={{ color: 'var(--nv-text-primary)', fontWeight: '600', fontFamily: 'monospace' }}>${Math.round(Number(l.amount) * (1 + globalPct / 100) * 100 / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>}
+                                          {globalPct === 0 && <span style={{ color: 'var(--nv-text-primary)', fontWeight: '600', fontFamily: 'monospace' }}>${Number(l.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>}
                                         </div>
                                       </div>
                                     ))}
                                     {(est.taxable || globalPct > 0) && (
-                                      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: '#f9fafb', borderTop: '1px solid #e5e7eb', fontSize: '12px' }}>
-                                        <span style={{ color: '#6b7280' }}>Cost subtotal</span>
-                                        <span style={{ color: '#6b7280', fontFamily: 'monospace' }}>${rawTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: 'var(--nv-surface-alt)', borderTop: '1px solid var(--nv-border)', fontSize: '13px' }}>
+                                        <span style={{ color: 'var(--nv-text-secondary)' }}>Cost subtotal</span>
+                                        <span style={{ color: 'var(--nv-text-secondary)', fontFamily: 'monospace' }}>${rawTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                       </div>
                                     )}
                                     {est.taxable && (
-                                      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: '#f9fafb', borderTop: '1px solid #e5e7eb', fontSize: '12px' }}>
-                                        <span style={{ color: '#4b5563' }}>{taxLabel(estBd)}</span>
-                                        <span style={{ color: '#4b5563', fontFamily: 'monospace' }}>+${estTaxAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: 'var(--nv-surface-alt)', borderTop: '1px solid var(--nv-border)', fontSize: '13px' }}>
+                                        <span style={{ color: 'var(--nv-text-secondary)' }}>{taxLabel(estBd)}</span>
+                                        <span style={{ color: 'var(--nv-text-secondary)', fontFamily: 'monospace' }}>+${estTaxAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                       </div>
                                     )}
                                     {globalPct > 0 && (
-                                      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: '#f9fafb', borderTop: '1px solid #e5e7eb', fontSize: '12px' }}>
-                                        <span style={{ color: '#e8590c' }}>Markup ({globalPct}%)</span>
-                                        <span style={{ color: '#e8590c', fontFamily: 'monospace' }}>+${Math.round(rawTotal * globalPct / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: 'var(--nv-surface-alt)', borderTop: '1px solid var(--nv-border)', fontSize: '13px' }}>
+                                        <span style={{ color: 'var(--nv-orange-text)' }}>Markup ({globalPct}%)</span>
+                                        <span style={{ color: 'var(--nv-orange-text)', fontFamily: 'monospace' }}>+${Math.round(rawTotal * globalPct / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                       </div>
                                     )}
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', background: '#f9fafb', borderTop: '2px solid #1e1e1e', fontWeight: '800' }}>
-                                      <span style={{ color: '#6b7280', fontSize: '12px' }}>{(est.taxable || globalPct > 0) ? 'Owner total' : 'Total'}</span>
-                                      <span style={{ color: '#e8590c', fontFamily: 'monospace', fontSize: '15px' }}>${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', background: 'var(--nv-surface-alt)', borderTop: '2px solid var(--nv-border-dim)', fontWeight: '800' }}>
+                                      <span style={{ color: 'var(--nv-text-secondary)', fontSize: '13px' }}>{(est.taxable || globalPct > 0) ? 'Owner total' : 'Total'}</span>
+                                      <span style={{ color: 'var(--nv-orange-text)', fontFamily: 'monospace', fontSize: '15px' }}>${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                                     </div>
                                   </div>
                                 </div>
@@ -7782,10 +7779,10 @@ ${planLinks.map(p => p.url
                                   </label>
                                 </div>
                                 {!(estDocs[est.id] || []).length ? (
-                                  <p style={{ fontSize: '12px', color: '#6b7280', margin: 0 }}>No documents uploaded.</p>
+                                  <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: 0 }}>No documents uploaded.</p>
                                 ) : (estDocs[est.id] || []).map(doc => (
-                                  <div key={doc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', background: '#f9fafb', borderRadius: '6px', marginBottom: '4px' }}>
-                                    <span style={{ fontSize: '12px', color: '#374151' }}>📄 {doc.file_name}</span>
+                                  <div key={doc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', background: 'var(--nv-surface-alt)', borderRadius: '6px', marginBottom: '4px' }}>
+                                    <span style={{ fontSize: '13px', color: 'var(--nv-text-primary)' }}>📄 {doc.file_name}</span>
                                     <button style={s.btnSm('gray')} onClick={() => openEstDoc(doc.storage_path)}>Open</button>
                                   </div>
                                 ))}
@@ -7794,13 +7791,13 @@ ${planLinks.map(p => p.url
                                 const apms = teamMembers.filter(m => m.role === 'apm')
                                 if (!apms.length) return null
                                 return (
-                                  <div style={{ marginBottom: '1rem', padding: '12px 14px', background: '#f9fafb', border: '1px solid #f0f0f0', borderRadius: '8px' }}>
-                                    <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase', margin: '0 0 10px' }}>APM Access</p>
+                                  <div style={{ marginBottom: '1rem', padding: '12px 14px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-dim)', borderRadius: '8px' }}>
+                                    <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', margin: '0 0 10px' }}>APM Access</p>
                                     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                                       {apms.map(apm => {
                                         const hasAccess = (est.allowed_users || []).includes(apm.id)
                                         return (
-                                          <button key={apm.id} style={{ padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', border: `1px solid ${hasAccess ? '#16a34a' : '#333'}`, background: hasAccess ? '#dcfce7' : '#111', color: hasAccess ? '#16a34a' : '#555', transition: 'all 0.15s' }} onClick={() => toggleEstimateAccess(est.id, apm.id)}>
+                                          <button key={apm.id} style={{ padding: '4px 12px', borderRadius: '20px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', border: `1px solid ${hasAccess ? 'var(--nv-green)' : 'var(--nv-border-dim)'}`, background: hasAccess ? 'var(--nv-green-bg)' : 'var(--nv-surface-inset)', color: hasAccess ? 'var(--nv-green)' : 'var(--nv-text-secondary)', transition: 'all 0.15s' }} onClick={() => toggleEstimateAccess(est.id, apm.id)}>
                                             {hasAccess ? '✓ ' : ''}{apm.full_name || apm.email}
                                           </button>
                                         )
@@ -7821,12 +7818,12 @@ ${planLinks.map(p => p.url
                                   {est.status !== 'won' && (
                                     <button style={s.btnSm('green')} onClick={() => { setConvertingEst(est.id); setConvertJobForm({ job_number: '', start_date: '' }); jobNums.seed('convertJob', 'commercial', setConvertJobForm) }}>Convert to Job</button>
                                   )}
-                                  <button style={s.btnSm('red')} onClick={() => deleteEstimate(est.id)}>Delete</button>
+                                  <button className="nv-del" style={s.btnSm('gray')} onClick={() => deleteEstimate(est.id)}>Delete</button>
                                 </>}
                               </div>
                               {convertingEst === est.id && (
-                                <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '1rem' }}>
-                                  <p style={{ fontSize: '11px', fontWeight: '700', color: '#16a34a', margin: '0 0 0.75rem', letterSpacing: '2px', textTransform: 'uppercase' }}>Convert to Active Job</p>
+                                <div style={{ background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '8px', padding: '1rem' }}>
+                                  <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-green)', margin: '0 0 0.75rem' }}>Convert to Active Job</p>
                                   <div style={{ ...s.grid2, marginBottom: '0.75rem' }} className="rx-grid-2">
                                     <div>
                                       <label style={s.label}>Job number *</label>
@@ -7838,7 +7835,7 @@ ${planLinks.map(p => p.url
                                       <input type="date" style={s.input} value={convertJobForm.start_date} onChange={e => setConvertJobForm(f => ({ ...f, start_date: e.target.value }))} />
                                     </div>
                                   </div>
-                                  <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 0.75rem', lineHeight: '1.5' }}>
+                                  <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0 0 0.75rem', lineHeight: '1.5' }}>
                                     Creates job "{est.project_name}" with {lines.length} budget line{lines.length !== 1 ? 's' : ''} totaling ${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}. Estimate will be marked won.
                                   </p>
                                   <div style={{ display: 'flex', gap: '8px' }}>
@@ -7875,24 +7872,24 @@ ${planLinks.map(p => p.url
                     <>
                       {/* Summary */}
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '12px', marginBottom: '1.5rem' }} className="rx-grid-4">
-                        <div style={{ background: '#f0fdf4', border: '1px solid #1a3a1e', borderRadius: '10px', padding: '1rem 1.25rem' }}>
-                          <div style={{ fontSize: '10px', fontWeight: '700', color: '#1a5a1a', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '6px' }}>Won</div>
-                          <div style={{ fontSize: '22px', fontWeight: '800', color: '#16a34a' }}>${Math.round(wonVal / 1000)}K</div>
-                          <div style={{ fontSize: '11px', color: '#bbf7d0', marginTop: '4px' }}>{won.length} project{won.length !== 1 ? 's' : ''}</div>
+                        <div style={{ background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '10px', padding: '1rem 1.25rem' }}>
+                          <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-green)', marginBottom: '6px' }}>Won</div>
+                          <div style={{ fontSize: '22px', fontWeight: '800', color: 'var(--nv-green)' }}>${Math.round(wonVal / 1000)}K</div>
+                          <div style={{ fontSize: '12px', color: 'var(--nv-green)', marginTop: '4px' }}>{won.length} project{won.length !== 1 ? 's' : ''}</div>
                         </div>
-                        <div style={{ background: '#fef2f2', border: '1px solid #3a1a1e', borderRadius: '10px', padding: '1rem 1.25rem' }}>
-                          <div style={{ fontSize: '10px', fontWeight: '700', color: '#fecaca', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '6px' }}>Lost</div>
-                          <div style={{ fontSize: '22px', fontWeight: '800', color: '#dc2626' }}>{lost.length}</div>
-                          <div style={{ fontSize: '11px', color: '#3a1a1a', marginTop: '4px' }}>{lost.reduce((a, e) => a + calcTotal(e), 0) > 0 ? `$${Math.round(lost.reduce((a,e)=>a+calcTotal(e),0)/1000)}K walked away` : 'estimated value'}</div>
+                        <div style={{ background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '10px', padding: '1rem 1.25rem' }}>
+                          <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-red)', marginBottom: '6px' }}>Lost</div>
+                          <div style={{ fontSize: '22px', fontWeight: '800', color: 'var(--nv-red)' }}>{lost.length}</div>
+                          <div style={{ fontSize: '12px', color: 'var(--nv-red)', marginTop: '4px' }}>{lost.reduce((a, e) => a + calcTotal(e), 0) > 0 ? `$${Math.round(lost.reduce((a,e)=>a+calcTotal(e),0)/1000)}K walked away` : 'estimated value'}</div>
                         </div>
-                        <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '1rem 1.25rem' }}>
-                          <div style={{ fontSize: '10px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '6px' }}>$/SqFt Range</div>
+                        <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '10px', padding: '1rem 1.25rem' }}>
+                          <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', marginBottom: '6px' }}>$/SqFt Range</div>
                           {psfs.length > 0 ? (
                             <>
-                              <div style={{ fontSize: '22px', fontWeight: '800', color: '#e8590c' }}>${Math.round(Math.min(...psfs.map(p=>p.psf)))}–${Math.round(Math.max(...psfs.map(p=>p.psf)))}</div>
-                              <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>across {withSqft.length} estimate{withSqft.length !== 1?'s':''}</div>
+                              <div style={{ fontSize: '22px', fontWeight: '800', color: 'var(--nv-orange-text)' }}>${Math.round(Math.min(...psfs.map(p=>p.psf)))}–${Math.round(Math.max(...psfs.map(p=>p.psf)))}</div>
+                              <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '4px' }}>across {withSqft.length} estimate{withSqft.length !== 1?'s':''}</div>
                             </>
-                          ) : <div style={{ fontSize: '22px', fontWeight: '800', color: '#374151' }}>—</div>}
+                          ) : <div style={{ fontSize: '22px', fontWeight: '800', color: 'var(--nv-text-primary)' }}>—</div>}
                         </div>
                       </div>
 
@@ -7905,14 +7902,14 @@ ${planLinks.map(p => p.url
                           byType[t].push(calcTotal(e) / e.square_footage)
                         })
                         return (
-                          <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1rem', marginBottom: '1.5rem' }}>
-                            <p style={{ margin: '0 0 10px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>$/SqFt Baselines by Project Type</p>
+                          <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1rem', marginBottom: '1.5rem' }}>
+                            <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>$/SqFt Baselines by Project Type</p>
                             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                               {Object.entries(byType).map(([type, psfList]) => (
-                                <div key={type} style={{ background: '#f9fafb', border: '1px solid #f0f0f0', borderRadius: '6px', padding: '8px 14px' }}>
-                                  <div style={{ fontSize: '10px', color: '#6b7280', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '3px' }}>{type}</div>
-                                  <div style={{ fontSize: '16px', fontWeight: '800', color: '#e8590c' }}>${Math.round(psfList.reduce((a,b)=>a+b,0)/psfList.length)}<span style={{ fontSize: '11px', color: '#6b7280', fontWeight: '400' }}>/sqft</span></div>
-                                  <div style={{ fontSize: '11px', color: '#6b7280' }}>{psfList.length} project{psfList.length !== 1 ? 's' : ''}</div>
+                                <div key={type} style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-dim)', borderRadius: '6px', padding: '8px 14px' }}>
+                                  <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '3px' }}>{type}</div>
+                                  <div style={{ fontSize: '16px', fontWeight: '800', color: 'var(--nv-orange-text)' }}>${Math.round(psfList.reduce((a,b)=>a+b,0)/psfList.length)}<span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontWeight: '400' }}>/sqft</span></div>
+                                  <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{psfList.length} project{psfList.length !== 1 ? 's' : ''}</div>
                                 </div>
                               ))}
                             </div>
@@ -7929,13 +7926,13 @@ ${planLinks.map(p => p.url
                           <div key={est.id} style={{ ...s.rowBorder, opacity: 0.85 }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 8px' }}>
                               <div>
-                                <p style={{ ...s.company, color: isWon ? '#16a34a' : '#888' }}>{est.project_name}{est.project_type ? <span style={{ fontSize: '11px', color: '#6b7280', fontWeight: '400', marginLeft: '8px' }}>{est.project_type}</span> : null}</p>
+                                <p style={{ ...s.company, color: isWon ? 'var(--nv-green)' : 'var(--nv-text-tertiary)' }}>{est.project_name}{est.project_type ? <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontWeight: '400', marginLeft: '8px' }}>{est.project_type}</span> : null}</p>
                                 <p style={s.meta}>{est.estimate_number} · {fmtDate(est.created_at)}{est.owner_name ? ' · ' + est.owner_name : ''}{psf ? ` · $${psf}/sqft` : ''}{est.square_footage ? ` · ${Number(est.square_footage).toLocaleString()} sqft` : ''}</p>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <span style={{ fontSize: '16px', fontWeight: '800', color: isWon ? '#16a34a' : '#555' }}>{fmtC(tot)}</span>
-                                <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '10px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', background: isWon ? '#dcfce7' : '#fef2f2', color: isWon ? '#16a34a' : '#dc2626', border: `1px solid ${isWon ? '#bbf7d0' : '#fecaca'}` }}>{isWon ? 'Won' : 'Lost'}</span>
-                                {isPrincipal(profile?.role) && <button style={{ ...s.btnSm('orange'), fontSize: '11px' }} onClick={() => moveEstimateStage(est.id, 'lead')}>Restore →</button>}
+                                <span style={{ fontSize: '16px', fontWeight: '800', color: isWon ? 'var(--nv-green)' : 'var(--nv-text-secondary)' }}>{fmtC(tot)}</span>
+                                <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', background: isWon ? 'var(--nv-green-bg)' : 'var(--nv-red-bg)', color: isWon ? 'var(--nv-green)' : 'var(--nv-red)', border: `1px solid ${isWon ? 'var(--nv-green-border)' : 'var(--nv-red-border)'}` }}>{isWon ? 'Won' : 'Lost'}</span>
+                                {isPrincipal(profile?.role) && <button style={{ ...s.btnSm('orange'), fontSize: '12px' }} onClick={() => moveEstimateStage(est.id, 'lead')}>Restore →</button>}
                               </div>
                             </div>
                           </div>
@@ -7951,16 +7948,16 @@ ${planLinks.map(p => p.url
             {activeTab === 'bd' && (() => {
               const fmt = (n) => n != null && n !== '' ? '$' + Number(n).toLocaleString() : '—'
               const stageCfg = {
-                prospect: { label: 'Prospect', color: '#7c3aed', bg: '#1a0a2a', border: '#3a1a5a' },
-                bidding:  { label: 'Bidding',  color: '#a16207', bg: '#2a2200', border: '#4a3a00' },
-                active:   { label: 'Active',   color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe' },
-                complete: { label: 'Complete', color: '#16a34a', bg: '#dcfce7', border: '#bbf7d0' },
-                won:      { label: 'Won (BD)',  color: '#34d399', bg: '#0a1e14', border: '#1a3a28' },
-                lost:     { label: 'Lost',     color: '#dc2626', bg: '#fef2f2', border: '#fecaca' },
+                prospect: { label: 'Prospect', color: '#7c3aed', bg: '#faf5ff', border: '#e9d5ff' },
+                bidding:  { label: 'Bidding',  color: 'var(--nv-yellow)', bg: 'var(--nv-tint-amber)', border: 'var(--nv-st-pending-bd)' },
+                active:   { label: 'Active',   color: 'var(--nv-blue)', bg: 'var(--nv-blue-bg)', border: 'var(--nv-blue-border)' },
+                complete: { label: 'Complete', color: 'var(--nv-green)', bg: 'var(--nv-green-bg)', border: 'var(--nv-green-border)' },
+                won:      { label: 'Won (BD)',  color: 'var(--nv-green)', bg: 'var(--nv-green-bg)', border: 'var(--nv-green-border)' },
+                lost:     { label: 'Lost',     color: 'var(--nv-red)', bg: 'var(--nv-red-bg)', border: 'var(--nv-red-border)' },
               }
               const stageBadge = (stage) => {
                 const c = stageCfg[stage] || stageCfg.prospect
-                return { padding: '3px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', background: c.bg, color: c.color, border: `1px solid ${c.border}` }
+                return { padding: '3px 10px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', background: c.bg, color: c.color, border: `1px solid ${c.border}` }
               }
               const years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 2 + i)
               const getYear = (d) => new Date(d).getFullYear()
@@ -8032,26 +8029,26 @@ ${planLinks.map(p => p.url
                       <button style={s.btn} onClick={() => { setShowAddBd(v => !v); setEditingBdId(null) }}>{showAddBd ? 'Cancel' : '+ Add Opportunity'}</button>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '12px', color: '#666' }}>Revenue Goal</span>
+                      <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Revenue Goal</span>
                       <input style={{ ...s.input, width: '140px' }} placeholder="$0" value={bdGoalInput} onChange={e => setBdGoalInput(e.target.value)} onFocus={e => e.target.select()} />
                       <button style={s.btnGray} onClick={saveBdGoal} disabled={savingBdGoal}>{savingBdGoal ? 'Saving…' : 'Set Goal'}</button>
                     </div>
                   </div>
 
-                  {bdMsg && <p style={{ fontSize: '13px', color: bdMsg.ok ? '#16a34a' : '#dc2626', marginBottom: '1rem' }}>{bdMsg.text}</p>}
+                  {bdMsg && <p style={{ fontSize: '14px', color: bdMsg.ok ? 'var(--nv-green)' : 'var(--nv-red)', marginBottom: '1rem' }}>{bdMsg.text}</p>}
 
                   {/* Stats */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px', marginBottom: '1.25rem' }}>
                     {[
-                      { label: 'Bidding',       value: biddingTotal,          accent: '#d97706' },
-                      { label: 'Active Jobs',   value: activeJobs.length,     accent: '#2563eb' },
-                      { label: 'Complete',      value: completeJobs.length,   accent: '#16a34a' },
-                      { label: 'Revenue',       value: fmt(totalRev || null), accent: '#111827' },
-                      { label: 'Proj. Profit',  value: jobsWithBudget.length > 0 ? fmt(totalProjProfit) : '—', accent: totalProjProfit >= 0 ? '#16a34a' : '#dc2626' },
-                      { label: 'Avg Margin',    value: avgMargin != null ? avgMargin + '%' : '—', accent: avgMargin != null && avgMargin >= 15 ? '#16a34a' : avgMargin != null ? '#e8590c' : '#555' },
+                      { label: 'Bidding',       value: biddingTotal,          accent: 'var(--nv-yellow)' },
+                      { label: 'Active Jobs',   value: activeJobs.length,     accent: 'var(--nv-blue)' },
+                      { label: 'Complete',      value: completeJobs.length,   accent: 'var(--nv-green)' },
+                      { label: 'Revenue',       value: fmt(totalRev || null), accent: 'var(--nv-text-primary)' },
+                      { label: 'Proj. Profit',  value: jobsWithBudget.length > 0 ? fmt(totalProjProfit) : '—', accent: totalProjProfit >= 0 ? 'var(--nv-green)' : 'var(--nv-red)' },
+                      { label: 'Avg Margin',    value: avgMargin != null ? avgMargin + '%' : '—', accent: avgMargin != null && avgMargin >= 15 ? 'var(--nv-green)' : avgMargin != null ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)' },
                     ].map(({ label, value, accent }) => (
-                      <div key={label} style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '14px 16px' }}>
-                        <div style={{ fontSize: '10px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '6px' }}>{label}</div>
+                      <div key={label} style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '10px', padding: '14px 16px' }}>
+                        <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '6px' }}>{label}</div>
                         <div style={{ fontSize: '22px', fontWeight: '800', color: accent }}>{value}</div>
                       </div>
                     ))}
@@ -8059,13 +8056,13 @@ ${planLinks.map(p => p.url
 
                   {/* Revenue goal progress */}
                   {goalAmt > 0 && (
-                    <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '14px 16px', marginBottom: '1.25rem' }}>
+                    <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '10px', padding: '14px 16px', marginBottom: '1.25rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>{bdYear} Revenue Goal</span>
-                        <span style={{ fontSize: '13px', fontWeight: '700', color: goalPct >= 100 ? '#16a34a' : '#111827' }}>{fmt(goalVal)} / {fmt(goalAmt)} &mdash; {goalPct}%</span>
+                        <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '2px', textTransform: 'uppercase' }}>{bdYear} Revenue Goal</span>
+                        <span style={{ fontSize: '14px', fontWeight: '700', color: goalPct >= 100 ? 'var(--nv-green)' : 'var(--nv-text-primary)' }}>{fmt(goalVal)} / {fmt(goalAmt)} &mdash; {goalPct}%</span>
                       </div>
-                      <div style={{ background: '#f3f4f6', borderRadius: '99px', height: '8px', overflow: 'hidden' }}>
-                        <div style={{ width: goalPct + '%', height: '100%', background: goalPct >= 100 ? '#16a34a' : '#e8590c', borderRadius: '99px', transition: 'width 0.4s' }} />
+                      <div style={{ background: 'var(--nv-surface-inset)', borderRadius: '99px', height: '8px', overflow: 'hidden' }}>
+                        <div style={{ width: goalPct + '%', height: '100%', background: goalPct >= 100 ? 'var(--nv-green)' : '#e8590c', borderRadius: '99px', transition: 'width 0.4s' }} />
                       </div>
                     </div>
                   )}
@@ -8107,10 +8104,10 @@ ${planLinks.map(p => p.url
                   <div style={{ display: 'flex', gap: '8px', marginBottom: '1rem', flexWrap: 'wrap' }}>
                     {['all', 'bidding', 'active', 'complete', 'prospect', 'won', 'lost'].map(st => {
                       const isActive = bdFilterStage === st
-                      const c = stageCfg[st] || { color: '#6b7280', bg: '#f0f0f0', border: '#d1d5db' }
+                      const c = stageCfg[st] || { color: 'var(--nv-text-secondary)', bg: 'var(--nv-surface-inset)', border: 'var(--nv-border-strong)' }
                       const label = st === 'all' ? `All (${stageCounts.all})` : `${stageCfg[st]?.label || st} (${stageCounts[st] ?? 0})`
                       return (
-                        <button key={st} onClick={() => setBdFilterStage(st)} style={{ padding: '6px 14px', borderRadius: '20px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${isActive ? c.border : '#d1d5db'}`, background: isActive ? c.bg : '#111', color: isActive ? c.color : '#555', letterSpacing: '0.5px' }}>
+                        <button key={st} onClick={() => setBdFilterStage(st)} style={{ padding: '6px 14px', borderRadius: '20px', fontSize: '13px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${isActive ? c.border : 'var(--nv-border-strong)'}`, background: isActive ? c.bg : 'var(--nv-surface-inset)', color: isActive ? c.color : 'var(--nv-text-secondary)', letterSpacing: '0.5px' }}>
                           {label}
                         </button>
                       )
@@ -8129,7 +8126,7 @@ ${planLinks.map(p => p.url
                       : '—'
                     const valStr = item._type === 'job' ? fmt(item._val) : item.bid_amount ? fmt(item.bid_amount) : '—'
                     return (
-                      <div key={`${item._type}-${item.id}`} style={{ borderBottom: '1px solid #f0f0f0' }}>
+                      <div key={`${item._type}-${item.id}`} style={{ borderBottom: '1px solid var(--nv-border-dim)' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1fr 1fr 30px', gap: '1rem', padding: '14px 8px', cursor: 'pointer', borderRadius: '8px' }} onClick={() => { setExpandedBd(isExp ? null : item.id); setEditingBdId(null) }}>
                           <div>
                             <p style={s.company}>{item.project_name}</p>
@@ -8137,12 +8134,12 @@ ${planLinks.map(p => p.url
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span style={stageBadge(item._stage)}>{stageCfg[item._stage]?.label || item._stage}</span>
-                            {item._type === 'bid' && <span style={{ fontSize: '10px', color: '#6b7280' }}>Bid Pkg</span>}
-                            {item._type === 'job' && <span style={{ fontSize: '10px', color: '#6b7280' }}>Job</span>}
+                            {item._type === 'bid' && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Bid Pkg</span>}
+                            {item._type === 'job' && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Job</span>}
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center' }}><span style={{ fontSize: '13px', color: '#374151' }}>{valStr}</span></div>
-                          <div style={{ display: 'flex', alignItems: 'center' }}><span style={{ fontSize: '12px', color: '#6b7280' }}>{dateStr}</span></div>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}><span style={{ fontSize: '12px', color: '#6b7280' }}>{isExp ? '▲' : '▼'}</span></div>
+                          <div style={{ display: 'flex', alignItems: 'center' }}><span style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{valStr}</span></div>
+                          <div style={{ display: 'flex', alignItems: 'center' }}><span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{dateStr}</span></div>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}><span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{isExp ? '▲' : '▼'}</span></div>
                         </div>
 
                         {isExp && (
@@ -8150,7 +8147,7 @@ ${planLinks.map(p => p.url
                             {/* Job row — read only, link to detail */}
                             {item._type === 'job' && (() => {
                               const p = bdProfits[item.id]
-                              const profitColor = p && p.projected_profit >= 0 ? '#16a34a' : '#dc2626'
+                              const profitColor = p && p.projected_profit >= 0 ? 'var(--nv-green)' : 'var(--nv-red)'
                               return (
                                 <>
                                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
@@ -8164,7 +8161,7 @@ ${planLinks.map(p => p.url
                                         <div><p style={s.detailLabel}>Margin</p><p style={{ ...s.detailValue, color: profitColor, fontWeight: '700' }}>{p.margin_pct}%</p></div>
                                       </>
                                     ) : (
-                                      <div style={{ gridColumn: '1/-1' }}><p style={{ fontSize: '12px', color: '#6b7280' }}>No budget set — open job to add budget items for profit tracking.</p></div>
+                                      <div style={{ gridColumn: '1/-1' }}><p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>No budget set — open job to add budget items for profit tracking.</p></div>
                                     )}
                                   </div>
                                   <button style={s.btnSm('orange')} onClick={() => router.push(jobHrefById(item.id, jobs))}>Open Job</button>
@@ -8182,7 +8179,7 @@ ${planLinks.map(p => p.url
                                   <div><p style={s.detailLabel}>Created</p><p style={s.detailValue}>{new Date(item.created_at).toLocaleDateString()}</p></div>
                                 </div>
                                 {item.description && <div style={{ marginBottom: '1rem' }}><p style={s.detailLabel}>Description</p><p style={s.detailValue}>{item.description}</p></div>}
-                                <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '8px' }}>Manage this bid package in the Estimator tab.</p>
+                                <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '8px' }}>Manage this bid package in the Estimator tab.</p>
                               </>
                             )}
 
@@ -8190,7 +8187,7 @@ ${planLinks.map(p => p.url
                             {item._type === 'opp' && (
                               isEditing ? (
                                 <>
-                                  <p style={{ ...s.detailLabel, fontSize: '12px', marginBottom: '1rem' }}>Edit Opportunity</p>
+                                  <p style={{ ...s.detailLabel, fontSize: '13px', marginBottom: '1rem' }}>Edit Opportunity</p>
                                   <div style={{ ...s.grid2, marginBottom: '12px' }} className="rx-grid-2">
                                     <div><label style={s.label}>Project Name</label><input style={s.input} value={editBdForm.project_name} onChange={e => setEditBdForm(f => ({ ...f, project_name: e.target.value }))} /></div>
                                     <div><label style={s.label}>Client / GC</label><input style={s.input} value={editBdForm.client_name || ''} onChange={e => setEditBdForm(f => ({ ...f, client_name: e.target.value }))} /></div>
@@ -8231,7 +8228,7 @@ ${planLinks.map(p => p.url
                                   {item.notes && <div style={{ marginBottom: '1rem' }}><p style={s.detailLabel}>Notes</p><p style={{ ...s.detailValue, whiteSpace: 'pre-wrap' }}>{item.notes}</p></div>}
                                   <div style={{ display: 'flex', gap: '8px' }}>
                                     <button style={s.btnSm('orange')} onClick={() => { setEditingBdId(item.id); setEditBdForm({ project_name: item.project_name, client_name: item.client_name || '', stage: item.stage, bid_amount: item.bid_amount || '', contract_value: item.contract_value || '', bid_date: item.bid_date || '', trade_type: item.trade_type || '', notes: item.notes || '' }) }}>Edit</button>
-                                    <button style={s.btnSm('red')} onClick={() => deleteBdOpportunity(item.id)}>Delete</button>
+                                    <button className="nv-del" style={s.btnSm('gray')} onClick={() => deleteBdOpportunity(item.id)}>Delete</button>
                                   </div>
                                 </>
                               )
@@ -8257,15 +8254,15 @@ ${planLinks.map(p => p.url
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
                     <div>
                       <h2 style={s.sectionTitle}>Employees</h2>
-                      <p style={{ fontSize: '13px', color: '#6b7280', margin: 0 }}>Track true labor cost per person. Costs roll into job P&L when allocated to a job.</p>
+                      <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: 0 }}>Track true labor cost per person. Costs roll into job P&L when allocated to a job.</p>
                     </div>
                     <button style={s.btnSm('orange')} onClick={() => setShowAddEmp(v => !v)}>{showAddEmp ? 'Cancel' : '+ Add Employee'}</button>
                   </div>
 
-                  {empMsg && <div style={{ padding: '10px 14px', borderRadius: '8px', marginBottom: '1rem', fontSize: '13px', background: empMsg.ok ? '#dcfce7' : '#fef2f2', color: empMsg.ok ? '#16a34a' : '#dc2626', border: `1px solid ${empMsg.ok ? '#bbf7d0' : '#fecaca'}` }}>{empMsg.text}</div>}
+                  {empMsg && <div style={{ padding: '10px 14px', borderRadius: '8px', marginBottom: '1rem', fontSize: '14px', background: empMsg.ok ? 'var(--nv-green-bg)' : 'var(--nv-red-bg)', color: empMsg.ok ? 'var(--nv-green)' : 'var(--nv-red)', border: `1px solid ${empMsg.ok ? 'var(--nv-green-border)' : 'var(--nv-red-border)'}` }}>{empMsg.text}</div>}
 
                   {showAddEmp && (
-                    <div style={{ ...s.card, marginBottom: '1.5rem', border: '1px solid #2a1a00' }}>
+                    <div style={{ ...s.card, marginBottom: '1.5rem', border: '1px solid var(--nv-st-pending-bd)' }}>
                       <p style={s.cardTitle}>New Employee</p>
                       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '12px', marginBottom: '12px' }}>
                         <div><label style={s.label}>Full name *</label><input style={s.input} value={empForm.name} onChange={e => setEmpForm(f => ({ ...f, name: e.target.value }))} placeholder="John Smith" /></div>
@@ -8285,14 +8282,14 @@ ${planLinks.map(p => p.url
                         <div><label style={s.label}>Weekly taxes</label><input type="number" step="0.01" style={s.input} value={empForm.weekly_taxes} onChange={e => setEmpForm(f => ({ ...f, weekly_taxes: e.target.value }))} placeholder="optional" /></div>
                       </div>
                       {empForm.weekly_salary && (
-                        <div style={{ marginBottom: '12px', padding: '10px 14px', background: '#f9fafb', borderRadius: '6px', fontSize: '12px', color: '#6b7280' }}>
-                          Weekly total: <strong style={{ color: '#111827' }}>{fmtW(
+                        <div style={{ marginBottom: '12px', padding: '10px 14px', background: 'var(--nv-surface-alt)', borderRadius: '6px', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
+                          Weekly total: <strong style={{ color: 'var(--nv-text-primary)' }}>{fmtW(
                             Number(empForm.weekly_salary || 0) + Number(empForm.weekly_truck || 0) + Number(empForm.weekly_healthcare || 0) + Number(empForm.weekly_taxes || 0)
                           )}</strong>
-                          &nbsp;·&nbsp; Annual: <strong style={{ color: '#111827' }}>{fmtW(
+                          &nbsp;·&nbsp; Annual: <strong style={{ color: 'var(--nv-text-primary)' }}>{fmtW(
                             (Number(empForm.weekly_salary || 0) + Number(empForm.weekly_truck || 0) + Number(empForm.weekly_healthcare || 0) + Number(empForm.weekly_taxes || 0)) * 52
                           )}</strong>
-                          &nbsp;·&nbsp; Daily rate: <strong style={{ color: '#e8590c' }}>{fmtW(
+                          &nbsp;·&nbsp; Daily rate: <strong style={{ color: 'var(--nv-orange-text)' }}>{fmtW(
                             (Number(empForm.weekly_salary || 0) + Number(empForm.weekly_truck || 0) + Number(empForm.weekly_healthcare || 0) + Number(empForm.weekly_taxes || 0)) / 5
                           )}</strong>
                         </div>
@@ -8303,7 +8300,7 @@ ${planLinks.map(p => p.url
 
                   {activeEmps.length === 0 && !showAddEmp && (
                     <div style={{ ...s.card, textAlign: 'center', padding: '3rem' }}>
-                      <p style={{ color: '#6b7280', margin: 0 }}>No employees yet. Add your team to start tracking true labor cost.</p>
+                      <p style={{ color: 'var(--nv-text-secondary)', margin: 0 }}>No employees yet. Add your team to start tracking true labor cost.</p>
                     </div>
                   )}
 
@@ -8311,19 +8308,19 @@ ${planLinks.map(p => p.url
                     <div style={s.card}>
                       <p style={s.cardTitle}>Active employees ({activeEmps.length})</p>
                       <div style={{ overflowX: 'auto' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                           <thead>
-                            <tr style={{ borderBottom: '1px solid #e5e7eb' }}>
-                              <th style={{ padding: '8px 12px', textAlign: 'left', color: '#6b7280', fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase' }}>Name</th>
-                              <th style={{ padding: '8px 12px', textAlign: 'left', color: '#6b7280', fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase' }}>Title</th>
-                              <th style={{ padding: '8px 12px', textAlign: 'left', color: '#6b7280', fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase' }}>Type</th>
-                              <th style={{ padding: '8px 12px', textAlign: 'right', color: '#6b7280', fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase' }}>Salary/wk</th>
-                              <th style={{ padding: '8px 12px', textAlign: 'right', color: '#6b7280', fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase' }}>Truck/wk</th>
-                              <th style={{ padding: '8px 12px', textAlign: 'right', color: '#6b7280', fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase' }}>Health/wk</th>
-                              <th style={{ padding: '8px 12px', textAlign: 'right', color: '#6b7280', fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase' }}>Taxes/wk</th>
-                              <th style={{ padding: '8px 12px', textAlign: 'right', color: '#6b7280', fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase' }}>Total/wk</th>
-                              <th style={{ padding: '8px 12px', textAlign: 'right', color: '#6b7280', fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase' }}>Daily rate</th>
-                              <th style={{ padding: '8px 12px', textAlign: 'right', color: '#6b7280', fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase' }}>Annual</th>
+                            <tr style={{ borderBottom: '1px solid var(--nv-border)' }}>
+                              <th style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Name</th>
+                              <th style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Title</th>
+                              <th style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Type</th>
+                              <th style={{ padding: '8px 12px', textAlign: 'right', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Salary/wk</th>
+                              <th style={{ padding: '8px 12px', textAlign: 'right', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Truck/wk</th>
+                              <th style={{ padding: '8px 12px', textAlign: 'right', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Health/wk</th>
+                              <th style={{ padding: '8px 12px', textAlign: 'right', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Taxes/wk</th>
+                              <th style={{ padding: '8px 12px', textAlign: 'right', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Total/wk</th>
+                              <th style={{ padding: '8px 12px', textAlign: 'right', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Daily rate</th>
+                              <th style={{ padding: '8px 12px', textAlign: 'right', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Annual</th>
                               <th style={{ padding: '8px 12px' }}></th>
                             </tr>
                           </thead>
@@ -8332,7 +8329,7 @@ ${planLinks.map(p => p.url
                               const wk = weeklyTotal(e)
                               const daily = wk / 5
                               return editingEmpId === e.id ? (
-                                <tr key={e.id} style={{ borderBottom: '1px solid #f0f0f0', background: '#f9fafb' }}>
+                                <tr key={e.id} style={{ borderBottom: '1px solid var(--nv-border-dim)', background: 'var(--nv-surface-alt)' }}>
                                   <td colSpan={11} style={{ padding: '16px 12px' }}>
                                     <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr', gap: '10px', marginBottom: '10px' }}>
                                       <div><label style={s.label}>Name</label><input style={s.input} value={editEmpForm.name || ''} onChange={ev => setEditEmpForm(f => ({ ...f, name: ev.target.value }))} /></div>
@@ -8351,27 +8348,27 @@ ${planLinks.map(p => p.url
                                 </tr>
                               ) : (
                                 <>
-                                <tr key={e.id} style={{ borderBottom: '1px solid #f0f0f0' }}>
-                                  <td style={{ padding: '10px 12px', color: '#111827', fontWeight: '600' }}>
+                                <tr key={e.id} style={{ borderBottom: '1px solid var(--nv-border-dim)' }}>
+                                  <td style={{ padding: '10px 12px', color: 'var(--nv-text-primary)', fontWeight: '600' }}>
                                     {e.name}
                                   </td>
-                                  <td style={{ padding: '10px 12px', color: '#6b7280' }}>{e.title || '—'}</td>
+                                  <td style={{ padding: '10px 12px', color: 'var(--nv-text-secondary)' }}>{e.title || '—'}</td>
                                   <td style={{ padding: '10px 12px' }}>
-                                    <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: e.type === 'w2' ? '#eff6ff' : '#fefce8', color: e.type === 'w2' ? '#2563eb' : '#d97706', border: `1px solid ${e.type === 'w2' ? '#bfdbfe' : '#fde68a'}` }}>{e.type === 'w2' ? 'W-2' : '1099'}</span>
+                                    <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: e.type === 'w2' ? 'var(--nv-blue-bg)' : 'var(--nv-yellow-bg)', color: e.type === 'w2' ? 'var(--nv-blue)' : 'var(--nv-yellow)', border: `1px solid ${e.type === 'w2' ? 'var(--nv-blue-border)' : 'var(--nv-st-pending-bd)'}` }}>{e.type === 'w2' ? 'W-2' : '1099'}</span>
                                   </td>
-                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: '#111827' }}>{fmtW(e.weekly_salary)}</td>
-                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: e.weekly_truck ? '#111827' : '#333' }}>{e.weekly_truck ? fmtW(e.weekly_truck) : '—'}</td>
-                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: e.weekly_healthcare ? '#111827' : '#333' }}>{e.weekly_healthcare ? fmtW(e.weekly_healthcare) : '—'}</td>
-                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: e.weekly_taxes ? '#111827' : '#333' }}>{e.weekly_taxes ? fmtW(e.weekly_taxes) : '—'}</td>
-                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: '#111827', fontWeight: '700' }}>{fmtW(wk)}</td>
-                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: '#e8590c', fontWeight: '700' }}>{fmtW(daily)}</td>
-                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: '#6b7280' }}>{fmtW(wk * 52)}</td>
+                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-primary)' }}>{fmtW(e.weekly_salary)}</td>
+                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: e.weekly_truck ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)' }}>{e.weekly_truck ? fmtW(e.weekly_truck) : '—'}</td>
+                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: e.weekly_healthcare ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)' }}>{e.weekly_healthcare ? fmtW(e.weekly_healthcare) : '—'}</td>
+                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: e.weekly_taxes ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)' }}>{e.weekly_taxes ? fmtW(e.weekly_taxes) : '—'}</td>
+                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-primary)', fontWeight: '700' }}>{fmtW(wk)}</td>
+                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-orange-text)', fontWeight: '700' }}>{fmtW(daily)}</td>
+                                  <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-secondary)' }}>{fmtW(wk * 52)}</td>
                                   <td style={{ padding: '10px 12px', textAlign: 'right' }}>
                                     <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
                                       <button style={s.btnSm('gray')} onClick={() => { setEditingEmpId(e.id); setEditEmpForm({ name: e.name, title: e.title || '', type: e.type, weekly_salary: e.weekly_salary, weekly_truck: e.weekly_truck || '', weekly_healthcare: e.weekly_healthcare || '', weekly_taxes: e.weekly_taxes || '' }) }}>Edit</button>
                                       <button style={s.btnSm('gray')} onClick={() => archiveEmployee(e.id, e.active)}>Archive</button>
                                       <button
-                                        style={{ ...s.btnSm('gray'), color: expandedEmpId === e.id ? '#e8590c' : undefined }}
+                                        style={{ ...s.btnSm('gray'), color: expandedEmpId === e.id ? 'var(--nv-orange-text)' : undefined }}
                                         onClick={() => {
                                           if (expandedEmpId === e.id) { setExpandedEmpId(null) }
                                           else { setExpandedEmpId(e.id); loadEmpAllocations(e.id) }
@@ -8385,7 +8382,7 @@ ${planLinks.map(p => p.url
                                 {expandedEmpId === e.id && (
                                   <tr>
                                     <td colSpan={99} style={{ padding: 0 }}>
-                                      <div style={{ background: '#f3f4f6', borderTop: '1px solid #e5e7eb', padding: '16px 20px' }}>
+                                      <div style={{ background: 'var(--nv-surface-inset)', borderTop: '1px solid var(--nv-border)', padding: '16px 20px' }}>
                                         {(() => {
                                           const allocs = empAllocations[e.id] || []
                                           const weeklyRate = (Number(e.weekly_salary||0) + Number(e.weekly_truck||0) + Number(e.weekly_healthcare||0) + Number(e.weekly_taxes||0))
@@ -8394,7 +8391,7 @@ ${planLinks.map(p => p.url
                                           return (
                                             <>
                                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                                                <p style={{ margin: 0, fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>
+                                                <p style={{ margin: 0, fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '2px', textTransform: 'uppercase' }}>
                                                   Job Allocations — {e.name}
                                                 </p>
                                                 <button style={s.btnSm('gray')} onClick={() => setShowAllocFormFor(showAllocFormFor === e.id ? null : e.id)}>
@@ -8403,7 +8400,7 @@ ${planLinks.map(p => p.url
                                               </div>
 
                                               {showAllocFormFor === e.id && (
-                                                <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '14px 16px', marginBottom: '14px' }}>
+                                                <div style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '14px 16px', marginBottom: '14px' }}>
                                                   <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 0.7fr 1fr', gap: '10px', alignItems: 'end' }}>
                                                     <div>
                                                       <label style={s.label}>Job</label>
@@ -8416,7 +8413,7 @@ ${planLinks.map(p => p.url
                                                         } else {
                                                           setAllocBudgetItems([])
                                                         }
-                                                      }} style={{ ...s.input, color: '#111827' }}>
+                                                      }} style={{ ...s.input, color: 'var(--nv-text-primary)' }}>
                                                         <option value="">Select job…</option>
                                                         {nonPreviewJobs.filter(j => j.status === 'active').map(j => (
                                                           <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>
@@ -8425,7 +8422,7 @@ ${planLinks.map(p => p.url
                                                     </div>
                                                     <div>
                                                       <label style={s.label}>Type</label>
-                                                      <select value={allocForm.allocation_type} onChange={ev => setAllocForm(f => ({ ...f, allocation_type: ev.target.value }))} style={{ ...s.input, color: '#111827' }}>
+                                                      <select value={allocForm.allocation_type} onChange={ev => setAllocForm(f => ({ ...f, allocation_type: ev.target.value }))} style={{ ...s.input, color: 'var(--nv-text-primary)' }}>
                                                         <option value="profit">Against Profit</option>
                                                         <option value="pm_allocation">PM / Super Allocation</option>
                                                       </select>
@@ -8449,7 +8446,7 @@ ${planLinks.map(p => p.url
                                                             const item = allocBudgetItems.find(b => b.id === ev.target.value)
                                                             setAllocForm(f => ({ ...f, budget_item_id: ev.target.value, budget_line: item ? `${item.cost_code ? item.cost_code + ' — ' : ''}${item.description}` : '' }))
                                                           }}
-                                                          style={{ ...s.input, color: '#111827' }}
+                                                          style={{ ...s.input, color: 'var(--nv-text-primary)' }}
                                                         >
                                                           <option value="">Select budget line…</option>
                                                           {allocBudgetItems.map(b => (
@@ -8498,14 +8495,14 @@ ${planLinks.map(p => p.url
                                               )}
 
                                               {allocs.length === 0 ? (
-                                                <p style={{ color: '#6b7280', fontSize: '13px', margin: 0 }}>No job allocations yet.</p>
+                                                <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', margin: 0 }}>No job allocations yet.</p>
                                               ) : (
                                                 <div className="rx-scroll-x">
-                                                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                                                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                                                     <thead>
-                                                      <tr style={{ borderBottom: '1px solid #e5e7eb' }}>
+                                                      <tr style={{ borderBottom: '1px solid var(--nv-border)' }}>
                                                         {['Job', 'Type', '%', 'Start', 'Days', '$/Wk', 'Accrued', ''].map(h => (
-                                                          <th key={h} style={{ textAlign: 'left', padding: '4px 8px 8px 0', fontSize: '10px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>{h}</th>
+                                                          <th key={h} style={{ textAlign: 'left', padding: '4px 8px 8px 0', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)', background: 'var(--nv-surface-alt)' }}>{h}</th>
                                                         ))}
                                                       </tr>
                                                     </thead>
@@ -8520,14 +8517,14 @@ ${planLinks.map(p => p.url
                                                         const isPM = a.allocation_type === 'pm_allocation'
                                                         const isOngoing = !a.end_date
                                                         return (
-                                                          <tr key={a.id} style={{ borderBottom: '1px solid #141414' }}>
-                                                            <td style={{ padding: '8px 8px 8px 0', color: '#111827' }}>
+                                                          <tr key={a.id} style={{ borderBottom: '1px solid var(--nv-border-dim)' }}>
+                                                            <td style={{ padding: '8px 8px 8px 0', color: 'var(--nv-text-primary)' }}>
                                                               {a.jobs ? `#${a.jobs.job_number} ${a.jobs.project_name}` : '—'}
                                                               {isPM && (
                                                                 editingAllocBudget?.allocId === a.id ? (
                                                                   <select
                                                                     autoFocus
-                                                                    style={{ marginTop: '4px', display: 'block', background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '6px', color: '#111827', fontSize: '11px', padding: '4px 8px', width: '100%' }}
+                                                                    style={{ marginTop: '4px', display: 'block', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-text-primary)', fontSize: '12px', padding: '4px 8px', width: '100%' }}
                                                                     defaultValue=""
                                                                     onChange={async ev => {
                                                                       const item = editingAllocBudget.items.find(b => b.id === ev.target.value)
@@ -8548,7 +8545,7 @@ ${planLinks.map(p => p.url
                                                                       const { data } = await supabase.from('budget_items').select('id, cost_code, description').eq('job_id', jobId).order('cost_code')
                                                                       setEditingAllocBudget({ allocId: a.id, jobId, items: data || [] })
                                                                     }}
-                                                                    style={{ marginTop: '3px', fontSize: '11px', color: a.budget_line ? '#555' : '#e8590c', cursor: 'pointer', textDecoration: 'underline' }}
+                                                                    style={{ marginTop: '3px', fontSize: '12px', color: a.budget_line ? 'var(--nv-text-secondary)' : 'var(--nv-orange-text)', cursor: 'pointer', textDecoration: 'underline' }}
                                                                   >
                                                                     {a.budget_line || 'Set budget line ▾'}
                                                                   </div>
@@ -8556,26 +8553,26 @@ ${planLinks.map(p => p.url
                                                               )}
                                                             </td>
                                                             <td style={{ padding: '8px 8px 8px 0' }}>
-                                                              <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '10px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', background: isPM ? '#eff6ff' : '#1a0a00', color: isPM ? '#2563eb' : '#f97316', border: `1px solid ${isPM ? '#bfdbfe' : '#4a2a00'}` }}>
+                                                              <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', background: isPM ? 'var(--nv-blue-bg)' : '#fff7ed', color: isPM ? 'var(--nv-blue)' : 'var(--nv-orange-text)', border: `1px solid ${isPM ? 'var(--nv-blue-border)' : '#fed7aa'}` }}>
                                                                 {isPM ? 'PM / Super' : 'Profit'}
                                                               </span>
                                                             </td>
-                                                            <td style={{ padding: '8px 8px 8px 0', color: pct < 100 ? '#d97706' : '#aaa', fontWeight: pct < 100 ? '700' : '400' }}>{pct}%</td>
-                                                            <td style={{ padding: '8px 8px 8px 0', color: '#4b5563' }}>{a.start_date || '—'}</td>
-                                                            <td style={{ padding: '8px 8px 8px 0', color: isOngoing ? '#16a34a' : '#aaa' }}>
+                                                            <td style={{ padding: '8px 8px 8px 0', color: pct < 100 ? 'var(--nv-yellow)' : 'var(--nv-text-tertiary)', fontWeight: pct < 100 ? '700' : '400' }}>{pct}%</td>
+                                                            <td style={{ padding: '8px 8px 8px 0', color: 'var(--nv-text-secondary)' }}>{a.start_date || '—'}</td>
+                                                            <td style={{ padding: '8px 8px 8px 0', color: isOngoing ? 'var(--nv-green)' : 'var(--nv-text-tertiary)' }}>
                                                               {days != null ? days : '—'}
-                                                              {isOngoing && <span style={{ fontSize: '10px', marginLeft: '4px', color: '#16a34a' }}>▲</span>}
+                                                              {isOngoing && <span style={{ fontSize: '12px', marginLeft: '4px', color: 'var(--nv-green)' }}>▲</span>}
                                                             </td>
-                                                            <td style={{ padding: '8px 8px 8px 0', color: '#111827', fontWeight: '600' }}>${effectiveWeekly.toLocaleString()}</td>
-                                                            <td style={{ padding: '8px 8px 8px 0', color: '#16a34a', fontWeight: '700' }}>{total != null ? `$${total.toLocaleString()}` : '—'}</td>
+                                                            <td style={{ padding: '8px 8px 8px 0', color: 'var(--nv-text-primary)', fontWeight: '600' }}>${effectiveWeekly.toLocaleString()}</td>
+                                                            <td style={{ padding: '8px 8px 8px 0', color: 'var(--nv-green)', fontWeight: '700' }}>{total != null ? `$${total.toLocaleString()}` : '—'}</td>
                                                             <td style={{ padding: '8px 0' }}>
-                                                              <button
+                                                              <button className="nv-del"
                                                                 onClick={async () => {
                                                                   if (!confirm('Remove this allocation?')) return
                                                                   await fetch('/api/employee-allocations', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id }) })
                                                                   setEmpAllocations(prev => ({ ...prev, [e.id]: (prev[e.id] || []).filter(x => x.id !== a.id) }))
                                                                 }}
-                                                                style={{ background: 'none', border: 'none', color: '#374151', cursor: 'pointer', fontSize: '16px' }}
+                                                                style={{ background: 'none', border: 'none', color: 'var(--nv-text-primary)', cursor: 'pointer', fontSize: '16px' }}
                                                               >×</button>
                                                             </td>
                                                           </tr>
@@ -8594,13 +8591,13 @@ ${planLinks.map(p => p.url
                                                           return sum + Math.round(weeklyRate * pct / 100 * d / 7)
                                                         }, 0)
                                                         return (
-                                                          <tr style={{ borderTop: '1px solid #2a2a2a' }}>
-                                                            <td colSpan={4} style={{ padding: '8px 0', fontSize: '11px', color: '#6b7280' }}>
+                                                          <tr style={{ borderTop: '1px solid var(--nv-border-dim)' }}>
+                                                            <td colSpan={4} style={{ padding: '8px 0', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>
                                                               {profitAllocs.length} against profit · {pmAllocs.length} PM/Super · {totalPct}% allocated
                                                             </td>
                                                             <td style={{ padding: '8px 0' }}></td>
-                                                            <td style={{ padding: '8px 0', fontSize: '12px', fontWeight: '700', color: totalPct > 100 ? '#f87171' : '#111827' }}>${totalEffectiveWeekly.toLocaleString()}/wk</td>
-                                                            <td colSpan={2} style={{ padding: '8px 0', fontSize: '12px', fontWeight: '700', color: '#16a34a' }}>
+                                                            <td style={{ padding: '8px 0', fontSize: '13px', fontWeight: '700', color: totalPct > 100 ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>${totalEffectiveWeekly.toLocaleString()}/wk</td>
+                                                            <td colSpan={2} style={{ padding: '8px 0', fontSize: '13px', fontWeight: '700', color: 'var(--nv-green)' }}>
                                                               ${totalAccrued.toLocaleString()} total
                                                             </td>
                                                           </tr>
@@ -8622,11 +8619,11 @@ ${planLinks.map(p => p.url
                             })}
                           </tbody>
                           <tfoot>
-                            <tr style={{ borderTop: '2px solid #222' }}>
-                              <td colSpan={7} style={{ padding: '10px 12px', color: '#6b7280', fontSize: '12px' }}>Total ({activeEmps.length} employees)</td>
-                              <td style={{ padding: '10px 12px', textAlign: 'right', color: '#111827', fontWeight: '700' }}>{fmtW(activeEmps.reduce((a, e) => a + weeklyTotal(e), 0))}</td>
+                            <tr style={{ borderTop: '2px solid var(--nv-border-dim)' }}>
+                              <td colSpan={7} style={{ padding: '10px 12px', color: 'var(--nv-text-secondary)', fontSize: '13px' }}>Total ({activeEmps.length} employees)</td>
+                              <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-primary)', fontWeight: '700' }}>{fmtW(activeEmps.reduce((a, e) => a + weeklyTotal(e), 0))}</td>
                               <td style={{ padding: '10px 12px' }}></td>
-                              <td style={{ padding: '10px 12px', textAlign: 'right', color: '#6b7280', fontWeight: '700' }}>{fmtW(activeEmps.reduce((a, e) => a + weeklyTotal(e) * 52, 0))}</td>
+                              <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-secondary)', fontWeight: '700' }}>{fmtW(activeEmps.reduce((a, e) => a + weeklyTotal(e) * 52, 0))}</td>
                               <td></td>
                             </tr>
                           </tfoot>
@@ -8637,12 +8634,12 @@ ${planLinks.map(p => p.url
 
                   {inactiveEmps.length > 0 && (
                     <div style={{ ...s.card, marginTop: '1rem', opacity: 0.6 }}>
-                      <p style={{ ...s.cardTitle, color: '#6b7280' }}>Archived ({inactiveEmps.length})</p>
+                      <p style={{ ...s.cardTitle, color: 'var(--nv-text-secondary)' }}>Archived ({inactiveEmps.length})</p>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                         {inactiveEmps.map(e => (
-                          <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', background: '#f9fafb', borderRadius: '6px', border: '1px solid #e5e7eb', fontSize: '13px', color: '#6b7280' }}>
+                          <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', background: 'var(--nv-surface-alt)', borderRadius: '6px', border: '1px solid var(--nv-border)', fontSize: '14px', color: 'var(--nv-text-secondary)' }}>
                             {e.name}
-                            <button style={{ ...s.btnSm('gray'), padding: '2px 8px', fontSize: '11px' }} onClick={() => archiveEmployee(e.id, e.active)}>Restore</button>
+                            <button style={{ ...s.btnSm('gray'), padding: '2px 8px', fontSize: '12px' }} onClick={() => archiveEmployee(e.id, e.active)}>Restore</button>
                           </div>
                         ))}
                       </div>
@@ -8656,32 +8653,32 @@ ${planLinks.map(p => p.url
               if (profile?.role === 'apm') {
                 const myVehicle = vehicles.find(v => v.assigned_to === profile?.id)
                 const LOG_TYPES_APM = ['Weekly Miles', 'Mileage Update', 'Oil Change', 'Fuel Fill-up', 'Tire Rotation', 'Inspection', 'Other']
-                const logTypeBadgeColor = t => t === 'Oil Change' ? '#d97706' : t === 'Damage Report' ? '#ef4444' : t === 'Monthly Photo' ? '#3b82f6' : t === 'Fuel Fill-up' ? '#22c55e' : t === 'Inspection' ? '#7c3aed' : '#555'
+                const logTypeBadgeColor = t => t === 'Oil Change' ? 'var(--nv-yellow)' : t === 'Damage Report' ? 'var(--nv-red)' : t === 'Monthly Photo' ? 'var(--nv-blue)' : t === 'Fuel Fill-up' ? 'var(--nv-green)' : t === 'Inspection' ? '#7c3aed' : 'var(--nv-text-secondary)'
                 return (
                   <>
                     <div style={{ marginBottom: '1.5rem' }}>
-                      <h2 style={{ margin: '0 0 4px', fontSize: '20px', fontWeight: '700', color: '#111827' }}>My Vehicle</h2>
-                      <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>Log odometer readings and maintenance for your assigned vehicle.</p>
+                      <h2 style={{ margin: '0 0 4px', fontSize: '20px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>My Vehicle</h2>
+                      <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>Log odometer readings and maintenance for your assigned vehicle.</p>
                     </div>
                     {!myVehicle ? (
                       <div style={s.emptyMsg}>No vehicle assigned to you yet. Contact your PM to get one assigned.</div>
                     ) : (
                       <>
-                        <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '1.25rem', marginBottom: '1.5rem' }}>
+                        <div style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', padding: '1.25rem', marginBottom: '1.5rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '16px', fontWeight: '700', color: '#111827' }}>{myVehicle.name}</span>
-                            {myVehicle.year && <span style={{ fontSize: '13px', color: '#6b7280' }}>{myVehicle.year}</span>}
-                            {(myVehicle.make || myVehicle.model) && <span style={{ fontSize: '13px', color: '#6b7280' }}>{[myVehicle.make, myVehicle.model].filter(Boolean).join(' ')}</span>}
-                            {myVehicle.color && <span style={{ fontSize: '13px', color: '#6b7280' }}>{myVehicle.color}</span>}
-                            {myVehicle.license_plate && <span style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', background: '#f3f4f6', color: '#6b7280', border: '1px solid #d1d5db', fontFamily: 'monospace' }}>{myVehicle.license_plate}</span>}
+                            <span style={{ fontSize: '16px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{myVehicle.name}</span>
+                            {myVehicle.year && <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{myVehicle.year}</span>}
+                            {(myVehicle.make || myVehicle.model) && <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{[myVehicle.make, myVehicle.model].filter(Boolean).join(' ')}</span>}
+                            {myVehicle.color && <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{myVehicle.color}</span>}
+                            {myVehicle.license_plate && <span style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '700', background: 'var(--nv-surface-inset)', color: 'var(--nv-text-secondary)', border: '1px solid var(--nv-border-strong)', fontFamily: 'monospace' }}>{myVehicle.license_plate}</span>}
                           </div>
-                          {myVehicle.vin && <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#6b7280' }}>VIN: {myVehicle.vin}</p>}
-                          {myVehicle.notes && <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#6b7280' }}>{myVehicle.notes}</p>}
+                          {myVehicle.vin && <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>VIN: {myVehicle.vin}</p>}
+                          {myVehicle.notes && <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{myVehicle.notes}</p>}
                         </div>
 
                         <div style={s.formBox}>
                           <p style={s.formTitle}>Log Entry</p>
-                          {apmVehicleLogMsg && <div style={{ padding: '10px 14px', borderRadius: '8px', marginBottom: '12px', fontSize: '13px', background: apmVehicleLogMsg.type === 'err' ? '#fef2f2' : '#dcfce7', color: apmVehicleLogMsg.type === 'err' ? '#dc2626' : '#16a34a', border: `1px solid ${apmVehicleLogMsg.type === 'err' ? '#fecaca' : '#bbf7d0'}` }}>{apmVehicleLogMsg.text}</div>}
+                          {apmVehicleLogMsg && <div style={{ padding: '10px 14px', borderRadius: '8px', marginBottom: '12px', fontSize: '14px', background: apmVehicleLogMsg.type === 'err' ? 'var(--nv-red-bg)' : 'var(--nv-green-bg)', color: apmVehicleLogMsg.type === 'err' ? 'var(--nv-red)' : 'var(--nv-green)', border: `1px solid ${apmVehicleLogMsg.type === 'err' ? 'var(--nv-red-border)' : 'var(--nv-green-border)'}` }}>{apmVehicleLogMsg.text}</div>}
                           <form onSubmit={e => submitApmVehicleLog(e, myVehicle.id)}>
                             <div style={{ ...s.grid3, marginBottom: '12px' }}>
                               <div>
@@ -8708,20 +8705,20 @@ ${planLinks.map(p => p.url
                         </div>
 
                         <div style={{ marginTop: '1.5rem' }}>
-                          <p style={{ margin: '0 0 12px', fontSize: '14px', fontWeight: '600', color: '#6b7280' }}>Recent Logs</p>
+                          <p style={{ margin: '0 0 12px', fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-secondary)' }}>Recent Logs</p>
                           {!vehicleLogs[myVehicle.id] ? (
-                            <button style={{ ...s.btnSm('gray'), fontSize: '12px' }} onClick={() => loadVehicleLogs(myVehicle.id)}>Load logs</button>
+                            <button style={{ ...s.btnSm('gray'), fontSize: '13px' }} onClick={() => loadVehicleLogs(myVehicle.id)}>Load logs</button>
                           ) : vehicleLogs[myVehicle.id].length === 0 ? (
                             <div style={s.emptyMsg}>No logs yet.</div>
                           ) : (
                             vehicleLogs[myVehicle.id].map(l => (
-                              <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid #f0f0f0' }}>
+                              <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid var(--nv-border-dim)' }}>
                                 <div>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px', flexWrap: 'wrap' }}>
-                                    <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#f3f4f6', color: logTypeBadgeColor(l.log_type), border: '1px solid #d1d5db' }}>{vehicleLogLabel(l.log_type)}</span>
-                                    {l.mileage && <span style={{ fontSize: '12px', color: '#6b7280' }}>{Number(l.mileage).toLocaleString()} mi</span>}
+                                    <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: 'var(--nv-surface-inset)', color: logTypeBadgeColor(l.log_type), border: '1px solid var(--nv-border-strong)' }}>{vehicleLogLabel(l.log_type)}</span>
+                                    {l.mileage && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{Number(l.mileage).toLocaleString()} mi</span>}
                                   </div>
-                                  <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                                  <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                                     {new Date(l.log_date + 'T12:00:00').toLocaleDateString()}
                                     {l.notes && ` · ${l.notes}`}
                                   </div>
@@ -8739,14 +8736,14 @@ ${planLinks.map(p => p.url
 
               const supers = teamMembers
               const LOG_TYPES = ['Weekly Miles', 'Mileage Update', 'Monthly Photo', 'Oil Change', 'Fuel Fill-up', 'Tire Rotation', 'Inspection', 'Damage Report', 'Other']
-              const logTypeBadgeColor = t => t === 'Oil Change' ? '#d97706' : t === 'Damage Report' ? '#ef4444' : t === 'Monthly Photo' ? '#3b82f6' : t === 'Fuel Fill-up' ? '#22c55e' : t === 'Inspection' ? '#7c3aed' : '#555'
+              const logTypeBadgeColor = t => t === 'Oil Change' ? 'var(--nv-yellow)' : t === 'Damage Report' ? 'var(--nv-red)' : t === 'Monthly Photo' ? 'var(--nv-blue)' : t === 'Fuel Fill-up' ? 'var(--nv-green)' : t === 'Inspection' ? '#7c3aed' : 'var(--nv-text-secondary)'
               return (
                 <>
-                  {vehicleMsg && <div style={{ padding: '12px 16px', borderRadius: '8px', marginBottom: '1rem', fontSize: '13px', background: vehicleMsg.type === 'err' ? '#fef2f2' : '#dcfce7', color: vehicleMsg.type === 'err' ? '#dc2626' : '#16a34a', border: `1px solid ${vehicleMsg.type === 'err' ? '#fecaca' : '#bbf7d0'}` }}>{vehicleMsg.text}</div>}
+                  {vehicleMsg && <div style={{ padding: '12px 16px', borderRadius: '8px', marginBottom: '1rem', fontSize: '14px', background: vehicleMsg.type === 'err' ? 'var(--nv-red-bg)' : 'var(--nv-green-bg)', color: vehicleMsg.type === 'err' ? 'var(--nv-red)' : 'var(--nv-green)', border: `1px solid ${vehicleMsg.type === 'err' ? 'var(--nv-red-border)' : 'var(--nv-green-border)'}` }}>{vehicleMsg.text}</div>}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
                     <div>
-                      <h2 style={{ margin: '0 0 4px', fontSize: '20px', fontWeight: '700', color: '#111827' }}>Fleet</h2>
-                      <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>{vehicles.length} vehicle{vehicles.length !== 1 ? 's' : ''}</p>
+                      <h2 style={{ margin: '0 0 4px', fontSize: '20px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Fleet</h2>
+                      <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{vehicles.length} vehicle{vehicles.length !== 1 ? 's' : ''}</p>
                     </div>
                     <button style={s.btn} onClick={() => setShowAddVehicle(v => !v)}>{showAddVehicle ? 'Cancel' : '+ Add Vehicle'}</button>
                   </div>
@@ -8791,7 +8788,7 @@ ${planLinks.map(p => p.url
                     const lastMileage = logs.find(l => l.mileage)?.mileage
                     const lastOilChange = logs.find(l => l.log_type === 'Oil Change')
                     return (
-                      <div key={v.id} style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', marginBottom: '12px', overflow: 'hidden' }}>
+                      <div key={v.id} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', marginBottom: '12px', overflow: 'hidden' }}>
                         {isEditing ? (
                           <div style={{ padding: '1.25rem' }}>
                             <p style={s.formTitle}>Edit Vehicle</p>
@@ -8826,39 +8823,39 @@ ${planLinks.map(p => p.url
                             <div style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }} onClick={() => { setExpandedVehicleId(x => x === v.id ? null : v.id); if (!vehicleLogs[v.id]) loadVehicleLogs(v.id) }}>
                               <div style={{ flex: 1 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                                  <span style={{ fontSize: '15px', fontWeight: '700', color: '#111827' }}>{v.name}</span>
-                                  {v.year && <span style={{ fontSize: '12px', color: '#6b7280' }}>{v.year}</span>}
-                                  {(v.make || v.model) && <span style={{ fontSize: '12px', color: '#6b7280' }}>{[v.make, v.model].filter(Boolean).join(' ')}</span>}
-                                  {v.color && <span style={{ fontSize: '12px', color: '#6b7280' }}>{v.color}</span>}
-                                  {v.license_plate && <span style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', background: '#f3f4f6', color: '#6b7280', border: '1px solid #d1d5db', fontFamily: 'monospace' }}>{v.license_plate}</span>}
+                                  <span style={{ fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{v.name}</span>
+                                  {v.year && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{v.year}</span>}
+                                  {(v.make || v.model) && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{[v.make, v.model].filter(Boolean).join(' ')}</span>}
+                                  {v.color && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{v.color}</span>}
+                                  {v.license_plate && <span style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '700', background: 'var(--nv-surface-inset)', color: 'var(--nv-text-secondary)', border: '1px solid var(--nv-border-strong)', fontFamily: 'monospace' }}>{v.license_plate}</span>}
                                 </div>
-                                <div style={{ fontSize: '12px', color: '#6b7280' }}>
-                                  {v.assigned_profile ? <span style={{ color: '#e8590c' }}>{v.assigned_profile.full_name}</span> : <span>Unassigned</span>}
+                                <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
+                                  {v.assigned_profile ? <span style={{ color: 'var(--nv-orange-text)' }}>{v.assigned_profile.full_name}</span> : <span>Unassigned</span>}
                                   {lastMileage && <span> · {Number(lastMileage).toLocaleString()} mi</span>}
                                   {lastOilChange && <span> · Last oil change {new Date(lastOilChange.log_date + 'T12:00:00').toLocaleDateString()}</span>}
                                 </div>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                 <button style={s.btnSm('gray')} onClick={e => { e.stopPropagation(); setEditingVehicleId(v.id); setEditVehicleForm({ name: v.name, make: v.make || '', model: v.model || '', year: v.year || '', vin: v.vin || '', license_plate: v.license_plate || '', color: v.color || '', assigned_to: v.assigned_to || '', notes: v.notes || '' }) }}>Edit</button>
-                                <button style={s.btnSm('red')} onClick={e => { e.stopPropagation(); deleteVehicle(v.id) }}>Delete</button>
-                                <span style={{ color: '#6b7280', fontSize: '12px' }}>{isExpanded ? '▲' : '▼'}</span>
+                                <button className="nv-del" style={s.btnSm('gray')} onClick={e => { e.stopPropagation(); deleteVehicle(v.id) }}>Delete</button>
+                                <span style={{ color: 'var(--nv-text-secondary)', fontSize: '13px' }}>{isExpanded ? '▲' : '▼'}</span>
                               </div>
                             </div>
 
                             {isExpanded && (
-                              <div style={{ borderTop: '1px solid #e5e7eb', padding: '1rem 1.25rem' }}>
+                              <div style={{ borderTop: '1px solid var(--nv-border)', padding: '1rem 1.25rem' }}>
                                 {logs.length === 0 ? (
-                                  <p style={{ color: '#6b7280', fontSize: '13px', margin: 0 }}>No logs yet. The assigned superintendent logs from the field portal.</p>
+                                  <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', margin: 0 }}>No logs yet. The assigned superintendent logs from the field portal.</p>
                                 ) : (
                                   logs.map(l => (
-                                    <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid #f0f0f0' }}>
+                                    <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid var(--nv-border-dim)' }}>
                                       <div style={{ flex: 1 }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px', flexWrap: 'wrap' }}>
-                                          <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#f3f4f6', color: logTypeBadgeColor(l.log_type), border: '1px solid #d1d5db' }}>{vehicleLogLabel(l.log_type)}</span>
-                                          {l.mileage && <span style={{ fontSize: '12px', color: '#6b7280' }}>{Number(l.mileage).toLocaleString()} mi</span>}
-                                          {l.fuel_gallons && <span style={{ fontSize: '12px', color: '#6b7280' }}>{l.fuel_gallons} gal{l.fuel_cost ? ` · $${Number(l.fuel_cost).toFixed(2)}` : ''}</span>}
+                                          <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: 'var(--nv-surface-inset)', color: logTypeBadgeColor(l.log_type), border: '1px solid var(--nv-border-strong)' }}>{vehicleLogLabel(l.log_type)}</span>
+                                          {l.mileage && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{Number(l.mileage).toLocaleString()} mi</span>}
+                                          {l.fuel_gallons && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{l.fuel_gallons} gal{l.fuel_cost ? ` · $${Number(l.fuel_cost).toFixed(2)}` : ''}</span>}
                                         </div>
-                                        <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                                        <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                                           {new Date(l.log_date + 'T12:00:00').toLocaleDateString()}
                                           {l.logged_by_profile?.full_name && ` · ${l.logged_by_profile.full_name}`}
                                           {l.notes && ` · ${l.notes}`}
@@ -8883,8 +8880,8 @@ ${planLinks.map(p => p.url
 
             {activeTab === 'tools' && ['principal', 'pm', 'apm'].includes(profile?.role) && (() => {
               const CATEGORIES = ['Power Tools', 'Hand Tools', 'Measuring', 'Safety', 'Equipment', 'Other']
-              const STATUS_COLORS = { available: '#16a34a', checked_out: '#d97706', repair: '#3b82f6', lost: '#ef4444' }
-              const COND_COLORS = { good: '#16a34a', fair: '#d97706', poor: '#ef4444' }
+              const STATUS_COLORS = { available: 'var(--nv-green)', checked_out: 'var(--nv-yellow)', repair: 'var(--nv-blue)', lost: 'var(--nv-red)' }
+              const COND_COLORS = { good: 'var(--nv-green)', fair: 'var(--nv-yellow)', poor: 'var(--nv-red)' }
               const supers = teamMembers
               const LOG_TYPE_LABELS = { checkout: 'Checked Out', checkin: 'Checked In', repair: 'Sent for Repair', damage: 'Damage Reported', lost: 'Reported Lost', found: 'Found / Recovered', maintenance: 'Maintenance' }
 
@@ -8900,15 +8897,15 @@ ${planLinks.map(p => p.url
 
               return (
                 <>
-                  {toolMsg && <div style={{ padding: '12px 16px', borderRadius: '8px', marginBottom: '1rem', fontSize: '13px', background: toolMsg.type === 'err' ? '#fef2f2' : '#dcfce7', color: toolMsg.type === 'err' ? '#dc2626' : '#16a34a', border: `1px solid ${toolMsg.type === 'err' ? '#fecaca' : '#bbf7d0'}` }}>{toolMsg.text}</div>}
+                  {toolMsg && <div style={{ padding: '12px 16px', borderRadius: '8px', marginBottom: '1rem', fontSize: '14px', background: toolMsg.type === 'err' ? 'var(--nv-red-bg)' : 'var(--nv-green-bg)', color: toolMsg.type === 'err' ? 'var(--nv-red)' : 'var(--nv-green)', border: `1px solid ${toolMsg.type === 'err' ? 'var(--nv-red-border)' : 'var(--nv-green-border)'}` }}>{toolMsg.text}</div>}
 
                   {/* Stats row */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '1.5rem' }}>
                     {[
-                      { label: 'Total Tools', value: tools.length, color: '#111827' },
-                      { label: 'Checked Out', value: checkedOut, color: '#d97706' },
-                      { label: 'In Repair', value: inRepair, color: '#3b82f6' },
-                      { label: 'Fleet Value', value: '$' + totalValue.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }), color: '#16a34a' },
+                      { label: 'Total Tools', value: tools.length, color: 'var(--nv-text-primary)' },
+                      { label: 'Checked Out', value: checkedOut, color: 'var(--nv-yellow)' },
+                      { label: 'In Repair', value: inRepair, color: 'var(--nv-blue)' },
+                      { label: 'Fleet Value', value: '$' + totalValue.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }), color: 'var(--nv-green)' },
                     ].map(stat => (
                       <div key={stat.label} className="nv-stat-card" style={s.ovCard}>
                         <p style={s.ovLabel}>{stat.label}</p>
@@ -8985,7 +8982,7 @@ ${planLinks.map(p => p.url
                     const isEditing = editingToolId === t.id
                     const logs = toolLogs[t.id] || []
                     return (
-                      <div key={t.id} style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', marginBottom: '10px', overflow: 'hidden' }}>
+                      <div key={t.id} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', marginBottom: '10px', overflow: 'hidden' }}>
                         {isEditing ? (
                           <div style={{ padding: '1.25rem' }}>
                             <p style={s.formTitle}>Edit Tool</p>
@@ -9015,34 +9012,34 @@ ${planLinks.map(p => p.url
                             <div style={{ padding: '12px 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }} onClick={() => { setExpandedToolId(x => x === t.id ? null : t.id); if (!toolLogs[t.id]) loadToolLogs(t.id) }}>
                               <div style={{ flex: 1 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px', flexWrap: 'wrap' }}>
-                                  <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{t.name}</span>
-                                  <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#f3f4f6', color: STATUS_COLORS[t.status] || '#888', border: '1px solid #d1d5db' }}>{t.status?.replace('_', ' ').toUpperCase()}</span>
-                                  <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#f3f4f6', color: '#6b7280', border: '1px solid #d1d5db' }}>{t.category}</span>
-                                  <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#f3f4f6', color: COND_COLORS[t.condition] || '#888', border: '1px solid #d1d5db' }}>{t.condition}</span>
+                                  <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{t.name}</span>
+                                  <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: 'var(--nv-surface-inset)', color: STATUS_COLORS[t.status] || 'var(--nv-text-tertiary)', border: '1px solid var(--nv-border-strong)' }}>{t.status?.replace('_', ' ').toUpperCase()}</span>
+                                  <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: 'var(--nv-surface-inset)', color: 'var(--nv-text-secondary)', border: '1px solid var(--nv-border-strong)' }}>{t.category}</span>
+                                  <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: 'var(--nv-surface-inset)', color: COND_COLORS[t.condition] || 'var(--nv-text-tertiary)', border: '1px solid var(--nv-border-strong)' }}>{t.condition}</span>
                                 </div>
-                                <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                                <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                                   {[t.brand, t.model].filter(Boolean).join(' ')}
                                   {t.serial_number && ` · SN: ${t.serial_number}`}
-                                  {t.assigned_profile && <span style={{ color: '#e8590c' }}> · {t.assigned_profile.full_name}</span>}
+                                  {t.assigned_profile && <span style={{ color: 'var(--nv-orange-text)' }}> · {t.assigned_profile.full_name}</span>}
                                   {t.job_site && ` · ${t.job_site}`}
-                                  {t.purchase_cost && <span style={{ color: '#16a34a' }}> · ${Number(t.purchase_cost).toLocaleString()}</span>}
+                                  {t.purchase_cost && <span style={{ color: 'var(--nv-green)' }}> · ${Number(t.purchase_cost).toLocaleString()}</span>}
                                 </div>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                 <button style={s.btnSm('gray')} onClick={e => { e.stopPropagation(); setEditingToolId(t.id); setEditToolForm({ name: t.name, brand: t.brand || '', model: t.model || '', serial_number: t.serial_number || '', category: t.category || 'Other', purchase_date: t.purchase_date || '', purchase_cost: t.purchase_cost || '', condition: t.condition || 'good', status: t.status || 'available', assigned_to: t.assigned_to || '', job_site: t.job_site || '', notes: t.notes || '' }) }}>Edit</button>
                                 <button style={s.btnSm('red')} onClick={e => { e.stopPropagation(); deleteTool(t.id) }}>Retire</button>
-                                <span style={{ color: '#6b7280', fontSize: '12px' }}>{isExpanded ? '▲' : '▼'}</span>
+                                <span style={{ color: 'var(--nv-text-secondary)', fontSize: '13px' }}>{isExpanded ? '▲' : '▼'}</span>
                               </div>
                             </div>
                             {isExpanded && (
-                              <div style={{ borderTop: '1px solid #e5e7eb', padding: '1rem 1.25rem' }}>
-                                {logs.length === 0 ? <p style={{ color: '#6b7280', fontSize: '13px', margin: 0 }}>No history yet.</p> : logs.map(l => (
-                                  <div key={l.id} style={{ padding: '8px 0', borderBottom: '1px solid #f0f0f0' }}>
+                              <div style={{ borderTop: '1px solid var(--nv-border)', padding: '1rem 1.25rem' }}>
+                                {logs.length === 0 ? <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', margin: 0 }}>No history yet.</p> : logs.map(l => (
+                                  <div key={l.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--nv-border-dim)' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                      <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#f3f4f6', color: l.log_type === 'checkout' ? '#d97706' : l.log_type === 'checkin' ? '#16a34a' : l.log_type === 'lost' ? '#ef4444' : '#888', border: '1px solid #d1d5db' }}>{LOG_TYPE_LABELS[l.log_type] || l.log_type}</span>
-                                      <span style={{ fontSize: '12px', color: '#6b7280' }}>{new Date(l.log_date + 'T12:00:00').toLocaleDateString()}</span>
-                                      {l.assigned_profile?.full_name && <span style={{ fontSize: '12px', color: '#e8590c' }}>{l.assigned_profile.full_name}</span>}
-                                      {l.notes && <span style={{ fontSize: '12px', color: '#6b7280' }}>· {l.notes}</span>}
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: 'var(--nv-surface-inset)', color: l.log_type === 'checkout' ? 'var(--nv-yellow)' : l.log_type === 'checkin' ? 'var(--nv-green)' : l.log_type === 'lost' ? 'var(--nv-red)' : 'var(--nv-text-tertiary)', border: '1px solid var(--nv-border-strong)' }}>{LOG_TYPE_LABELS[l.log_type] || l.log_type}</span>
+                                      <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{new Date(l.log_date + 'T12:00:00').toLocaleDateString()}</span>
+                                      {l.assigned_profile?.full_name && <span style={{ fontSize: '13px', color: 'var(--nv-orange-text)' }}>{l.assigned_profile.full_name}</span>}
+                                      {l.notes && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>· {l.notes}</span>}
                                     </div>
                                   </div>
                                 ))}
@@ -9060,11 +9057,11 @@ ${planLinks.map(p => p.url
             {/* ── ORDERS ── */}
             {activeTab === 'orders' && (() => {
               const STATUS_COLORS = {
-                ordered:   { color: '#a16207', bg: '#2a2200', border: '#4a3a00' },
-                shipped:   { color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe' },
-                delivered: { color: '#16a34a', bg: '#dcfce7', border: '#bbf7d0' },
-                installed: { color: '#7c3aed', bg: '#1a0a2a', border: '#3a1a5a' },
-                canceled:  { color: '#dc2626', bg: '#fef2f2', border: '#fecaca' },
+                ordered:   { color: 'var(--nv-yellow)', bg: 'var(--nv-tint-amber)', border: 'var(--nv-st-pending-bd)' },
+                shipped:   { color: 'var(--nv-blue)', bg: 'var(--nv-blue-bg)', border: 'var(--nv-blue-border)' },
+                delivered: { color: 'var(--nv-green)', bg: 'var(--nv-green-bg)', border: 'var(--nv-green-border)' },
+                installed: { color: '#7c3aed', bg: '#faf5ff', border: '#e9d5ff' },
+                canceled:  { color: 'var(--nv-red)', bg: 'var(--nv-red-bg)', border: 'var(--nv-red-border)' },
               }
               const STATUSES = ['ordered', 'shipped', 'delivered', 'installed', 'canceled']
               const CARRIERS = ['UPS', 'FedEx', 'USPS', 'Amazon', 'Other']
@@ -9078,7 +9075,7 @@ ${planLinks.map(p => p.url
               }
               const statusBadge = (status) => {
                 const c = STATUS_COLORS[status] || STATUS_COLORS.ordered
-                return { padding: '3px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', background: c.bg, color: c.color, border: `1px solid ${c.border}` }
+                return { padding: '3px 10px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', background: c.bg, color: c.color, border: `1px solid ${c.border}` }
               }
               const filtered = orders.filter(o =>
                 (!ordersJobFilter || o.job_id === ordersJobFilter) &&
@@ -9094,19 +9091,19 @@ ${planLinks.map(p => p.url
               return (
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '12px' }}>
-                    <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '800', color: '#111827' }}>Orders</h2>
+                    <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '800', color: 'var(--nv-text-primary)' }}>Orders</h2>
                     <button style={s.btn} onClick={() => setShowNewOrder(v => !v)}>{showNewOrder ? 'Cancel' : '+ New Order'}</button>
                   </div>
 
                   {/* Stats */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '1rem', marginBottom: '1.5rem' }}>
                     {[
-                      { label: 'Open Orders', value: openCount, color: '#a16207' },
-                      { label: 'Delivered This Week', value: deliveredThisWeek, color: '#16a34a' },
-                      { label: 'Total Orders', value: orders.length, color: '#111827' },
+                      { label: 'Open Orders', value: openCount, color: 'var(--nv-yellow)' },
+                      { label: 'Delivered This Week', value: deliveredThisWeek, color: 'var(--nv-green)' },
+                      { label: 'Total Orders', value: orders.length, color: 'var(--nv-text-primary)' },
                     ].map(({ label, value, color }) => (
-                      <div key={label} style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '1.25rem 1.5rem' }}>
-                        <div style={{ fontSize: '11px', fontWeight: '600', color: '#3a3a3a', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '8px' }}>{label}</div>
+                      <div key={label} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', padding: '1.25rem 1.5rem' }}>
+                        <div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-tertiary)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '8px' }}>{label}</div>
                         <div style={{ fontSize: '32px', fontWeight: '800', color }}>{value}</div>
                       </div>
                     ))}
@@ -9114,12 +9111,12 @@ ${planLinks.map(p => p.url
 
                   {/* New Order Form */}
                   {showNewOrder && (
-                    <form onSubmit={saveOrder} style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '1.5rem', marginBottom: '1.5rem' }}>
-                      <p style={{ margin: '0 0 1rem', fontSize: '13px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>New Order</p>
+                    <form onSubmit={saveOrder} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', padding: '1.5rem', marginBottom: '1.5rem' }}>
+                      <p style={{ margin: '0 0 1rem', fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>New Order</p>
                       <div style={s.grid2}>
                         <div>
                           <label style={s.label}>Job *</label>
-                          <select value={newOrderForm.job_id} onChange={e => setNewOrderForm(f => ({ ...f, job_id: e.target.value }))} required style={{ ...s.input, color: '#111827' }}>
+                          <select value={newOrderForm.job_id} onChange={e => setNewOrderForm(f => ({ ...f, job_id: e.target.value }))} required style={{ ...s.input, color: 'var(--nv-text-primary)' }}>
                             <option value="">Select job…</option>
                             {nonPreviewJobs.map(j => <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>)}
                           </select>
@@ -9150,7 +9147,7 @@ ${planLinks.map(p => p.url
                       <div style={{ ...s.grid3, marginTop: '12px' }}>
                         <div>
                           <label style={s.label}>Carrier</label>
-                          <select value={newOrderForm.carrier} onChange={e => setNewOrderForm(f => ({ ...f, carrier: e.target.value }))} style={{ ...s.input, color: '#111827' }}>
+                          <select value={newOrderForm.carrier} onChange={e => setNewOrderForm(f => ({ ...f, carrier: e.target.value }))} style={{ ...s.input, color: 'var(--nv-text-primary)' }}>
                             {CARRIERS.map(c => <option key={c} value={c}>{c}</option>)}
                           </select>
                         </div>
@@ -9160,7 +9157,7 @@ ${planLinks.map(p => p.url
                         </div>
                         <div>
                           <label style={s.label}>Status</label>
-                          <select value={newOrderForm.status} onChange={e => setNewOrderForm(f => ({ ...f, status: e.target.value }))} style={{ ...s.input, color: '#111827' }}>
+                          <select value={newOrderForm.status} onChange={e => setNewOrderForm(f => ({ ...f, status: e.target.value }))} style={{ ...s.input, color: 'var(--nv-text-primary)' }}>
                             {STATUSES.map(st => <option key={st} value={st}>{st}</option>)}
                           </select>
                         </div>
@@ -9188,27 +9185,27 @@ ${planLinks.map(p => p.url
                   </div>
 
                   {/* Orders List */}
-                  <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', overflow: 'hidden', marginBottom: '2rem' }}>
+                  <div style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', overflow: 'hidden', marginBottom: '2rem' }}>
                     {filtered.length === 0 ? (
                       <div style={s.emptyMsg}>No orders yet. Click "+ New Order" to add one.</div>
                     ) : filtered.map((o, idx) => {
                       const tUrl = trackingUrl(o.carrier, o.tracking_number)
                       return (
-                        <div key={o.id} style={{ padding: '14px 20px', borderBottom: idx < filtered.length - 1 ? '1px solid #1a1a1a' : 'none', display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <div key={o.id} style={{ padding: '14px 20px', borderBottom: idx < filtered.length - 1 ? '1px solid var(--nv-border-dim)' : 'none', display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
                           <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                            <div style={{ fontSize: '14px', fontWeight: '600', color: '#111827', marginBottom: '2px' }}>{o.description}</div>
-                            <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                            <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)', marginBottom: '2px' }}>{o.description}</div>
+                            <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                               {o.jobs?.job_number ? `#${o.jobs.job_number} — ${o.jobs.project_name}` : ''}{o.vendor ? ` · ${o.vendor}` : ''}{o.po_number ? ` · PO ${o.po_number}` : ''}
                             </div>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flexShrink: 0 }}>
-                            {o.amount != null && <span style={{ fontSize: '13px', fontWeight: '700', color: '#111827' }}>${Number(o.amount).toLocaleString()}</span>}
+                            {o.amount != null && <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>${Number(o.amount).toLocaleString()}</span>}
                             {tUrl ? (
-                              <a href={tUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: '#2563eb', textDecoration: 'none' }}>
+                              <a href={tUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: '13px', color: 'var(--nv-blue)', textDecoration: 'none' }}>
                                 {o.carrier} {o.tracking_number?.slice(-6)} ↗
                               </a>
                             ) : o.tracking_number ? (
-                              <span style={{ fontSize: '12px', color: '#6b7280' }}>{o.tracking_number}</span>
+                              <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{o.tracking_number}</span>
                             ) : null}
                             <select
                               value={o.status}
@@ -9218,7 +9215,7 @@ ${planLinks.map(p => p.url
                             >
                               {STATUSES.map(st => <option key={st} value={st}>{st}</option>)}
                             </select>
-                            <button onClick={() => deleteOrder(o.id)} style={{ background: 'none', border: 'none', color: '#374151', cursor: 'pointer', fontSize: '16px', padding: '0 4px' }} title="Delete">×</button>
+                            <button className="nv-del" onClick={() => deleteOrder(o.id)} style={{ background: 'none', border: 'none', color: 'var(--nv-text-primary)', cursor: 'pointer', fontSize: '16px', padding: '0 4px' }} title="Delete">×</button>
                           </div>
                         </div>
                       )
@@ -9227,12 +9224,12 @@ ${planLinks.map(p => p.url
 
                   {/* Templates Section */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>Order Templates</h3>
+                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Order Templates</h3>
                     <button style={s.btnSm('orange')} onClick={() => setShowNewTemplate(v => !v)}>{showNewTemplate ? 'Cancel' : '+ New Template'}</button>
                   </div>
 
                   {showNewTemplate && (
-                    <form onSubmit={saveTemplate} style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '1.5rem', marginBottom: '1.5rem' }}>
+                    <form onSubmit={saveTemplate} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', padding: '1.5rem', marginBottom: '1.5rem' }}>
                       <div style={s.grid2}>
                         <div>
                           <label style={s.label}>Template Name *</label>
@@ -9244,14 +9241,14 @@ ${planLinks.map(p => p.url
                         </div>
                       </div>
                       <div style={{ marginTop: '1rem' }}>
-                        <p style={{ margin: '0 0 8px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase' }}>Items</p>
+                        <p style={{ margin: '0 0 8px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Items</p>
                         {newTplItems.map((item, idx) => (
                           <div key={idx} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 80px 80px auto', gap: '8px', marginBottom: '8px', alignItems: 'center' }}>
                             <input value={item.item_name} onChange={e => setNewTplItems(prev => prev.map((x, i) => i === idx ? { ...x, item_name: e.target.value } : x))} style={s.input} placeholder="Item name" />
                             <input value={item.category} onChange={e => setNewTplItems(prev => prev.map((x, i) => i === idx ? { ...x, category: e.target.value } : x))} style={s.input} placeholder="Category" />
                             <input type="number" value={item.default_qty} onChange={e => setNewTplItems(prev => prev.map((x, i) => i === idx ? { ...x, default_qty: e.target.value } : x))} style={s.input} placeholder="Qty" />
                             <input value={item.unit} onChange={e => setNewTplItems(prev => prev.map((x, i) => i === idx ? { ...x, unit: e.target.value } : x))} style={s.input} placeholder="Unit" />
-                            <button type="button" onClick={() => setNewTplItems(prev => prev.filter((_, i) => i !== idx))} style={{ background: 'none', border: 'none', color: '#6b7280', cursor: 'pointer', fontSize: '18px' }}>×</button>
+                            <button className="nv-del" type="button" onClick={() => setNewTplItems(prev => prev.filter((_, i) => i !== idx))} style={{ background: 'none', border: 'none', color: 'var(--nv-text-secondary)', cursor: 'pointer', fontSize: '18px' }}>×</button>
                           </div>
                         ))}
                         <button type="button" onClick={() => setNewTplItems(prev => [...prev, { item_name: '', category: '', default_qty: '1', unit: 'each' }])} style={s.btnSm(null)}>+ Add Item</button>
@@ -9265,37 +9262,37 @@ ${planLinks.map(p => p.url
                   {orderTemplates.length === 0 ? (
                     <div style={s.emptyMsg}>No templates yet.</div>
                   ) : orderTemplates.map(tpl => (
-                    <div key={tpl.id} style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', marginBottom: '8px', overflow: 'hidden' }}>
+                    <div key={tpl.id} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', marginBottom: '8px', overflow: 'hidden' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', cursor: 'pointer' }} onClick={() => setExpandedTpl(v => v === tpl.id ? null : tpl.id)}>
                         <div>
-                          <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{tpl.name}</span>
-                          {tpl.description && <span style={{ fontSize: '12px', color: '#6b7280', marginLeft: '10px' }}>{tpl.description}</span>}
-                          <span style={{ fontSize: '12px', color: '#6b7280', marginLeft: '10px' }}>{tpl.order_template_items?.length || 0} items</span>
+                          <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{tpl.name}</span>
+                          {tpl.description && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginLeft: '10px' }}>{tpl.description}</span>}
+                          <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginLeft: '10px' }}>{tpl.order_template_items?.length || 0} items</span>
                         </div>
                         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                          <button onClick={e => { e.stopPropagation(); deleteTemplate(tpl.id) }} style={s.btnSm('red')}>Delete</button>
-                          <span style={{ color: '#6b7280' }}>{expandedTpl === tpl.id ? '▲' : '▼'}</span>
+                          <button className="nv-del" onClick={e => { e.stopPropagation(); deleteTemplate(tpl.id) }} style={s.btnSm('gray')}>Delete</button>
+                          <span style={{ color: 'var(--nv-text-secondary)' }}>{expandedTpl === tpl.id ? '▲' : '▼'}</span>
                         </div>
                       </div>
                       {expandedTpl === tpl.id && (
-                        <div style={{ borderTop: '1px solid #e5e7eb', padding: '1rem 20px' }}>
+                        <div style={{ borderTop: '1px solid var(--nv-border)', padding: '1rem 20px' }}>
                           {(!tpl.order_template_items || tpl.order_template_items.length === 0) ? (
-                            <p style={{ color: '#6b7280', fontSize: '13px', margin: 0 }}>No items in this template.</p>
+                            <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', margin: 0 }}>No items in this template.</p>
                           ) : (
                             <div className="rx-scroll-x">
-                              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', color: '#4b5563' }}>
+                              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px', color: 'var(--nv-text-secondary)' }}>
                                 <thead>
-                                  <tr style={{ borderBottom: '1px solid #e5e7eb' }}>
-                                    <th style={{ textAlign: 'left', padding: '4px 0', color: '#6b7280', fontWeight: '600', fontSize: '11px', letterSpacing: '1px' }}>ITEM</th>
-                                    <th style={{ textAlign: 'left', padding: '4px 8px', color: '#6b7280', fontWeight: '600', fontSize: '11px', letterSpacing: '1px' }}>CATEGORY</th>
-                                    <th style={{ textAlign: 'right', padding: '4px 0', color: '#6b7280', fontWeight: '600', fontSize: '11px', letterSpacing: '1px' }}>QTY</th>
+                                  <tr style={{ borderBottom: '1px solid var(--nv-border)' }}>
+                                    <th style={{ textAlign: 'left', padding: '4px 0', color: 'var(--nv-text-secondary)', fontWeight: '600', fontSize: '12px' }}>ITEM</th>
+                                    <th style={{ textAlign: 'left', padding: '4px 8px', color: 'var(--nv-text-secondary)', fontWeight: '600', fontSize: '12px' }}>CATEGORY</th>
+                                    <th style={{ textAlign: 'right', padding: '4px 0', color: 'var(--nv-text-secondary)', fontWeight: '600', fontSize: '12px' }}>QTY</th>
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {[...(tpl.order_template_items || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).map(item => (
-                                    <tr key={item.id} style={{ borderBottom: '1px solid #f0f0f0' }}>
-                                      <td style={{ padding: '8px 0', color: '#111827' }}>{item.item_name}</td>
-                                      <td style={{ padding: '8px 8px', color: '#6b7280' }}>{item.category || '—'}</td>
+                                    <tr key={item.id} style={{ borderBottom: '1px solid var(--nv-border-dim)' }}>
+                                      <td style={{ padding: '8px 0', color: 'var(--nv-text-primary)' }}>{item.item_name}</td>
+                                      <td style={{ padding: '8px 8px', color: 'var(--nv-text-secondary)' }}>{item.category || '—'}</td>
                                       <td style={{ padding: '8px 0', textAlign: 'right' }}>{item.default_qty} {item.unit}</td>
                                     </tr>
                                   ))}
@@ -9315,22 +9312,22 @@ ${planLinks.map(p => p.url
               <div>
                 <div style={{ marginBottom: '1.5rem' }}>
                   <h2 style={s.sectionTitle}>Role Permissions</h2>
-                  <p style={{ fontSize: '13px', color: '#6b7280', margin: '4px 0 0' }}>
+                  <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '4px 0 0' }}>
                     Controls interface visibility only — shows or hides tabs and actions in the portal. Server-side authorization enforces the actual access rules independently; hiding a UI element does not remove the underlying permission, and showing one does not grant it.
                   </p>
                 </div>
                 {permsLoading ? (
-                  <div style={{ color: '#6b7280', padding: '2rem', textAlign: 'center', fontSize: '14px' }}>Loading permissions…</div>
+                  <div style={{ color: 'var(--nv-text-secondary)', padding: '2rem', textAlign: 'center', fontSize: '14px' }}>Loading permissions…</div>
                 ) : !rolePerms ? (
-                  <div style={{ color: '#6b7280', padding: '2rem', textAlign: 'center', fontSize: '14px' }}>Click the tab to load permissions.</div>
+                  <div style={{ color: 'var(--nv-text-secondary)', padding: '2rem', textAlign: 'center', fontSize: '14px' }}>Click the tab to load permissions.</div>
                 ) : (
                   <div style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: '820px' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '820px' }}>
                       <thead>
-                        <tr style={{ borderBottom: '2px solid #e5e7eb' }}>
-                          <th style={{ textAlign: 'left', padding: '10px 12px', color: '#374151', fontWeight: '600', width: '220px', position: 'sticky', left: 0, background: '#f9fafb' }}>Feature</th>
+                        <tr style={{ borderBottom: '2px solid var(--nv-border)' }}>
+                          <th style={{ textAlign: 'left', padding: '10px 12px', color: 'var(--nv-text-primary)', fontWeight: '600', width: '220px', position: 'sticky', left: 0, background: 'var(--nv-surface-alt)' }}>Feature</th>
                           {PERM_ROLES.map(r => (
-                            <th key={r.key} style={{ textAlign: 'center', padding: '10px 6px', color: '#374151', fontWeight: '600', width: '78px', fontSize: '11px' }}>{r.label}</th>
+                            <th key={r.key} style={{ textAlign: 'center', padding: '10px 6px', color: 'var(--nv-text-primary)', fontWeight: '600', width: '78px', fontSize: '12px' }}>{r.label}</th>
                           ))}
                         </tr>
                       </thead>
@@ -9338,15 +9335,15 @@ ${planLinks.map(p => p.url
                         {PERM_GROUPS.map(group => (
                           <>
                             <tr key={group.label}>
-                              <td colSpan={9} style={{ padding: '10px 12px 4px', fontSize: '10px', fontWeight: '700', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.6px', background: '#f9fafb', borderTop: '1px solid #e5e7eb' }}>
+                              <td colSpan={9} style={{ padding: '10px 12px 4px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.6px', background: 'var(--nv-surface-alt)', borderTop: '1px solid var(--nv-border)' }}>
                                 {group.label}
                               </td>
                             </tr>
                             {group.features.map((f, fi) => (
-                              <tr key={f.key} style={{ borderBottom: '1px solid #f3f4f6', background: fi % 2 === 0 ? '#ffffff' : '#fafafa' }}>
-                                <td style={{ padding: '8px 12px', position: 'sticky', left: 0, background: fi % 2 === 0 ? '#ffffff' : '#fafafa' }}>
-                                  <div style={{ fontWeight: '500', color: '#111827', fontSize: '12px' }}>{f.label}</div>
-                                  <div style={{ fontSize: '11px', color: '#9ca3af', marginTop: '1px' }}>{f.desc}</div>
+                              <tr key={f.key} style={{ borderBottom: '1px solid var(--nv-border-dim)', background: fi % 2 === 0 ? 'var(--nv-surface)' : 'var(--nv-surface-alt)' }}>
+                                <td style={{ padding: '8px 12px', position: 'sticky', left: 0, background: fi % 2 === 0 ? 'var(--nv-surface)' : 'var(--nv-surface-alt)' }}>
+                                  <div style={{ fontWeight: '500', color: 'var(--nv-text-primary)', fontSize: '13px' }}>{f.label}</div>
+                                  <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', marginTop: '1px' }}>{f.desc}</div>
                                 </td>
                                 {PERM_ROLES.map(r => {
                                   const enabled = !!(rolePerms[r.key]?.[f.key])
@@ -9357,7 +9354,7 @@ ${planLinks.map(p => p.url
                                         title={`${enabled ? 'Disable' : 'Enable'} ${f.label} for ${r.label}`}
                                         style={{
                                           width: '34px', height: '19px',
-                                          background: enabled ? '#16a34a' : '#d1d5db',
+                                          background: enabled ? 'var(--nv-green)' : 'var(--nv-border-strong)',
                                           borderRadius: '10px', border: 'none', cursor: 'pointer',
                                           position: 'relative', transition: 'background 0.15s',
                                           display: 'inline-block',
@@ -9367,7 +9364,7 @@ ${planLinks.map(p => p.url
                                           position: 'absolute', top: '2px',
                                           left: enabled ? '17px' : '2px',
                                           width: '15px', height: '15px',
-                                          background: '#fff', borderRadius: '50%',
+                                          background: 'var(--nv-surface)', borderRadius: '50%',
                                           transition: 'left 0.15s', display: 'block',
                                           boxShadow: '0 1px 2px rgba(0,0,0,0.15)',
                                         }} />
@@ -9388,10 +9385,10 @@ ${planLinks.map(p => p.url
 
             {activeTab === 'maintenance' && isLandon && (
               <div style={{ maxWidth: '720px' }}>
-                <h2 style={{ margin: '0 0 1.25rem', fontSize: '18px', fontWeight: '800', color: '#111827' }}>Maintenance Report <span style={{ fontSize: '11px', color: '#9a3412', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '99px', padding: '2px 8px', fontWeight: '700', verticalAlign: 'middle', marginLeft: '6px' }}>JaxEm Fabrication LLC</span></h2>
+                <h2 style={{ margin: '0 0 1.25rem', fontSize: '18px', fontWeight: '800', color: 'var(--nv-text-primary)' }}>Maintenance Report <span style={{ fontSize: '12px', color: 'var(--nv-orange-text)', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '99px', padding: '2px 8px', fontWeight: '700', verticalAlign: 'middle', marginLeft: '6px' }}>JaxEm Fabrication LLC</span></h2>
 
-                <form onSubmit={submitMxReport} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '20px', marginBottom: '24px' }}>
-                  <div style={{ fontSize: '13px', fontWeight: '800', color: '#111827', marginBottom: '16px', letterSpacing: '-0.2px' }}>New Report</div>
+                <form onSubmit={submitMxReport} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', padding: '20px', marginBottom: '24px' }}>
+                  <div style={{ fontSize: '14px', fontWeight: '800', color: 'var(--nv-text-primary)', marginBottom: '16px', letterSpacing: '-0.2px' }}>New Report</div>
                   <div style={s.grid2}>
                     <div>
                       <label style={s.label}>Date *</label>
@@ -9418,56 +9415,56 @@ ${planLinks.map(p => p.url
                   </div>
                   <div style={{ marginBottom: '16px' }}>
                     <label style={s.label}>Photos</label>
-                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 14px', background: uploadingMxPhoto ? '#f3f4f6' : '#fff', color: uploadingMxPhoto ? '#9ca3af' : '#374151', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: uploadingMxPhoto ? 'not-allowed' : 'pointer', letterSpacing: '1px', textTransform: 'uppercase' }}>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 14px', background: uploadingMxPhoto ? 'var(--nv-surface-inset)' : 'var(--nv-surface)', color: uploadingMxPhoto ? 'var(--nv-text-tertiary)' : 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '13px', fontWeight: '700', cursor: uploadingMxPhoto ? 'not-allowed' : 'pointer', letterSpacing: '1px', textTransform: 'uppercase' }}>
                       {uploadingMxPhoto ? 'Uploading...' : '+ Add Photos'}
                       <input type="file" accept="image/*" multiple style={{ display: 'none' }} disabled={uploadingMxPhoto} onChange={e => { Array.from(e.target.files || []).forEach(f => uploadMxPhoto(f)); e.target.value = '' }} />
                     </label>
                     {mxPhotos.length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
                         {mxPhotos.map((p, i) => (
-                          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '6px 10px', fontSize: '12px', color: '#4b5563' }}>
+                          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '6px 10px', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                             {mxPhotoUrls[p.path] && <img src={mxPhotoUrls[p.path]} alt="" style={{ width: '36px', height: '36px', objectFit: 'cover', borderRadius: '4px' }} />}
                             <span>{p.name}</span>
-                            <button type="button" onClick={() => setMxPhotos(l => l.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '14px', padding: 0, lineHeight: 1 }}>×</button>
+                            <button className="nv-del" type="button" onClick={() => setMxPhotos(l => l.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '14px', padding: 0, lineHeight: 1 }}>×</button>
                           </div>
                         ))}
                       </div>
                     )}
                   </div>
-                  <button type="submit" disabled={submittingMx} style={{ padding: '10px 22px', background: submittingMx ? '#e5e7eb' : '#e8590c', color: submittingMx ? '#9ca3af' : '#fff', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: '700', cursor: submittingMx ? 'default' : 'pointer' }}>
+                  <button type="submit" disabled={submittingMx} style={{ padding: '10px 22px', background: submittingMx ? 'var(--nv-border)' : '#e8590c', color: submittingMx ? 'var(--nv-text-tertiary)' : '#fff', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: '700', cursor: submittingMx ? 'default' : 'pointer' }}>
                     {submittingMx ? 'Saving...' : 'Save Report'}
                   </button>
                 </form>
 
-                <div style={{ fontSize: '11px', fontWeight: '800', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '12px' }}>
+                <div style={{ fontSize: '12px', fontWeight: '800', color: 'var(--nv-text-secondary)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '12px' }}>
                   Past Reports ({mxReports.length})
                 </div>
                 {mxReports.length === 0 && (
-                  <div style={{ color: '#9ca3af', fontSize: '13px', textAlign: 'center', padding: '32px 0' }}>No reports yet.</div>
+                  <div style={{ color: 'var(--nv-text-tertiary)', fontSize: '14px', textAlign: 'center', padding: '32px 0' }}>No reports yet.</div>
                 )}
                 {mxReports.map(r => (
-                  <div key={r.id} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '16px 18px', marginBottom: '12px' }}>
+                  <div key={r.id} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', padding: '16px 18px', marginBottom: '12px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
                       <div>
-                        <div style={{ fontWeight: '800', fontSize: '15px', color: '#111827' }}>{r.equipment_name}</div>
-                        <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>
+                        <div style={{ fontWeight: '800', fontSize: '15px', color: 'var(--nv-text-primary)' }}>{r.equipment_name}</div>
+                        <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>
                           {new Date(r.report_date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
-                          {r.current_hours != null && <span style={{ marginLeft: '10px', background: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: '99px', padding: '1px 8px', fontSize: '11px', fontWeight: '700' }}>{Number(r.current_hours).toLocaleString()} hrs</span>}
+                          {r.current_hours != null && <span style={{ marginLeft: '10px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border)', borderRadius: '99px', padding: '1px 8px', fontSize: '12px', fontWeight: '700' }}>{Number(r.current_hours).toLocaleString()} hrs</span>}
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <button onClick={() => printMxReport(r)} style={s.btnSm('orange')}>Export PDF</button>
                         <button onClick={() => sendMxReport(r)} disabled={!!sendingMxReport} style={{ ...s.btnSm('gray'), opacity: sendingMxReport ? 0.6 : 1 }}>{sendingMxReport === r.id ? 'Sending…' : 'Send Report'}</button>
-                        <button onClick={() => deleteMxReport(r.id)} style={{ background: 'none', border: '1px solid #fecaca', color: '#dc2626', borderRadius: '6px', padding: '5px 10px', fontSize: '12px', cursor: 'pointer', fontWeight: '700' }}>Delete</button>
+                        <button className="nv-del" onClick={() => deleteMxReport(r.id)} style={{ background: 'none', border: '1px solid var(--nv-border-strong)', color: 'var(--nv-red)', borderRadius: '6px', padding: '5px 10px', fontSize: '13px', cursor: 'pointer', fontWeight: '700' }}>Delete</button>
                       </div>
                     </div>
-                    <div style={{ fontSize: '13px', color: '#374151', lineHeight: 1.6, whiteSpace: 'pre-wrap', background: '#f9fafb', borderRadius: '6px', padding: '10px 12px', marginBottom: (r.photos || []).length ? '10px' : 0 }}>{r.description}</div>
+                    <div style={{ fontSize: '14px', color: 'var(--nv-text-primary)', lineHeight: 1.6, whiteSpace: 'pre-wrap', background: 'var(--nv-surface-alt)', borderRadius: '6px', padding: '10px 12px', marginBottom: (r.photos || []).length ? '10px' : 0 }}>{r.description}</div>
                     {(r.photos || []).length > 0 && (
                       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
                         {(r.photos || []).map((p, i) => {
                           const path = p.path || p
                           const url = mxPhotoUrls[path]
-                          return url ? <img key={i} src={url} alt="" style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #e5e7eb', cursor: 'pointer' }} onClick={() => window.open(url, '_blank')} /> : null
+                          return url ? <img key={i} src={url} alt="" style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '6px', border: '1px solid var(--nv-border)', cursor: 'pointer' }} onClick={() => window.open(url, '_blank')} /> : null
                         })}
                       </div>
                     )}

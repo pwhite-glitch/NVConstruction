@@ -6,19 +6,20 @@ import { MbCommissionReport, MbPaymentSettings } from './MbCommissionTabs'
 import { isBeforeTodayCentral } from '../../lib/central-date'
 import NotificationBell from '../components/NotificationBell'
 import MobileTopBar from '../components/MobileTopBar'
+import { statusTone, pillStyle } from '../components/statusTones'
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const STAGES = [
   { key: 'lead',             label: 'Lead',             color: '#6366f1', bg: '#eef2ff', border: '#c7d2fe' },
-  { key: 'quoted',           label: 'Quoted',            color: '#c2410c', bg: '#fff7ed', border: '#fdba74' },
-  { key: 'contract_signed',  label: 'Contract Signed',   color: '#0369a1', bg: '#eff6ff', border: '#bae6fd' },
+  { key: 'quoted',           label: 'Quoted',            color: 'var(--nv-orange-text)', bg: '#fff7ed', border: '#fdba74' },
+  { key: 'contract_signed',  label: 'Contract Signed',   color: 'var(--nv-blue)', bg: 'var(--nv-blue-bg)', border: 'var(--nv-blue-border)' },
   { key: 'order_placed',     label: 'Order Placed',      color: '#7c3aed', bg: '#f5f3ff', border: '#c4b5fd' },
   { key: 'scheduled',        label: 'Scheduled',         color: '#0f766e', bg: '#f0fdfa', border: '#99f6e4' },
-  { key: 'installed',        label: 'Installed',         color: '#15803d', bg: '#f0fdf4', border: '#bbf7d0' },
-  { key: 'completed',        label: 'Completed',         color: '#16a34a', bg: '#dcfce7', border: '#86efac' },
-  { key: 'cancelled',        label: 'Cancelled',         color: '#dc2626', bg: '#fef2f2', border: '#fecaca' },
-  { key: 'on_hold',          label: 'On Hold',           color: '#374151', bg: '#f9fafb', border: '#e5e7eb' },
+  { key: 'installed',        label: 'Installed',         color: 'var(--nv-green)', bg: 'var(--nv-green-bg)', border: 'var(--nv-green-border)' },
+  { key: 'completed',        label: 'Completed',         color: 'var(--nv-green)', bg: 'var(--nv-green-bg)', border: 'var(--nv-green-border)' },
+  { key: 'cancelled',        label: 'Cancelled',         color: 'var(--nv-red)', bg: 'var(--nv-red-bg)', border: 'var(--nv-red-border)' },
+  { key: 'on_hold',          label: 'On Hold',           color: 'var(--nv-text-primary)', bg: 'var(--nv-surface-alt)', border: 'var(--nv-border)' },
 ]
 
 const PIPELINE_STAGES = ['lead','quoted','contract_signed','order_placed','scheduled','installed','completed']
@@ -30,85 +31,86 @@ const DIVISIONS = [
 
 const fmt$ = v => v != null && v !== '' ? '$' + Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 }) : '—'
 const fmtDate = d => d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'
-const stageCfg = key => STAGES.find(s => s.key === key) || { label: key, color: '#6b7280', bg: '#f9fafb', border: '#e5e7eb' }
+const SALES_STAGE_TONE = { quoted: 'pending', contract_signed: 'approved', installed: 'approved', completed: 'approved', cancelled: 'rejected' }
+const salesStageTone = k => statusTone(SALES_STAGE_TONE[k] || k)
+const stageCfg = key => STAGES.find(s => s.key === key) || { label: key, color: 'var(--nv-text-secondary)', bg: 'var(--nv-surface-alt)', border: 'var(--nv-border)' }
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
 const s = {
-  page:       { minHeight: '100vh', background: '#f4f6f8', display: 'flex', fontFamily: 'system-ui, -apple-system, sans-serif' },
+  page:       { minHeight: '100vh', background: 'var(--nv-page)', display: 'flex', fontFamily: 'var(--nv-font)' },
   sidebar:    { width: '224px', flexShrink: 0, background: '#1a2332', borderRight: '1px solid rgba(0,0,0,0.25)', display: 'flex', flexDirection: 'column', position: 'sticky', top: 0, height: '100vh', overflowY: 'auto' },
   sidebarTop: { padding: '1.25rem 1rem 1rem', borderBottom: '1px solid rgba(255,255,255,0.06)' },
-  brand:      { margin: 0, fontWeight: '700', fontSize: '13px', color: '#fff', letterSpacing: '0.5px' },
-  divLabel:   { margin: '2px 0 0', fontSize: '11px', color: 'rgba(255,255,255,0.65)', letterSpacing: '1.5px', textTransform: 'uppercase' },
-  userLabel:  { margin: '8px 0 0', fontSize: '12px', color: '#94a3b8' },
+  brand:      { margin: 0, fontWeight: '700', fontSize: '14px', color: '#fff', letterSpacing: '0.5px' },
+  divLabel:   { margin: '2px 0 0', fontSize: '12px', color: 'rgba(255,255,255,0.65)', letterSpacing: '1.5px', textTransform: 'uppercase' },
+  userLabel:  { margin: '8px 0 0', fontSize: '13px', color: '#94a3b8' },
   nav:        { flex: 1, padding: '0.5rem 0' },
-  navItem:    (a) => ({ display: 'flex', alignItems: 'center', gap: '9px', padding: a ? '9px 1rem 9px calc(1rem - 3px)' : '9px 1rem', cursor: 'pointer', background: a ? 'rgba(232,89,12,0.14)' : 'transparent', color: a ? '#e8590c' : 'rgba(255,255,255,0.72)', fontSize: '13px', fontWeight: a ? '600' : '400', border: 'none', borderLeft: a ? '3px solid #e8590c' : '3px solid transparent', width: '100%', textAlign: 'left', outline: 'none' }),
-  navDivider: { fontSize: '11px', color: 'rgba(255,255,255,0.55)', letterSpacing: '1.5px', textTransform: 'uppercase', padding: '12px 1rem 4px', fontWeight: '600' },
+  navItem:    (a) => ({ display: 'flex', alignItems: 'center', gap: '9px', padding: a ? '9px 1rem 9px calc(1rem - 3px)' : '9px 1rem', cursor: 'pointer', background: a ? 'rgba(232,89,12,0.14)' : 'transparent', color: a ? '#e8590c' : 'rgba(255,255,255,0.72)', fontSize: '14px', fontWeight: a ? '600' : '400', border: 'none', borderLeft: a ? '3px solid #e8590c' : '3px solid transparent', width: '100%', textAlign: 'left', outline: 'none' }),
+  navDivider: { fontSize: '12px', color: 'rgba(255,255,255,0.55)', letterSpacing: '1.5px', textTransform: 'uppercase', padding: '12px 1rem 4px', fontWeight: '600' },
   sidebarBot: { padding: '0.875rem 1rem', borderTop: '1px solid rgba(255,255,255,0.06)' },
-  signOutBtn: { width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', color: 'rgba(255,255,255,0.65)', cursor: 'pointer', fontSize: '12px', textAlign: 'left' },
+  signOutBtn: { width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', color: 'rgba(255,255,255,0.65)', cursor: 'pointer', fontSize: '13px', textAlign: 'left' },
 
   main:       { flex: 1, minWidth: 0, padding: '1.5rem 2rem', overflowX: 'hidden' },
   topBar:     { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '12px' },
-  pageTitle:  { margin: 0, fontSize: '22px', fontWeight: '700', color: '#111827' },
+  pageTitle:  { margin: 0, fontSize: '22px', fontWeight: '700', color: 'var(--nv-text-primary)' },
 
   // Stats strip
   stats:      { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px', marginBottom: '1.5rem' },
-  stat:       { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1rem 1.25rem' },
-  statN:      { margin: '0 0 2px', fontSize: '22px', fontWeight: '700', color: '#111827' },
-  statL:      { margin: 0, fontSize: '12px', color: '#6b7280' },
+  stat:       { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1rem 1.25rem' },
+  statN:      { margin: '0 0 2px', fontSize: '22px', fontWeight: '700', color: 'var(--nv-text-primary)' },
+  statL:      { margin: 0, fontSize: '13px', color: 'var(--nv-text-secondary)' },
 
   // Filters
   filters:    { display: 'flex', gap: '10px', marginBottom: '1.25rem', flexWrap: 'wrap', alignItems: 'center' },
-  filterInput:{ padding: '7px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', color: '#111827', outline: 'none', background: '#fff', minWidth: '220px' },
-  filterSel:  { padding: '7px 10px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', color: '#111827', outline: 'none', background: '#fff' },
+  filterInput:{ padding: '7px 12px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', outline: 'none', background: 'var(--nv-surface)', minWidth: '220px' },
+  filterSel:  { padding: '7px 10px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', outline: 'none', background: 'var(--nv-surface)' },
 
   // View toggle
-  viewBtn:    (a) => ({ padding: '6px 12px', background: a ? '#e8590c' : '#fff', color: a ? '#fff' : '#6b7280', border: '1px solid ' + (a ? '#e8590c' : '#d1d5db'), borderRadius: '5px', cursor: 'pointer', fontSize: '12px', fontWeight: '500' }),
+  viewBtn:    (a) => ({ padding: '6px 12px', background: a ? '#e8590c' : 'var(--nv-surface)', color: a ? '#fff' : 'var(--nv-text-secondary)', border: '1px solid ' + (a ? '#e8590c' : 'var(--nv-border-strong)'), borderRadius: '5px', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }),
 
   // List view
   table:      { width: '100%', borderCollapse: 'collapse' },
-  th:         { padding: '9px 14px', background: '#f9fafb', borderBottom: '1px solid #e5e7eb', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '0.8px', textTransform: 'uppercase', textAlign: 'left', whiteSpace: 'nowrap' },
-  tr:         (h) => ({ background: h ? '#fafafa' : '#fff', cursor: 'pointer', borderBottom: '1px solid #f3f4f6', transition: 'background 0.1s' }),
-  td:         { padding: '11px 14px', fontSize: '13px', color: '#111827', verticalAlign: 'middle' },
-  tdSub:      { fontSize: '11px', color: '#6b7280', marginTop: '2px' },
+  th:         { padding: '9px 14px', background: 'var(--nv-surface-alt)', borderBottom: '1px solid var(--nv-border)', fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', textAlign: 'left', whiteSpace: 'nowrap' },
+  tr:         (h) => ({ background: h ? 'var(--nv-surface-alt)' : 'var(--nv-surface)', cursor: 'pointer', borderBottom: '1px solid var(--nv-border-dim)', transition: 'background 0.1s' }),
+  td:         { padding: '11px 14px', fontSize: '14px', color: 'var(--nv-text-primary)', verticalAlign: 'middle' },
+  tdSub:      { fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '2px' },
 
   // Pipeline (kanban) view
   pipeline:   { display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '1rem', alignItems: 'flex-start' },
   pipeCol:    { minWidth: '220px', maxWidth: '240px', flexShrink: 0 },
   pipeHdr:    { marginBottom: '8px' },
-  pipeCard:   (hover) => ({ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '12px', marginBottom: '8px', cursor: 'pointer', boxShadow: hover ? '0 2px 8px rgba(0,0,0,0.08)' : 'none', transition: 'box-shadow 0.15s' }),
-  pipeAmt:    { fontSize: '14px', fontWeight: '700', color: '#111827', margin: '4px 0 0' },
-  pipeDate:   { fontSize: '11px', color: '#6b7280', margin: '4px 0 0' },
+  pipeCard:   (hover) => ({ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '12px', marginBottom: '8px', cursor: 'pointer', boxShadow: hover ? '0 2px 8px rgba(0,0,0,0.08)' : 'none', transition: 'box-shadow 0.15s' }),
+  pipeAmt:    { fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)', margin: '4px 0 0' },
+  pipeDate:   { fontSize: '12px', color: 'var(--nv-text-secondary)', margin: '4px 0 0' },
 
   // Buttons
-  btn:        { padding: '9px 18px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
-  btnGray:    { padding: '7px 14px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', cursor: 'pointer' },
-  btnSm:      { padding: '5px 12px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '5px', fontSize: '12px', cursor: 'pointer' },
+  btn:        { padding: '9px 18px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
+  btnGray:    { padding: '7px 14px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', cursor: 'pointer' },
+  btnSm:      { padding: '5px 12px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '5px', fontSize: '13px', cursor: 'pointer' },
 
   // Modal overlay
   overlay:    { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' },
-  modal:      { background: '#fff', borderRadius: '10px', padding: '1.5rem', width: '100%', maxWidth: '520px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' },
-  modalTitle: { margin: '0 0 1.25rem', fontSize: '16px', fontWeight: '700', color: '#111827' },
-  label:      { display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', marginBottom: '4px' },
-  input:      { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', color: '#111827', outline: 'none', boxSizing: 'border-box' },
-  textarea:   { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', color: '#111827', outline: 'none', boxSizing: 'border-box', minHeight: '80px', resize: 'vertical', fontFamily: 'inherit' },
-  sel:        { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', color: '#111827', outline: 'none', background: '#fff' },
+  modal:      { background: 'var(--nv-surface)', borderRadius: '10px', padding: '1.5rem', width: '100%', maxWidth: '520px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' },
+  modalTitle: { margin: '0 0 1.25rem', fontSize: '16px', fontWeight: '700', color: 'var(--nv-text-primary)' },
+  label:      { display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--nv-text-primary)', marginBottom: '4px' },
+  input:      { width: '100%', padding: '8px 12px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', outline: 'none', boxSizing: 'border-box' },
+  textarea:   { width: '100%', padding: '8px 12px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', outline: 'none', boxSizing: 'border-box', minHeight: '80px', resize: 'vertical', fontFamily: 'inherit' },
+  sel:        { width: '100%', padding: '8px 12px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', outline: 'none', background: 'var(--nv-surface)' },
   g2:         { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' },
   fRow:       { marginBottom: '12px' },
-  errMsg:     { color: '#dc2626', fontSize: '12px', marginTop: '4px' },
+  errMsg:     { color: 'var(--nv-red)', fontSize: '13px', marginTop: '4px' },
 
   // Stage badge
-  badge:      (stage) => {
-    const c = stageCfg(stage)
-    return { display: 'inline-block', padding: '3px 9px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase', background: c.bg, color: c.color, border: `1px solid ${c.border}` }
-  },
+  // Prompt 127: stage chips use the shared pill map where a stage maps (quoted = pending, contract signed / installed /
+  // completed = approved, cancelled = rejected); lead / order placed / scheduled stay the neutral outline chip.
+  badge:      (stage) => ({ ...pillStyle(salesStageTone(stage)), display: 'inline-block', padding: '3px 9px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase' }),
   divBadge:   (div) => ({
-    display: 'inline-block', padding: '2px 7px', borderRadius: '3px', fontSize: '10px', fontWeight: '600', letterSpacing: '0.5px', textTransform: 'uppercase',
-    background: div === 'metal_buildings' ? '#f0f9ff' : '#fdf4ff',
-    color:      div === 'metal_buildings' ? '#0369a1' : '#7e22ce',
-    border:     `1px solid ${div === 'metal_buildings' ? '#bae6fd' : '#e9d5ff'}`,
+    display: 'inline-block', padding: '2px 7px', borderRadius: '3px', fontSize: '12px', fontWeight: '600', letterSpacing: '0.5px', textTransform: 'uppercase',
+    background: div === 'metal_buildings' ? 'var(--nv-blue-bg)' : '#fdf4ff',
+    color:      div === 'metal_buildings' ? 'var(--nv-blue)' : '#7e22ce',
+    border:     `1px solid ${div === 'metal_buildings' ? 'var(--nv-blue-border)' : '#e9d5ff'}`,
   }),
-  empty:      { textAlign: 'center', color: '#6b7280', fontSize: '13px', padding: '3rem 0' },
+  empty:      { textAlign: 'center', color: 'var(--nv-text-secondary)', fontSize: '14px', padding: '3rem 0' },
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -339,15 +341,15 @@ function SalesPageInner() {
                 <p style={s.statL}>Active orders</p>
               </div>
               <div style={s.stat}>
-                <p style={{ ...s.statN, color: '#e8590c' }}>{fmt$(signedValue)}</p>
+                <p style={{ ...s.statN, color: 'var(--nv-orange-text)' }}>{fmt$(signedValue)}</p>
                 <p style={s.statL}>Signed value</p>
               </div>
               <div style={s.stat}>
                 <p style={s.statN}>{fmt$(pipelineValue)}</p>
                 <p style={s.statL}>Pipeline (quoted)</p>
               </div>
-              <div style={{ ...s.stat, borderColor: overdue.length ? '#fecaca' : '#e5e7eb' }}>
-                <p style={{ ...s.statN, color: overdue.length ? '#dc2626' : '#111827' }}>{overdue.length}</p>
+              <div style={{ ...s.stat, borderColor: overdue.length ? 'var(--nv-red-border)' : 'var(--nv-border)' }}>
+                <p style={{ ...s.statN, color: overdue.length ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>{overdue.length}</p>
                 <p style={s.statL}>Overdue</p>
               </div>
             </div>
@@ -376,7 +378,7 @@ function SalesPageInner() {
             {view === 'list' && (
               loading ? <p style={s.empty}>Loading orders…</p> :
               filteredOrders.length === 0 ? <p style={s.empty}>No orders found.</p> : (
-                <div className="rx-table-scroll" style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', overflowX: 'auto' }}>
+                <div className="rx-table-scroll" style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', overflowX: 'auto' }}>
                   <table style={s.table}>
                     <thead>
                       <tr>
@@ -413,12 +415,12 @@ function SalesPageInner() {
                           <td style={s.td}>{o.contract_value ? fmt$(o.contract_value) : '—'}</td>
                           <td style={s.td}>
                             {o.confirmed_install_date
-                              ? <span style={{ color: '#16a34a' }}>{fmtDate(o.confirmed_install_date)}</span>
+                              ? <span style={{ color: 'var(--nv-green)' }}>{fmtDate(o.confirmed_install_date)}</span>
                               : o.expected_install_date
-                                ? <span style={{ color: '#9ca3af' }}>{fmtDate(o.expected_install_date)} est.</span>
+                                ? <span style={{ color: 'var(--nv-text-tertiary)' }}>{fmtDate(o.expected_install_date)} est.</span>
                                 : '—'}
                           </td>
-                          <td style={{ ...s.td, color: '#9ca3af', fontSize: '11px' }}>
+                          <td style={{ ...s.td, color: 'var(--nv-text-tertiary)', fontSize: '12px' }}>
                             {o.updated_at ? new Date(o.updated_at).toLocaleDateString() : '—'}
                           </td>
                         </tr>
@@ -445,11 +447,11 @@ function SalesPageInner() {
                       <div key={stKey} style={s.pipeCol}>
                         <div style={s.pipeHdr}>
                           <span style={{ ...s.badge(stKey), display: 'block', textAlign: 'center', marginBottom: '4px' }}>{cfg.label}</span>
-                          <div style={{ textAlign: 'center', fontSize: '11px', color: '#9ca3af' }}>
+                          <div style={{ textAlign: 'center', fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>
                             {cols.length} order{cols.length !== 1 ? 's' : ''} · {fmt$(colValue)}
                           </div>
                         </div>
-                        {cols.length === 0 && <div style={{ ...s.pipeCard(false), cursor: 'default', color: '#9ca3af', fontSize: '12px', textAlign: 'center' }}>—</div>}
+                        {cols.length === 0 && <div style={{ ...s.pipeCard(false), cursor: 'default', color: 'var(--nv-text-tertiary)', fontSize: '13px', textAlign: 'center' }}>—</div>}
                         {cols.map(o => (
                           <div
                             key={o.id}
@@ -458,15 +460,15 @@ function SalesPageInner() {
                             onMouseEnter={() => setHoveredCard(o.id)}
                             onMouseLeave={() => setHoveredCard(null)}
                           >
-                            <div style={{ fontSize: '11px', color: '#9ca3af' }}>{o.order_number}</div>
-                            <div style={{ fontSize: '13px', fontWeight: '600', color: '#111827', margin: '2px 0' }}>
+                            <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>{o.order_number}</div>
+                            <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)', margin: '2px 0' }}>
                               {o.customer_name || o.customer_company || '—'}
                             </div>
-                            {o.customer_name && o.customer_company && <div style={{ fontSize: '11px', color: '#6b7280' }}>{o.customer_company}</div>}
+                            {o.customer_name && o.customer_company && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{o.customer_company}</div>}
                             <div style={s.pipeAmt}>{fmt$(o.contract_value || o.quoted_amount)}</div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
                               <span style={s.divBadge(o.division)}>{o.division === 'metal_buildings' ? 'Metal' : 'Roof'}</span>
-                              {o.salesperson_name && <span style={{ fontSize: '10px', color: '#9ca3af' }}>{o.salesperson_name.split(' ')[0]}</span>}
+                              {o.salesperson_name && <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>{o.salesperson_name.split(' ')[0]}</span>}
                             </div>
                             {(o.expected_install_date || o.confirmed_install_date) && (
                               <div style={s.pipeDate}>
@@ -507,22 +509,22 @@ function SalesPageInner() {
             </div>
 
             {/* Counting rules note */}
-            <div style={{ background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: '6px', padding: '10px 14px', marginBottom: '1.25rem', fontSize: '12px', color: '#92400e' }}>
+            <div style={{ background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '6px', padding: '10px 14px', marginBottom: '1.25rem', fontSize: '13px', color: 'var(--nv-yellow)' }}>
               <strong>Counting rules:</strong> Only orders at Contract Signed or later (not Lead, Quoted, or Cancelled) count. Attribution is locked at the time of signing and does not change if the order is later reassigned. Split-sale credits are supported — each rep's share is recorded as a percentage, and totals reflect their portion of split deals. An order with splits counts once toward overall totals. Owners, PMs, APMs and Admins set splits on the order page (Sales Credit). From / To dates are Central time and include both days.
             </div>
 
             {/* Leaderboard filters */}
             <div style={s.filters}>
               <div>
-                <label style={{ fontSize: '11px', color: '#6b7280', display: 'block', marginBottom: '3px' }}>From</label>
+                <label style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', display: 'block', marginBottom: '3px' }}>From</label>
                 <input type="date" style={s.filterInput} value={lbFrom} onChange={e => setLbFrom(e.target.value)} />
               </div>
               <div>
-                <label style={{ fontSize: '11px', color: '#6b7280', display: 'block', marginBottom: '3px' }}>To</label>
+                <label style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', display: 'block', marginBottom: '3px' }}>To</label>
                 <input type="date" style={s.filterInput} value={lbTo} onChange={e => setLbTo(e.target.value)} />
               </div>
               <div>
-                <label style={{ fontSize: '11px', color: '#6b7280', display: 'block', marginBottom: '3px' }}>Division</label>
+                <label style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', display: 'block', marginBottom: '3px' }}>Division</label>
                 <select style={s.filterSel} value={lbDiv} onChange={e => setLbDiv(e.target.value)}>
                   <option value="">All Divisions</option>
                   {DIVISIONS.map(d => <option key={d.key} value={d.key}>{d.label}</option>)}
@@ -535,7 +537,7 @@ function SalesPageInner() {
 
             {lbLoading ? <p style={s.empty}>Loading…</p> :
              lbData.length === 0 ? <p style={s.empty}>No qualifying sales in the selected period.</p> : (
-              <div className="rx-table-scroll" style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', overflowX: 'auto' }}>
+              <div className="rx-table-scroll" style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', overflowX: 'auto' }}>
                 <table style={s.table}>
                   <thead>
                     <tr>
@@ -551,15 +553,15 @@ function SalesPageInner() {
                     {lbData.map((row, i) => (
                       <tr key={row.salesperson_id || row.salesperson_name} style={s.tr(false)}>
                         <td style={s.td}>
-                          <span style={{ fontWeight: '700', color: i === 0 ? '#e8590c' : i === 1 ? '#6b7280' : '#9ca3af' }}>
+                          <span style={{ fontWeight: '700', color: i === 0 ? 'var(--nv-orange-text)' : i === 1 ? 'var(--nv-text-secondary)' : 'var(--nv-text-tertiary)' }}>
                             #{i + 1}
                           </span>
                         </td>
                         <td style={s.td}><strong>{row.salesperson_name}</strong></td>
                         <td style={s.td}>{row.signed_count}</td>
-                        <td style={{ ...s.td, fontWeight: '600', color: '#111827' }}>{fmt$(row.signed_value)}</td>
+                        <td style={{ ...s.td, fontWeight: '600', color: 'var(--nv-text-primary)' }}>{fmt$(row.signed_value)}</td>
                         {showFinancials && (
-                          <td style={{ ...s.td, color: '#16a34a' }}>{row.gross_profit ? fmt$(row.gross_profit) : '—'}</td>
+                          <td style={{ ...s.td, color: 'var(--nv-green)' }}>{row.gross_profit ? fmt$(row.gross_profit) : '—'}</td>
                         )}
                         <td style={s.td}>
                           {Object.entries(row.by_division || {}).map(([div, d]) => (
@@ -660,7 +662,7 @@ function SalesPageInner() {
 
 export default function SalesPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', background: '#f4f6f8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'system-ui', color: '#9ca3af' }}>Loading…</div>}>
+    <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--nv-page)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--nv-font)', color: 'var(--nv-text-tertiary)' }}>Loading…</div>}>
       <SalesPageInner />
     </Suspense>
   )

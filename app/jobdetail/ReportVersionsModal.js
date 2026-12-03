@@ -18,10 +18,10 @@ const rows = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') 
 const join = (...parts) => parts.filter(p => p != null && String(p).trim() !== '').join(' · ')
 
 const overlay = { position: 'fixed', inset: 0, background: 'rgba(17,24,39,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '16px' }
-const box = { background: '#fff', borderRadius: '10px', width: '100%', maxWidth: '640px', maxHeight: '85vh', overflowY: 'auto', padding: '18px 20px', boxShadow: '0 10px 30px rgba(0,0,0,0.2)' }
-const label = { fontSize: '11px', fontWeight: 700, color: 'var(--nv-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '10px' }
-const text = { fontSize: '13px', color: 'var(--nv-text-primary)', whiteSpace: 'pre-wrap' }
-const btn = { fontSize: '12px', padding: '6px 12px', border: '1px solid var(--nv-border-strong)', background: '#fff', borderRadius: '6px', cursor: 'pointer' }
+const box = { background: 'var(--nv-surface)', borderRadius: '10px', width: '100%', maxWidth: '640px', maxHeight: '85vh', overflowY: 'auto', padding: '18px 20px', boxShadow: '0 10px 30px rgba(0,0,0,0.2)' }
+const label = { fontSize: '12px', fontWeight: 700, color: 'var(--nv-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '10px' }
+const text = { fontSize: '14px', color: 'var(--nv-text-primary)', whiteSpace: 'pre-wrap' }
+const btn = { fontSize: '13px', padding: '6px 12px', border: '1px solid var(--nv-border-strong)', background: 'var(--nv-surface)', borderRadius: '6px', cursor: 'pointer' }
 
 function Lines({ title, items }) {
   if (!items.length) return null
@@ -57,7 +57,7 @@ function Snapshot({ s = {} }) {
       <Lines title="Visitors" items={rows(s.visitors).map(v => join(v.name, v.company, v.purpose))} />
       <div style={label}>Photos</div>
       <div style={text}>{photos.length} photo{photos.length !== 1 ? 's' : ''}</div>
-      {photos.map((p, i) => (p.caption || p.name) ? <div key={i} style={{ ...text, color: '#374151' }}>• {join(p.caption, p.name)}</div> : null)}
+      {photos.map((p, i) => (p.caption || p.name) ? <div key={i} style={{ ...text, color: 'var(--nv-text-primary)' }}>• {join(p.caption, p.name)}</div> : null)}
     </div>
   )
 }
@@ -92,18 +92,18 @@ export default function ReportVersionsModal({ reportId, fetchFn, onClose }) {
           <strong style={{ fontSize: '15px', color: 'var(--nv-text-primary)' }}>Earlier versions</strong>
           <button type="button" style={btn} onClick={onClose}>Close</button>
         </div>
-        {error && <div style={{ color: '#b91c1c', fontSize: '13px', marginBottom: '8px' }}>{error}</div>}
-        {!loading && !error && migration && <div style={{ color: 'var(--nv-text-secondary)', fontSize: '13px' }}>Earlier versions need migration 076.</div>}
-        {!loading && !error && !migration && versions.length === 0 && <div style={{ color: 'var(--nv-text-secondary)', fontSize: '13px' }}>No earlier versions saved.</div>}
+        {error && <div style={{ color: 'var(--nv-red)', fontSize: '14px', marginBottom: '8px' }}>{error}</div>}
+        {!loading && !error && migration && <div style={{ color: 'var(--nv-text-secondary)', fontSize: '14px' }}>Earlier versions need migration 076.</div>}
+        {!loading && !error && !migration && versions.length === 0 && <div style={{ color: 'var(--nv-text-secondary)', fontSize: '14px' }}>No earlier versions saved.</div>}
         {versions.map(v => (
-          <div key={v.id} style={{ borderTop: '1px solid #f3f4f6', padding: '8px 0' }}>
-            <button type="button" onClick={() => setOpen(open === v.id ? null : v.id)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', width: '100%', fontSize: '13px', color: 'var(--nv-text-primary)' }}>
+          <div key={v.id} style={{ borderTop: '1px solid var(--nv-border-dim)', padding: '8px 0' }}>
+            <button type="button" onClick={() => setOpen(open === v.id ? null : v.id)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', width: '100%', fontSize: '14px', color: 'var(--nv-text-primary)' }}>
               <strong>Rev {v.rev_number}</strong> — finalized {central(v.finalized_at)} · reopened {central(v.reopened_at)} <span style={{ color: 'var(--nv-text-secondary)' }}>{open === v.id ? '▲' : '▼'}</span>
             </button>
             {open === v.id && <Snapshot s={v.snapshot || {}} />}
           </div>
         ))}
-        {loading && <div style={{ color: 'var(--nv-text-secondary)', fontSize: '13px', padding: '6px 0' }}>Loading…</div>}
+        {loading && <div style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', padding: '6px 0' }}>Loading…</div>}
         {!loading && hasMore && <button type="button" style={{ ...btn, marginTop: '8px' }} onClick={() => load(versions.length)}>Load more</button>}
       </div>
     </div>

@@ -11,14 +11,14 @@ export default function NoBudgetLinePill({ warning, splitLines = 0 }) {
     return (
       <span
         title={`This subcontract is split across ${n} budget lines.`}
-        style={{ fontSize: '11px', fontWeight: 500, padding: '2px 8px', borderRadius: '4px', background: 'transparent', border: '1px solid #d1d5db', color: '#6b7280', whiteSpace: 'nowrap', cursor: 'default' }}
+        style={{ fontSize: '12px', fontWeight: 500, padding: '2px 8px', borderRadius: '4px', background: 'transparent', border: '1px solid var(--nv-border-strong)', color: 'var(--nv-text-secondary)', whiteSpace: 'nowrap', cursor: 'default' }}
       >Split: {n} lines</span>
     )
   }
   return (
     <span
       title={warning}
-      style={{ fontSize: '11px', fontWeight: 500, padding: '2px 8px', borderRadius: '4px', background: 'transparent', border: '1px solid #f59e0b', color: '#b45309', whiteSpace: 'nowrap', cursor: 'help' }}
+      style={{ fontSize: '12px', fontWeight: 500, padding: '2px 8px', borderRadius: '4px', background: 'transparent', border: '1px solid var(--nv-yellow-border)', color: 'var(--nv-yellow)', whiteSpace: 'nowrap', cursor: 'help' }}
     >No budget line</span>
   )
 }

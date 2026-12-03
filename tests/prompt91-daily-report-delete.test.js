@@ -371,7 +371,7 @@ describe('prompt 91 — UI wiring (source)', () => {
   })
 
   test('job page history renders deleted daily_report entries (dot colour + snapshot summary)', () => {
-    expect(job).toMatch(/daily_report: '#9ca3af'/) // prompt116b: history dots are neutral gray; deleted stays red
+    expect(job).toMatch(/daily_report: 'var\(--nv-text-tertiary\)'/) // prompt116b: history dots are neutral gray; deleted stays red (Prompt 127: tertiary token)
     expect(job).toMatch(/isDeletedReportLogEntry\(entry\) \?/)
     expect(job).toMatch(/deletedReportSnapshot\(entry\)/)
   })

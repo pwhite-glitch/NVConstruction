@@ -43,7 +43,7 @@ export default function EstimateDetailPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: '#f4f6f8', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9ca3af', fontSize: '14px', fontFamily: 'system-ui' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--nv-page)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--nv-text-tertiary)', fontSize: '14px', fontFamily: 'var(--nv-font)' }}>
         Loading estimate…
       </div>
     )
@@ -51,14 +51,14 @@ export default function EstimateDetailPage() {
 
   if (error) {
     return (
-      <div style={{ minHeight: '100vh', background: '#f4f6f8', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#dc2626', fontSize: '14px', fontFamily: 'system-ui' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--nv-page)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--nv-red)', fontSize: '14px', fontFamily: 'var(--nv-font)' }}>
         {error}
       </div>
     )
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f4f6f8', fontFamily: "'Inter', system-ui, sans-serif" }}>
+    <div style={{ minHeight: '100vh', background: 'var(--nv-page)', fontFamily: "var(--nv-font)" }}>
       <EstimateWorkspace
         estimate={estimate}
         profile={profile}

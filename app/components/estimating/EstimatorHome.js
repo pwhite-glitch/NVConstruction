@@ -3,12 +3,12 @@ import { useState, useMemo } from 'react'
 import { calcTotal } from '../../../lib/calc-total'
 
 const STAGE_MAP = {
-  lead:        { label: 'Lead',        color: '#374151', bg: '#f3f4f6', border: '#e5e7eb' },
-  estimating:  { label: 'Estimating',  color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
-  bid_out:     { label: 'Bid Out',     color: '#c2410c', bg: '#fff7ed', border: '#fdba74' },
-  sent:        { label: 'Bid Out',     color: '#c2410c', bg: '#fff7ed', border: '#fdba74' },
-  negotiating: { label: 'Negotiating', color: '#854d0e', bg: '#fefce8', border: '#fef08a' },
-  draft:       { label: 'Estimating',  color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
+  lead:        { label: 'Lead',        color: 'var(--nv-text-primary)', bg: 'var(--nv-surface-inset)', border: 'var(--nv-border)' },
+  estimating:  { label: 'Estimating',  color: 'var(--nv-blue)', bg: 'var(--nv-blue-bg)', border: 'var(--nv-blue-border)' },
+  bid_out:     { label: 'Bid Out',     color: 'var(--nv-orange-text)', bg: '#fff7ed', border: '#fdba74' },
+  sent:        { label: 'Bid Out',     color: 'var(--nv-orange-text)', bg: '#fff7ed', border: '#fdba74' },
+  negotiating: { label: 'Negotiating', color: 'var(--nv-yellow)', bg: 'var(--nv-tint-amber)', border: 'var(--nv-yellow-border)' },
+  draft:       { label: 'Estimating',  color: 'var(--nv-blue)', bg: 'var(--nv-blue-bg)', border: 'var(--nv-blue-border)' },
 }
 
 const FILTER_OPTS = [
@@ -36,21 +36,21 @@ function fmtDate(s) {
 
 const s = {
   toolbar: { display: 'flex', gap: '10px', marginBottom: '10px', flexWrap: 'wrap', alignItems: 'center' },
-  search:  { flex: 1, minWidth: '200px', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px', outline: 'none', background: '#fff', color: '#111827' },
-  sort:    { padding: '7px 10px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '12px', background: '#fff', outline: 'none', cursor: 'pointer', color: '#374151' },
+  search:  { flex: 1, minWidth: '200px', padding: '8px 12px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', outline: 'none', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)' },
+  sort:    { padding: '7px 10px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '13px', background: 'var(--nv-surface)', outline: 'none', cursor: 'pointer', color: 'var(--nv-text-primary)' },
   filters: { display: 'flex', gap: '6px', marginBottom: '1rem', flexWrap: 'wrap' },
-  fBtn:    (a) => ({ padding: '5px 13px', borderRadius: '5px', fontSize: '12px', fontWeight: a ? '600' : '400', background: a ? '#fff7ed' : '#fff', color: a ? '#c2410c' : '#374151', border: `1px solid ${a ? '#fdba74' : '#e5e7eb'}`, cursor: 'pointer', whiteSpace: 'nowrap' }),
-  row:     { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '13px 14px', background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', marginBottom: '6px', cursor: 'pointer' },
+  fBtn:    (a) => ({ padding: '5px 13px', borderRadius: '5px', fontSize: '13px', fontWeight: a ? '600' : '400', background: a ? '#fff7ed' : 'var(--nv-surface)', color: a ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)', border: `1px solid ${a ? '#fdba74' : 'var(--nv-border)'}`, cursor: 'pointer', whiteSpace: 'nowrap' }),
+  row:     { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '13px 14px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', marginBottom: '6px', cursor: 'pointer' },
   left:    { flex: 1, minWidth: 0 },
-  name:    { fontSize: '14px', fontWeight: '600', color: '#111827', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  meta:    { fontSize: '12px', color: '#6b7280', margin: '3px 0 0' },
+  name:    { fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  meta:    { fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '3px 0 0' },
   right:   { display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0, marginLeft: '14px' },
   badge:   (status) => {
-    const c = STAGE_MAP[status] || { label: status, color: '#374151', bg: '#f3f4f6', border: '#e5e7eb' }
-    return { padding: '3px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase', background: c.bg, color: c.color, border: `1px solid ${c.border}` }
+    const c = STAGE_MAP[status] || { label: status, color: 'var(--nv-text-primary)', bg: 'var(--nv-surface-inset)', border: 'var(--nv-border)' }
+    return { padding: '3px 10px', borderRadius: '4px', fontSize: '12px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase', background: c.bg, color: c.color, border: `1px solid ${c.border}` }
   },
-  openBtn: { padding: '5px 12px', borderRadius: '5px', fontSize: '12px', fontWeight: '600', background: '#f9fafb', color: '#374151', border: '1px solid #e5e7eb', cursor: 'pointer' },
-  empty:   { textAlign: 'center', color: '#9ca3af', fontSize: '13px', padding: '3rem 0' },
+  openBtn: { padding: '5px 12px', borderRadius: '5px', fontSize: '13px', fontWeight: '600', background: 'var(--nv-surface-alt)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border)', cursor: 'pointer' },
+  empty:   { textAlign: 'center', color: 'var(--nv-text-tertiary)', fontSize: '14px', padding: '3rem 0' },
 }
 
 export default function EstimatorHome({ estimates, onOpen }) {
@@ -117,13 +117,13 @@ export default function EstimatorHome({ estimates, onOpen }) {
       {filtered.map(est => {
         const total = calcTotal(est)
         const psf   = est.square_footage > 0 ? Math.round(total / est.square_footage) : null
-        const cfg   = STAGE_MAP[est.status] || { label: est.status || 'Lead', color: '#374151', bg: '#f3f4f6', border: '#e5e7eb' }
+        const cfg   = STAGE_MAP[est.status] || { label: est.status || 'Lead', color: 'var(--nv-text-primary)', bg: 'var(--nv-surface-inset)', border: 'var(--nv-border)' }
         return (
           <div key={est.id} style={s.row} className="nv-table-row" onClick={() => onOpen(est)}>
             <div style={s.left}>
               <p style={s.name}>
                 {est.project_name}
-                {est.project_type && <span style={{ fontSize: '11px', color: '#9ca3af', fontWeight: '400', marginLeft: '8px' }}>{est.project_type}</span>}
+                {est.project_type && <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', fontWeight: '400', marginLeft: '8px' }}>{est.project_type}</span>}
               </p>
               <p style={s.meta}>
                 {est.estimate_number}
@@ -134,7 +134,7 @@ export default function EstimatorHome({ estimates, onOpen }) {
               </p>
             </div>
             <div style={s.right}>
-              <span style={{ fontSize: '15px', fontWeight: '700', color: '#111827' }}>
+              <span style={{ fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>
                 ${Math.round(total).toLocaleString()}
               </span>
               <span style={s.badge(est.status)}>{cfg.label}</span>

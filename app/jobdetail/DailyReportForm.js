@@ -11,11 +11,11 @@ import JobPhotoPicker from './JobPhotoPicker'
 const BUCKET = 'daily-report-photos'
 
 const DEFAULT_STYLES = {
-  label: { display: 'block', fontSize: '12px', fontWeight: '500', color: 'var(--nv-text-primary)', marginBottom: '5px' },
-  input: { width: '100%', padding: '9px 12px', background: '#fff', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', boxSizing: 'border-box', outline: 'none' },
-  btn: { padding: '9px 20px', background: '#e8590c', color: 'white', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
-  btnGray: { padding: '9px 20px', background: '#fff', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' },
-  btnSmall: { padding: '5px 12px', background: 'var(--nv-surface-alt)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border)', borderRadius: '5px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
+  label: { display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--nv-text-primary)', marginBottom: '5px' },
+  input: { width: '100%', padding: '9px 12px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', boxSizing: 'border-box', outline: 'none' },
+  btn: { padding: '9px 20px', background: '#e8590c', color: 'white', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
+  btnGray: { padding: '9px 20px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', fontWeight: '500', cursor: 'pointer' },
+  btnSmall: { padding: '5px 12px', background: 'var(--nv-surface-alt)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border)', borderRadius: '5px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
 }
 
 // Same compression as the field app (full 1200px + 400px thumb, JPEG).
@@ -247,17 +247,17 @@ export default function DailyReportForm({ jobId, styles, supabase, authFetch, ex
           <input style={s.input} placeholder="Company" value={r.company} onChange={setCrewF(i, 'company')} />
           <input style={s.input} placeholder="Trade" value={r.trade} onChange={setCrewF(i, 'trade')} />
           <input style={s.input} placeholder="Hrs" type="number" value={r.hours} onChange={setCrewF(i, 'hours')} />
-          <button type="button" onClick={rowRemover(setCrew)(i)} style={removeBtn}>×</button>
+          <button type="button" onClick={rowRemover(setCrew)(i)} className="nv-del" style={removeBtn}>×</button>
         </div>
       )))}
 
       {section('Subcontractor Activity', () => setSubs(l => [...l, emptySubActivityRow()]), subs.map((r, i) => (
-        <div key={i} style={{ background: '#fff', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '8px', marginBottom: '6px' }}>
+        <div key={i} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '8px', marginBottom: '6px' }}>
           <div style={grid('2fr 2fr 1fr 28px')}>
             <input style={s.input} placeholder="Company" value={r.company} onChange={setSubF(i, 'company')} />
             <input style={s.input} placeholder="Trade" value={r.trade} onChange={setSubF(i, 'trade')} />
             <input style={s.input} placeholder="# Crew" type="number" value={r.crew_count} onChange={setSubF(i, 'crew_count')} />
-            <button type="button" onClick={rowRemover(setSubs)(i)} style={removeBtn}>×</button>
+            <button type="button" onClick={rowRemover(setSubs)(i)} className="nv-del" style={removeBtn}>×</button>
           </div>
           <textarea rows={2} style={{ ...s.input, resize: 'vertical' }} placeholder="Work performed..." value={r.work_performed} onChange={setSubF(i, 'work_performed')} />
         </div>
@@ -268,7 +268,7 @@ export default function DailyReportForm({ jobId, styles, supabase, authFetch, ex
           <input style={s.input} placeholder="Equipment name" value={r.name} onChange={setEqF(i, 'name')} />
           <input style={s.input} placeholder="Qty" value={r.quantity} onChange={setEqF(i, 'quantity')} />
           <input style={s.input} placeholder="Hrs" type="number" value={r.hours} onChange={setEqF(i, 'hours')} />
-          <button type="button" onClick={rowRemover(setEquipment)(i)} style={removeBtn}>×</button>
+          <button type="button" onClick={rowRemover(setEquipment)(i)} className="nv-del" style={removeBtn}>×</button>
         </div>
       )))}
 
@@ -277,7 +277,7 @@ export default function DailyReportForm({ jobId, styles, supabase, authFetch, ex
           <input style={s.input} placeholder="Material" value={r.description} onChange={setMatF(i, 'description')} />
           <input style={s.input} placeholder="Qty" value={r.quantity} onChange={setMatF(i, 'quantity')} />
           <input style={s.input} placeholder="Supplier" value={r.supplier} onChange={setMatF(i, 'supplier')} />
-          <button type="button" onClick={rowRemover(setMaterials)(i)} style={removeBtn}>×</button>
+          <button type="button" onClick={rowRemover(setMaterials)(i)} className="nv-del" style={removeBtn}>×</button>
         </div>
       )))}
 
@@ -286,7 +286,7 @@ export default function DailyReportForm({ jobId, styles, supabase, authFetch, ex
           <input style={s.input} placeholder="Name" value={r.name} onChange={setVisF(i, 'name')} />
           <input style={s.input} placeholder="Company" value={r.company} onChange={setVisF(i, 'company')} />
           <input style={s.input} placeholder="Purpose" value={r.purpose} onChange={setVisF(i, 'purpose')} />
-          <button type="button" onClick={rowRemover(setVisitors)(i)} style={removeBtn}>×</button>
+          <button type="button" onClick={rowRemover(setVisitors)(i)} className="nv-del" style={removeBtn}>×</button>
         </div>
       )))}
 
@@ -298,7 +298,7 @@ export default function DailyReportForm({ jobId, styles, supabase, authFetch, ex
             <input type="file" accept="image/*" multiple style={{ display: 'none' }} disabled={saving} onChange={e => { const files = Array.from(e.target.files || []); e.target.value = ''; addFiles(files) }} />
           </label>
           <button type="button" disabled={saving} onClick={() => setShowPicker(true)} style={{ ...s.btnSmall, minHeight: '36px' }}>Choose from CompanyCam / job photos</button>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--nv-text-secondary)', cursor: 'pointer' }} title="Internal only photos are hidden from the owner portal">
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '14px', color: 'var(--nv-text-secondary)', cursor: 'pointer' }} title="Internal only photos are hidden from the owner portal">
             <input type="checkbox" checked={photosInternal} onChange={e => setPhotosInternal(e.target.checked)} />
             Internal only (hide from owner)
           </label>
@@ -306,10 +306,10 @@ export default function DailyReportForm({ jobId, styles, supabase, authFetch, ex
         {photos.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
             {photos.map((p, i) => (
-              <div key={p.path || `new-${i}`} style={{ background: '#fff', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '4px 4px 4px 10px', fontSize: '13px', color: 'var(--nv-text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div key={p.path || `new-${i}`} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '4px 4px 4px 10px', fontSize: '14px', color: 'var(--nv-text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 {p.name || (p.path || '').split('/').pop()}
-                {isReferencedReportPhoto(p) && <span style={{ fontSize: '12px', fontWeight: '800', color: '#1e40af', background: '#dbeafe', padding: '1px 5px', borderRadius: '3px', textTransform: 'uppercase' }}>Job photo</span>}
-                {p.internal_only === true && <span style={{ fontSize: '12px', fontWeight: '800', color: '#7c2d12', background: '#ffedd5', padding: '1px 5px', borderRadius: '3px', textTransform: 'uppercase' }}>Internal</span>}
+                {isReferencedReportPhoto(p) && <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--nv-blue)', background: 'var(--nv-blue-bg)', padding: '1px 5px', borderRadius: '3px', textTransform: 'uppercase' }}>Job photo</span>}
+                {p.internal_only === true && <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--nv-orange-text)', background: '#ffedd5', padding: '1px 5px', borderRadius: '3px', textTransform: 'uppercase' }}>Internal</span>}
                 {/* Unlink only: drops the element from this report; never deletes the file. */}
                 <button type="button" aria-label={`Remove ${p.name || 'photo'} from this report`} disabled={saving} onClick={() => setPhotos(l => l.filter((_, j) => j !== i))} style={{ ...removeBtn, fontSize: '16px', minWidth: '32px', minHeight: '32px' }}>×</button>
               </div>
@@ -329,12 +329,12 @@ export default function DailyReportForm({ jobId, styles, supabase, authFetch, ex
       </div>
 
       {(crewCount > 0 || subCount > 0) && (
-        <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '10px' }}>
+        <div style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', marginBottom: '10px' }}>
           {crewCount > 0 && `${crewCount} crew`}{crewCount > 0 && subCount > 0 && ' · '}{subCount > 0 && `${subCount} sub co.`}
         </div>
       )}
-      {error && <div style={{ color: 'var(--nv-red)', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', padding: '8px 12px', fontSize: '14px', marginBottom: '10px' }}>{error}</div>}
-      <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '8px' }}>Drafts are visible to you and to Owner / PM, labeled Draft. Finalize publishes it (owner portal, weather-day counts).</div>
+      {error && <div style={{ color: 'var(--nv-red)', background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '6px', padding: '8px 12px', fontSize: '14px', marginBottom: '10px' }}>{error}</div>}
+      <div style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', marginBottom: '8px' }}>Drafts are visible to you and to Owner / PM, labeled Draft. Finalize publishes it (owner portal, weather-day counts).</div>
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <button type="button" onClick={() => save(false)} disabled={saving || disabled} style={{ ...s.btnGray, opacity: saving || disabled ? 0.6 : 1 }}>Save draft</button>
         <button type="button" onClick={() => save(true)} disabled={saving || disabled} style={{ ...s.btn, opacity: saving || disabled ? 0.6 : 1 }}>{saving ? (status || 'Saving…') : FINALIZE_LABEL}</button>

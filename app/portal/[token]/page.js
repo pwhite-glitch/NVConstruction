@@ -16,14 +16,14 @@ const STAGE_LABELS = {
 }
 
 const STAGE_COLORS = {
-  lead: { bg: '#f3f4f6', color: '#374151' },
-  quoted: { bg: '#eff6ff', color: '#1d4ed8' },
-  contract_signed: { bg: '#f0fdf4', color: '#15803d' },
-  order_placed: { bg: '#fef3c7', color: '#b45309' },
-  scheduled: { bg: '#fef3c7', color: '#b45309' },
-  installed: { bg: '#ecfdf5', color: '#065f46' },
-  completed: { bg: '#ecfdf5', color: '#065f46' },
-  on_hold: { bg: '#fff7ed', color: '#c2410c' },
+  lead: { bg: 'var(--nv-surface-inset)', color: 'var(--nv-text-primary)' },
+  quoted: { bg: 'var(--nv-blue-bg)', color: 'var(--nv-blue)' },
+  contract_signed: { bg: 'var(--nv-green-bg)', color: 'var(--nv-green)' },
+  order_placed: { bg: 'var(--nv-tint-amber)', color: 'var(--nv-yellow)' },
+  scheduled: { bg: 'var(--nv-tint-amber)', color: 'var(--nv-yellow)' },
+  installed: { bg: 'var(--nv-green-bg)', color: 'var(--nv-green)' },
+  completed: { bg: 'var(--nv-green-bg)', color: 'var(--nv-green)' },
+  on_hold: { bg: '#fff7ed', color: 'var(--nv-orange-text)' },
 }
 
 const DIVISION_LABELS = {
@@ -65,13 +65,13 @@ function fmtDateTime(dateStr) {
 const s = {
   page: {
     minHeight: '100vh',
-    background: '#f4f6f8',
-    fontFamily: 'system-ui, -apple-system, sans-serif',
-    color: '#111827',
+    background: 'var(--nv-page)',
+    fontFamily: 'var(--nv-font)',
+    color: 'var(--nv-text-primary)',
   },
   header: {
-    background: '#fff',
-    borderBottom: '1px solid #e5e7eb',
+    background: 'var(--nv-surface)',
+    borderBottom: '1px solid var(--nv-border)',
     padding: '0 20px',
   },
   headerInner: {
@@ -92,16 +92,16 @@ const s = {
     margin: 0,
     fontSize: '18px',
     fontWeight: '800',
-    color: '#111827',
+    color: 'var(--nv-text-primary)',
     letterSpacing: '-0.3px',
   },
   logoAccent: {
-    color: '#e8590c',
+    color: 'var(--nv-orange-text)',
   },
   headerSub: {
     margin: 0,
-    fontSize: '12px',
-    color: '#6b7280',
+    fontSize: '13px',
+    color: 'var(--nv-text-secondary)',
     fontWeight: '500',
     letterSpacing: '0.5px',
     textTransform: 'uppercase',
@@ -115,25 +115,26 @@ const s = {
     margin: '0 0 24px',
     fontSize: '22px',
     fontWeight: '700',
-    color: '#111827',
+    color: 'var(--nv-text-primary)',
   },
   greetingSub: {
     margin: '-18px 0 24px',
     fontSize: '14px',
-    color: '#6b7280',
+    color: 'var(--nv-text-secondary)',
   },
   card: {
-    background: '#fff',
-    border: '1px solid #e5e7eb',
-    borderRadius: '8px',
-    padding: '24px',
-    marginBottom: '16px',
+    background: 'var(--nv-surface)',
+    border: '1px solid var(--nv-border)',
+    borderRadius: 'var(--nv-radius-panel)',
+    padding: '20px 22px',
+    marginBottom: '24px',
+    boxShadow: 'var(--nv-shadow-panel)',
   },
   cardTitle: {
     margin: '0 0 16px',
-    fontSize: '13px',
+    fontSize: '14px',
     fontWeight: '700',
-    color: '#6b7280',
+    color: 'var(--nv-text-secondary)',
     textTransform: 'uppercase',
     letterSpacing: '1px',
   },
@@ -144,15 +145,15 @@ const s = {
     marginBottom: '12px',
   },
   rowLabel: {
-    fontSize: '13px',
-    color: '#6b7280',
+    fontSize: '14px',
+    color: 'var(--nv-text-secondary)',
     minWidth: '160px',
     flexShrink: 0,
     paddingTop: '1px',
   },
   rowValue: {
     fontSize: '14px',
-    color: '#111827',
+    color: 'var(--nv-text-primary)',
     fontWeight: '500',
     flex: 1,
   },
@@ -160,12 +161,12 @@ const s = {
     display: 'inline-block',
     padding: '3px 10px',
     borderRadius: '20px',
-    fontSize: '12px',
+    fontSize: '13px',
     fontWeight: '600',
   },
   divider: {
     border: 'none',
-    borderTop: '1px solid #f3f4f6',
+    borderTop: '1px solid var(--nv-border-dim)',
     margin: '16px 0',
   },
   timelineItem: {
@@ -189,19 +190,19 @@ const s = {
     paddingBottom: '4px',
   },
   timelineDate: {
-    fontSize: '12px',
-    color: '#9ca3af',
+    fontSize: '13px',
+    color: 'var(--nv-text-tertiary)',
     marginBottom: '4px',
   },
   timelineBody: {
     fontSize: '14px',
-    color: '#111827',
+    color: 'var(--nv-text-primary)',
     lineHeight: '1.6',
     margin: 0,
   },
   timelineAuthor: {
-    fontSize: '12px',
-    color: '#6b7280',
+    fontSize: '13px',
+    color: 'var(--nv-text-secondary)',
     marginTop: '4px',
   },
   docRow: {
@@ -209,25 +210,25 @@ const s = {
     alignItems: 'center',
     gap: '12px',
     padding: '12px 0',
-    borderBottom: '1px solid #f3f4f6',
+    borderBottom: '1px solid var(--nv-border-dim)',
   },
   docName: {
     flex: 1,
     fontSize: '14px',
-    color: '#111827',
+    color: 'var(--nv-text-primary)',
     fontWeight: '500',
   },
   docMeta: {
-    fontSize: '12px',
-    color: '#9ca3af',
+    fontSize: '13px',
+    color: 'var(--nv-text-tertiary)',
   },
   downloadBtn: {
     padding: '6px 14px',
     background: 'transparent',
-    border: '1px solid #e5e7eb',
+    border: '1px solid var(--nv-border)',
     borderRadius: '6px',
-    fontSize: '13px',
-    color: '#374151',
+    fontSize: '14px',
+    color: 'var(--nv-text-primary)',
     cursor: 'pointer',
     fontWeight: '500',
     whiteSpace: 'nowrap',
@@ -235,12 +236,12 @@ const s = {
   textarea: {
     width: '100%',
     boxSizing: 'border-box',
-    border: '1px solid #e5e7eb',
+    border: '1px solid var(--nv-border)',
     borderRadius: '8px',
     padding: '12px 14px',
     fontSize: '14px',
-    color: '#111827',
-    fontFamily: 'system-ui, -apple-system, sans-serif',
+    color: 'var(--nv-text-primary)',
+    fontFamily: 'var(--nv-font)',
     resize: 'vertical',
     outline: 'none',
     lineHeight: '1.5',
@@ -260,8 +261,8 @@ const s = {
   sendBtnDisabled: {
     marginTop: '12px',
     padding: '11px 24px',
-    background: '#d1d5db',
-    color: '#9ca3af',
+    background: 'var(--nv-border-strong)',
+    color: 'var(--nv-text-tertiary)',
     border: 'none',
     borderRadius: '8px',
     fontSize: '14px',
@@ -270,36 +271,36 @@ const s = {
   },
   successMsg: {
     padding: '14px 16px',
-    background: '#f0fdf4',
-    border: '1px solid #bbf7d0',
+    background: 'var(--nv-green-bg)',
+    border: '1px solid var(--nv-green-border)',
     borderRadius: '8px',
     fontSize: '14px',
-    color: '#15803d',
+    color: 'var(--nv-green)',
     marginTop: '12px',
   },
   errorMsg: {
     padding: '14px 16px',
-    background: '#fef2f2',
-    border: '1px solid #fecaca',
+    background: 'var(--nv-red-bg)',
+    border: '1px solid var(--nv-red-border)',
     borderRadius: '8px',
     fontSize: '14px',
-    color: '#b91c1c',
+    color: 'var(--nv-red)',
     marginTop: '12px',
   },
   noteText: {
     margin: '10px 0 0',
-    fontSize: '12px',
-    color: '#9ca3af',
+    fontSize: '13px',
+    color: 'var(--nv-text-tertiary)',
   },
   emptyText: {
     fontSize: '14px',
-    color: '#9ca3af',
+    color: 'var(--nv-text-tertiary)',
     fontStyle: 'italic',
     margin: 0,
   },
   dateNote: {
-    fontSize: '12px',
-    color: '#9ca3af',
+    fontSize: '13px',
+    color: 'var(--nv-text-tertiary)',
     fontStyle: 'italic',
     marginLeft: '6px',
   },
@@ -307,7 +308,7 @@ const s = {
 
 function StageBadge({ stage }) {
   const label = STAGE_LABELS[stage] || stage
-  const colors = STAGE_COLORS[stage] || { bg: '#f3f4f6', color: '#374151' }
+  const colors = STAGE_COLORS[stage] || { bg: 'var(--nv-surface-inset)', color: 'var(--nv-text-primary)' }
   return (
     <span style={{ ...s.badge, background: colors.bg, color: colors.color }}>
       {label}
@@ -320,9 +321,9 @@ function DocCategoryBadge({ category }) {
   return (
     <span style={{
       ...s.badge,
-      background: '#eff6ff',
-      color: '#1d4ed8',
-      fontSize: '11px',
+      background: 'var(--nv-blue-bg)',
+      color: 'var(--nv-blue)',
+      fontSize: '12px',
       padding: '2px 8px',
     }}>
       {label}
@@ -345,7 +346,7 @@ function DateRow({ label, confirmed, expected }) {
       </span>
     )
   } else {
-    value = <span style={{ ...s.rowValue, color: '#9ca3af', fontWeight: 400 }}>To be confirmed</span>
+    value = <span style={{ ...s.rowValue, color: 'var(--nv-text-tertiary)', fontWeight: 400 }}>To be confirmed</span>
   }
 
   return (
@@ -462,7 +463,7 @@ export default function CustomerPortalPage() {
           </div>
         </div>
         <div style={{ ...s.container, textAlign: 'center', paddingTop: '80px' }}>
-          <p style={{ color: '#9ca3af', fontSize: '15px' }}>Loading your order...</p>
+          <p style={{ color: 'var(--nv-text-tertiary)', fontSize: '15px' }}>Loading your order...</p>
         </div>
       </div>
     )
@@ -485,29 +486,29 @@ export default function CustomerPortalPage() {
         <div style={{ ...s.container, textAlign: 'center', paddingTop: '72px' }}>
           <div style={{
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            width: '64px', height: '64px', background: '#fef2f2',
-            border: '1px solid #fecaca', borderRadius: '50%',
-            fontSize: '28px', marginBottom: '20px', color: '#b91c1c',
+            width: '64px', height: '64px', background: 'var(--nv-red-bg)',
+            border: '1px solid var(--nv-red-border)', borderRadius: '50%',
+            fontSize: '28px', marginBottom: '20px', color: 'var(--nv-red)',
           }}>
             &#10005;
           </div>
-          <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#111827', margin: '0 0 10px' }}>
+          <h1 style={{ fontSize: '22px', fontWeight: '800', color: 'var(--nv-text-primary)', margin: '0 0 10px' }}>
             This link is no longer valid
           </h1>
-          <p style={{ fontSize: '14px', color: '#6b7280', maxWidth: '380px', margin: '0 auto 28px', lineHeight: '1.6' }}>
+          <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', maxWidth: '380px', margin: '0 auto 28px', lineHeight: '1.6' }}>
             This portal link may have expired or been revoked. Please contact your NV Construction project team for a new link.
           </p>
           <div style={{
             display: 'inline-block',
-            background: '#fff',
-            border: '1px solid #e5e7eb',
+            background: 'var(--nv-surface)',
+            border: '1px solid var(--nv-border)',
             borderRadius: '8px',
             padding: '16px 24px',
             fontSize: '14px',
-            color: '#374151',
+            color: 'var(--nv-text-primary)',
           }}>
             <strong>NV Construction</strong><br />
-            <a href="mailto:info@nvim.co" style={{ color: '#e8590c', textDecoration: 'none' }}>info@nvim.co</a>
+            <a href="mailto:info@nvim.co" style={{ color: 'var(--nv-orange-text)', textDecoration: 'none' }}>info@nvim.co</a>
           </div>
         </div>
       </div>
@@ -529,10 +530,10 @@ export default function CustomerPortalPage() {
           </div>
         </div>
         <div style={{ ...s.container, textAlign: 'center', paddingTop: '72px' }}>
-          <p style={{ color: '#b91c1c', fontSize: '15px', marginBottom: '12px' }}>{fetchError}</p>
-          <p style={{ color: '#6b7280', fontSize: '13px' }}>
+          <p style={{ color: 'var(--nv-red)', fontSize: '15px', marginBottom: '12px' }}>{fetchError}</p>
+          <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px' }}>
             Contact us at{' '}
-            <a href="mailto:info@nvim.co" style={{ color: '#e8590c' }}>info@nvim.co</a>
+            <a href="mailto:info@nvim.co" style={{ color: 'var(--nv-orange-text)' }}>info@nvim.co</a>
           </p>
         </div>
       </div>
@@ -691,7 +692,7 @@ export default function CustomerPortalPage() {
                   key={doc.id || idx}
                   style={{
                     ...s.docRow,
-                    borderBottom: idx === visibleDocs.length - 1 ? 'none' : '1px solid #f3f4f6',
+                    borderBottom: idx === visibleDocs.length - 1 ? 'none' : '1px solid var(--nv-border-dim)',
                     paddingTop: idx === 0 ? '0' : '12px',
                   }}
                 >
@@ -732,7 +733,7 @@ export default function CustomerPortalPage() {
                   top: '5px',
                   bottom: '24px',
                   width: '2px',
-                  background: '#f3f4f6',
+                  background: 'var(--nv-surface-inset)',
                 }} />
               )}
               {sortedUpdates.map((update, idx) => (
@@ -754,7 +755,7 @@ export default function CustomerPortalPage() {
         {/* Questions / Contact */}
         <div style={s.card}>
           <p style={s.cardTitle}>Send a Question</p>
-          <p style={{ fontSize: '14px', color: '#6b7280', margin: '0 0 16px', lineHeight: '1.6' }}>
+          <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 16px', lineHeight: '1.6' }}>
             Have a question about your project? Send it here and your project team will follow up.
           </p>
           {sent ? (
@@ -782,7 +783,7 @@ export default function CustomerPortalPage() {
                 >
                   {sending ? 'Sending...' : 'Send Question'}
                 </button>
-                <p style={{ ...s.noteText, margin: 0, fontSize: '12px', color: '#9ca3af' }}>
+                <p style={{ ...s.noteText, margin: 0, fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>
                   Questions are reviewed by your project team.
                 </p>
               </div>
@@ -791,7 +792,7 @@ export default function CustomerPortalPage() {
         </div>
 
         {/* Footer */}
-        <p style={{ textAlign: 'center', fontSize: '12px', color: '#d1d5db', marginTop: '32px' }}>
+        <p style={{ textAlign: 'center', fontSize: '13px', color: 'var(--nv-text-tertiary)', marginTop: '32px' }}>
           &copy; {new Date().getFullYear()} NV Construction &mdash; This portal is private to your account.
         </p>
       </div>

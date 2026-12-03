@@ -13,16 +13,16 @@ import { authFetch } from '../../lib/client-fetch'
 import { sendEmail, billingOpenEmail } from '../../lib/email'
 
 const c = {
-  text: '#111827', muted: '#6b7280', border: '#e5e7eb', soft: '#f9fafb',
-  orange: '#e8590c', green: '#16a34a', blue: '#1d4ed8', red: '#dc2626',
+  text: 'var(--nv-text-primary)', muted: 'var(--nv-text-secondary)', border: 'var(--nv-border)', soft: 'var(--nv-surface-alt)',
+  orange: '#e8590c', green: 'var(--nv-green)', blue: 'var(--nv-blue)', red: 'var(--nv-red)',
 }
 const st = {
-  btn: { padding: '6px 12px', fontSize: '12px', fontWeight: 600, borderRadius: '6px', cursor: 'pointer', border: `1px solid ${c.border}`, background: '#fff', color: c.text, minHeight: '32px' },
-  btnOrange: { padding: '6px 12px', fontSize: '12px', fontWeight: 700, borderRadius: '6px', cursor: 'pointer', border: `1px solid ${c.orange}`, background: c.orange, color: '#fff', minHeight: '32px' },
-  input: { width: '100%', padding: '8px 10px', fontSize: '16px', border: `1px solid #d1d5db`, borderRadius: '6px', boxSizing: 'border-box', background: '#fff', color: c.text },
-  label: { display: 'block', fontSize: '11px', fontWeight: 600, color: c.muted, marginBottom: '4px', letterSpacing: '0.5px', textTransform: 'uppercase' },
-  badge: (bg, fg, bd) => ({ display: 'inline-block', fontSize: '10px', fontWeight: 700, padding: '1px 7px', borderRadius: '99px', background: bg, color: fg, border: `1px solid ${bd}`, whiteSpace: 'nowrap' }),
-  note: { fontSize: '12px', color: c.muted, margin: '4px 0 0', lineHeight: 1.5 },
+  btn: { padding: '6px 12px', fontSize: '13px', fontWeight: 600, borderRadius: '6px', cursor: 'pointer', border: `1px solid ${c.border}`, background: 'var(--nv-surface)', color: c.text, minHeight: '32px' },
+  btnOrange: { padding: '6px 12px', fontSize: '13px', fontWeight: 700, borderRadius: '6px', cursor: 'pointer', border: `1px solid ${c.orange}`, background: c.orange, color: '#fff', minHeight: '32px' },
+  input: { width: '100%', padding: '8px 10px', fontSize: '16px', border: `1px solid var(--nv-border-strong)`, borderRadius: '6px', boxSizing: 'border-box', background: 'var(--nv-surface)', color: c.text },
+  label: { display: 'block', fontSize: '13px', fontWeight: 600, color: c.muted, marginBottom: '4px' },
+  badge: (bg, fg, bd) => ({ display: 'inline-block', fontSize: '12px', fontWeight: 700, padding: '1px 7px', borderRadius: '99px', background: bg, color: fg, border: `1px solid ${bd}`, whiteSpace: 'nowrap' }),
+  note: { fontSize: '13px', color: c.muted, margin: '4px 0 0', lineHeight: 1.5 },
 }
 
 const displayName = p => p.name || p.email || 'Unnamed'
@@ -33,12 +33,12 @@ function SourceBadges({ p }) {
     <span style={{ display: 'inline-flex', gap: '4px', flexWrap: 'wrap' }}>
       {p.has_login
         ? (p.last_sign_in_at
-          ? <span style={st.badge('#dcfce7', c.green, '#bbf7d0')}>Portal login</span>
-          : <span style={st.badge('#fff7ed', c.orange, '#fed7aa')}>Invited, not logged in</span>)
-        : <span style={st.badge('#f3f4f6', c.muted, c.border)}>No portal login</span>}
-      {p.sources.includes('contact') && <span style={st.badge('#eff6ff', c.blue, '#bfdbfe')}>Contact</span>}
-      {p.sources.includes('directory') && <span style={st.badge('#eff6ff', c.blue, '#bfdbfe')}>Directory contact</span>}
-      {p.has_login && p.linked_to_company === false && <span style={st.badge('#fef2f2', c.red, '#fecaca')}>Not linked to company</span>}
+          ? <span style={st.badge('var(--nv-green-bg)', c.green, 'var(--nv-green-border)')}>Portal login</span>
+          : <span style={st.badge('#fff7ed', 'var(--nv-orange-text)', '#fed7aa')}>Invited, not logged in</span>)
+        : <span style={st.badge('var(--nv-surface-inset)', c.muted, c.border)}>No portal login</span>}
+      {p.sources.includes('contact') && <span style={st.badge('var(--nv-blue-bg)', c.blue, 'var(--nv-blue-border)')}>Contact</span>}
+      {p.sources.includes('directory') && <span style={st.badge('var(--nv-blue-bg)', c.blue, 'var(--nv-blue-border)')}>Directory contact</span>}
+      {p.has_login && p.linked_to_company === false && <span style={st.badge('var(--nv-red-bg)', c.red, 'var(--nv-red-border)')}>Not linked to company</span>}
     </span>
   )
 }
@@ -100,8 +100,8 @@ export function CompanyPeoplePanel({ companyId, companyName, contactEmail = null
 
   const jobAction = (action, extra, okText) => call(action + (extra?.user_id || ''), '/api/company-job-access', 'POST', { job_id: jobId, company_id: data.company.id, action, ...extra }, okText)
 
-  if (err && !data) return <p style={{ fontSize: '13px', color: c.red }}>{err}</p>
-  if (!data) return <p style={{ fontSize: '13px', color: c.muted }}>Loading people…</p>
+  if (err && !data) return <p style={{ fontSize: '14px', color: c.red }}>{err}</p>
+  if (!data) return <p style={{ fontSize: '14px', color: c.muted }}>Loading people…</p>
 
   const company = data.company
   const people = data.people || []
@@ -116,17 +116,17 @@ export function CompanyPeoplePanel({ companyId, companyName, contactEmail = null
   return (
     <div>
       {!company?.id && (
-        <p style={{ fontSize: '12px', color: c.red, margin: '0 0 10px' }}>
+        <p style={{ fontSize: '13px', color: c.red, margin: '0 0 10px' }}>
           No company record matches “{companyName}”, so people and access can't be managed here yet. Use Directory → Fix Company Links to create or link it.
         </p>
       )}
       {company?.id && !canEdit && (
-        <p style={{ fontSize: '12px', color: c.muted, margin: '0 0 10px' }}>
+        <p style={{ fontSize: '13px', color: c.muted, margin: '0 0 10px' }}>
           You can view this company but only an Owner, or a PM/APM/super on a job with this company, can change access, billing permission, or contacts.
         </p>
       )}
-      {err && <p style={{ fontSize: '12px', color: c.red, margin: '0 0 8px' }}>{err}</p>}
-      {msg && <p style={{ fontSize: '12px', color: c.green, margin: '0 0 8px', fontWeight: 600 }}>{msg}</p>}
+      {err && <p style={{ fontSize: '13px', color: c.red, margin: '0 0 8px' }}>{err}</p>}
+      {msg && <p style={{ fontSize: '13px', color: c.green, margin: '0 0 8px', fontWeight: 600 }}>{msg}</p>}
 
       {job && canEdit && (
         <ol style={{ listStyle: 'none', padding: 0, margin: '0 0 12px', display: 'grid', gap: '6px' }}>
@@ -164,18 +164,18 @@ export function CompanyPeoplePanel({ companyId, companyName, contactEmail = null
       )}
 
       <div style={{ border: `1px solid ${c.border}`, borderRadius: '8px', overflow: 'hidden' }}>
-        {people.length === 0 && <p style={{ fontSize: '13px', color: c.muted, padding: '12px', margin: 0 }}>No people on file for this company yet.</p>}
+        {people.length === 0 && <p style={{ fontSize: '14px', color: c.muted, padding: '12px', margin: 0 }}>No people on file for this company yet.</p>}
         {people.map(p => (
-          <div key={p.key} style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', padding: '10px 12px', borderTop: `1px solid ${c.border}`, background: '#fff' }}>
+          <div key={p.key} style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', padding: '10px 12px', borderTop: `1px solid ${c.border}`, background: 'var(--nv-surface)' }}>
             <div style={{ flex: '1 1 220px', minWidth: 0 }}>
               <div style={{ fontSize: '14px', fontWeight: 600, color: c.text }}>{displayName(p)}{p.title ? <span style={{ fontWeight: 400, color: c.muted }}> · {p.title}</span> : null}</div>
-              <div style={{ fontSize: '12px', color: c.muted, overflowWrap: 'anywhere' }}>{[p.name && p.email, p.phone].filter(Boolean).join(' · ')}</div>
+              <div style={{ fontSize: '13px', color: c.muted, overflowWrap: 'anywhere' }}>{[p.name && p.email, p.phone].filter(Boolean).join(' · ')}</div>
               <div style={{ marginTop: '4px' }}><SourceBadges p={p} /></div>
             </div>
 
             {p.has_login ? (
               <>
-                <label style={{ fontSize: '12px', color: c.text, display: 'flex', flexDirection: 'column', gap: '2px', flex: '0 0 auto' }}>
+                <label style={{ fontSize: '13px', color: c.text, display: 'flex', flexDirection: 'column', gap: '2px', flex: '0 0 auto' }}>
                   <span style={{ ...st.label, marginBottom: 0 }}>Jobs they see (all jobs)</span>
                   <select style={{ ...st.input, width: 'auto', padding: '6px 8px' }} value={p.job_access} disabled={!canEdit || busy === 'ja' + p.user_id}
                     onChange={e => call('ja' + p.user_id, '/api/company-people', 'PATCH', { user_id: p.user_id, job_access: e.target.value },
@@ -184,7 +184,7 @@ export function CompanyPeoplePanel({ companyId, companyName, contactEmail = null
                     <option value="assigned">Only assigned jobs</option>
                   </select>
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: c.text, cursor: 'pointer' }} title="Applies to every job this person can see">
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px', color: c.text, cursor: 'pointer' }} title="Applies to every job this person can see">
                   <input type="checkbox" checked={p.can_bill} disabled={!canEdit || busy === 'cb' + p.user_id}
                     onChange={e => call('cb' + p.user_id, '/api/company-people', 'PATCH', { user_id: p.user_id, can_bill: e.target.checked },
                       e.target.checked ? `${displayName(p)} can submit billing.` : `${displayName(p)} is now view-only for billing.`)} />
@@ -193,23 +193,23 @@ export function CompanyPeoplePanel({ companyId, companyName, contactEmail = null
                 {job && (
                   <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
                     {p.job_access === 'assigned' ? (
-                      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px', cursor: 'pointer' }}>
                         <input type="checkbox" checked={p.job.assigned_by_name} disabled={!canEdit || !job.on_job || busy?.endsWith(p.user_id)}
                           onChange={e => jobAction(e.target.checked ? 'grant_person' : 'revoke_person', { user_id: p.user_id },
                             e.target.checked ? `${displayName(p)} can now see this job. No email sent.` : `${displayName(p)} no longer sees this job. No email sent.`)} />
                         Assigned to this job
                       </label>
                     ) : (
-                      <span style={{ fontSize: '12px', color: c.muted }}>{p.job.sees_job ? 'Sees this job (all company jobs)' : job.on_job ? '—' : 'Company not on job'}</span>
+                      <span style={{ fontSize: '13px', color: c.muted }}>{p.job.sees_job ? 'Sees this job (all company jobs)' : job.on_job ? '—' : 'Company not on job'}</span>
                     )}
-                    <span style={p.job.can_bill_job ? st.badge('#dcfce7', c.green, '#bbf7d0') : p.job.sees_job ? st.badge('#eff6ff', c.blue, '#bfdbfe') : st.badge('#f3f4f6', c.muted, c.border)}>
+                    <span style={p.job.can_bill_job ? st.badge('var(--nv-green-bg)', c.green, 'var(--nv-green-border)') : p.job.sees_job ? st.badge('var(--nv-blue-bg)', c.blue, 'var(--nv-blue-border)') : st.badge('var(--nv-surface-inset)', c.muted, c.border)}>
                       {p.job.can_bill_job ? 'Can bill this job' : p.job.sees_job ? 'View only on this job' : 'No access to this job'}
                     </span>
                   </div>
                 )}
               </>
             ) : (
-              <span style={{ fontSize: '12px', color: c.muted, flex: '0 1 220px' }}>No login: gets emails only. To give them a login{job ? ' and access to this job' : ''}, use Email → Portal invite.</span>
+              <span style={{ fontSize: '13px', color: c.muted, flex: '0 1 220px' }}>No login: gets emails only. To give them a login{job ? ' and access to this job' : ''}, use Email → Portal invite.</span>
             )}
 
             {p.contact_id && canEdit && (
@@ -240,11 +240,11 @@ export function CompanyPeoplePanel({ companyId, companyName, contactEmail = null
             </button>
             <button style={st.btn} onClick={() => { setShowAdd(false); setAddInvite(false) }}>Cancel</button>
           </div>
-          <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '13px', color: c.text, marginTop: '10px', cursor: 'pointer' }}>
+          <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '14px', color: c.text, marginTop: '10px', cursor: 'pointer' }}>
             <input type="checkbox" checked={addInvite} onChange={e => setAddInvite(e.target.checked)} style={{ marginTop: '3px' }} />
             <span>Also give them a portal login now (emails {addForm.email.trim() || 'them'} a link to set a password; they'll be linked to {company.name})</span>
           </label>
-          <p style={{ ...st.note, fontWeight: 600, color: addInvite && addForm.email.trim() ? '#c2410c' : c.green }}>
+          <p style={{ ...st.note, fontWeight: 600, color: addInvite && addForm.email.trim() ? 'var(--nv-orange-text)' : c.green }}>
             {addInvite && addForm.email.trim() ? `An email WILL be sent to ${addForm.email.trim()}.` : 'No email will be sent. They will appear as a recipient in every “Email people” list for this company.'}
           </p>
         </div>
@@ -255,12 +255,12 @@ export function CompanyPeoplePanel({ companyId, companyName, contactEmail = null
 
 function Stage({ n, title, done, detail, sub, children }) {
   return (
-    <li style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flexWrap: 'wrap', padding: '10px 12px', border: `1px solid ${done ? '#bbf7d0' : c.border}`, borderRadius: '8px', background: done ? '#f0fdf4' : c.soft }}>
-      <span style={{ width: '22px', height: '22px', borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, background: done ? c.green : '#fff', color: done ? '#fff' : c.muted, border: `1px solid ${done ? c.green : '#d1d5db'}` }}>{done ? '✓' : n}</span>
+    <li style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flexWrap: 'wrap', padding: '10px 12px', border: `1px solid ${done ? 'var(--nv-green-border)' : c.border}`, borderRadius: '8px', background: done ? 'var(--nv-green-bg)' : c.soft }}>
+      <span style={{ width: '22px', height: '22px', borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 700, background: done ? c.green : 'var(--nv-surface)', color: done ? '#fff' : c.muted, border: `1px solid ${done ? c.green : 'var(--nv-border-strong)'}` }}>{done ? '✓' : n}</span>
       <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-        <div style={{ fontSize: '13px', fontWeight: 700, color: c.text }}>{title}</div>
-        <div style={{ fontSize: '12px', color: c.text, marginTop: '2px', overflowWrap: 'anywhere' }}>{detail}</div>
-        {sub && <div style={{ fontSize: '11px', color: c.muted, marginTop: '2px' }}>{sub}</div>}
+        <div style={{ fontSize: '14px', fontWeight: 700, color: c.text }}>{title}</div>
+        <div style={{ fontSize: '13px', color: c.text, marginTop: '2px', overflowWrap: 'anywhere' }}>{detail}</div>
+        {sub && <div style={{ fontSize: '12px', color: c.muted, marginTop: '2px' }}>{sub}</div>}
       </div>
       {children && <div style={{ flexShrink: 0 }}>{children}</div>}
     </li>
@@ -340,14 +340,14 @@ export function CompanyEmailPanel({ companyId, companyName, people, job = null, 
   }
 
   return (
-    <div style={{ border: '1px solid #bfdbfe', background: '#eff6ff', borderRadius: '8px', padding: '12px', margin: '0 0 12px' }}>
-      <p style={{ margin: '0 0 8px', fontSize: '12px', fontWeight: 700, color: '#2563eb', letterSpacing: '1px', textTransform: 'uppercase' }}>
+    <div style={{ border: '1px solid var(--nv-blue-border)', background: 'var(--nv-blue-bg)', borderRadius: '8px', padding: '12px', margin: '0 0 12px' }}>
+      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 700, color: 'var(--nv-blue)', letterSpacing: '1px', textTransform: 'uppercase' }}>
         Email people at {companyName}{job?.project_name ? ` · ${job.project_name}` : ''}
       </p>
       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '6px' }}>
         {kinds.map(k => (
           <button key={k} type="button" onClick={() => switchKind(k)}
-            style={{ ...st.btn, background: kind === k ? '#1d4ed8' : '#fff', color: kind === k ? '#fff' : c.text, borderColor: kind === k ? '#1d4ed8' : c.border }}>
+            style={{ ...st.btn, background: kind === k ? 'var(--nv-blue)' : 'var(--nv-surface)', color: kind === k ? '#fff' : c.text, borderColor: kind === k ? 'var(--nv-blue-border)' : c.border }}>
             {KINDS[k].label}
           </button>
         ))}
@@ -359,21 +359,21 @@ export function CompanyEmailPanel({ companyId, companyName, people, job = null, 
         <button type="button" style={{ ...st.btn, minHeight: 0, padding: '2px 8px' }} onClick={() => setSelected(new Set(withEmail.map(p => p.email)))}>All</button>
         <button type="button" style={{ ...st.btn, minHeight: 0, padding: '2px 8px' }} onClick={() => setSelected(new Set())}>None</button>
       </div>
-      <div style={{ background: '#fff', border: `1px solid ${c.border}`, borderRadius: '6px', maxHeight: '260px', overflowY: 'auto' }}>
+      <div style={{ background: 'var(--nv-surface)', border: `1px solid ${c.border}`, borderRadius: '6px', maxHeight: '260px', overflowY: 'auto' }}>
         {withEmail.map(p => (
           <label key={p.email} style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', padding: '8px 10px', borderTop: `1px solid ${c.border}`, cursor: 'pointer' }}>
             <input type="checkbox" checked={selected.has(p.email)} onChange={() => toggle(p.email)} style={{ marginTop: '3px' }} />
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ fontSize: '13px', fontWeight: 600, color: c.text }}>{p.name || p.email}</span>
-              {p.name && <span style={{ fontSize: '12px', color: c.muted, overflowWrap: 'anywhere' }}> &lt;{p.email}&gt;</span>}
+              <span style={{ fontSize: '14px', fontWeight: 600, color: c.text }}>{p.name || p.email}</span>
+              {p.name && <span style={{ fontSize: '13px', color: c.muted, overflowWrap: 'anywhere' }}> &lt;{p.email}&gt;</span>}
               <span style={{ display: 'block', marginTop: '2px' }}>
                 <SourceBadges p={p} />
-                {p.job?.can_bill_job && <span style={{ ...st.badge('#dcfce7', c.green, '#bbf7d0'), marginLeft: '4px' }}>Can bill this job</span>}
+                {p.job?.can_bill_job && <span style={{ ...st.badge('var(--nv-green-bg)', c.green, 'var(--nv-green-border)'), marginLeft: '4px' }}>Can bill this job</span>}
               </span>
             </span>
           </label>
         ))}
-        {withEmail.length === 0 && <p style={{ fontSize: '13px', color: c.muted, padding: '10px', margin: 0 }}>Nobody at this company has an email on file.</p>}
+        {withEmail.length === 0 && <p style={{ fontSize: '14px', color: c.muted, padding: '10px', margin: 0 }}>Nobody at this company has an email on file.</p>}
       </div>
       {noEmail.length > 0 && <p style={st.note}>No email on file (can't be selected): {noEmail.map(displayName).join(', ')}</p>}
 
@@ -386,12 +386,12 @@ export function CompanyEmailPanel({ companyId, companyName, people, job = null, 
         </div>
       )}
 
-      <p style={{ fontSize: '12px', margin: '10px 0', fontWeight: 600, color: chosen.length ? '#c2410c' : c.muted, overflowWrap: 'anywhere' }}>
+      <p style={{ fontSize: '13px', margin: '10px 0', fontWeight: 600, color: chosen.length ? 'var(--nv-orange-text)' : c.muted, overflowWrap: 'anywhere' }}>
         {chosen.length
           ? `An email WILL be sent to ${chosen.length} ${chosen.length === 1 ? 'person' : 'people'}: ${chosen.map(p => p.name ? `${p.name} <${p.email}>` : p.email).join(', ')}`
           : 'No one selected. No email will be sent.'}
       </p>
-      {err && <p style={{ fontSize: '12px', color: c.red, margin: '0 0 8px' }}>{err}</p>}
+      {err && <p style={{ fontSize: '13px', color: c.red, margin: '0 0 8px' }}>{err}</p>}
       <div style={{ display: 'flex', gap: '8px' }}>
         <button type="button" style={{ ...st.btnOrange, opacity: ready && !sending ? 1 : 0.5 }} disabled={!ready || sending} onClick={send}>
           {sending ? 'Sending…' : `Send to ${chosen.length}`}

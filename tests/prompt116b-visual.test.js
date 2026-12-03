@@ -60,14 +60,16 @@ describe('prompt116b: chips', () => {
   test('NoBudgetLinePill is a 4px outline chip that keeps its amber warning colors', () => {
     expect(pill).toContain("borderRadius: '4px'")
     expect(pill).toContain("background: 'transparent'")
-    expect(pill).toContain("border: '1px solid #f59e0b'")
+    expect(pill).toContain("border: '1px solid var(--nv-yellow-border)'") // prompt 127 B: amber border token (was #f59e0b)
+    expect(pill).toContain("color: 'var(--nv-yellow)'")
     expect(pill).toContain('title={warning}')
   })
 
   test('both pages share the outline chip shape', () => {
     for (const src of [commercial, residential]) {
       expect(src).toContain("const CHIP_RADIUS = '4px'")
-      expect(src).toMatch(/const chipStyle = \(tone\) => \(\{\s*display: 'inline-block', padding: '2px 8px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: '500', letterSpacing: 0, background: '#fff'/) // Prompt 125: white chip fill
+      // Prompt 127: chipStyle delegates to the shared pill recipe (same 4px / 2px 8px / 12px / 500 shape)
+      expect(src).toContain('const chipStyle = (tone) => ({ ...pillStyle(tone), borderRadius: CHIP_RADIUS })')
     }
     expect(residential).toContain("badge: (color) => chipStyle(color === 'red' ? 'alert' : color === 'amber' ? 'warning' : 'neutral')")
   })

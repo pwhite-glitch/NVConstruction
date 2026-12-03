@@ -13,18 +13,18 @@ const TRADES = [
 ]
 
 const s = {
-  page: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f4f6f8', padding: '1rem' },
-  card: { width: '100%', maxWidth: '480px', background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '2.5rem', boxShadow: '0 4px 24px rgba(0,0,0,0.07)' },
+  page: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--nv-page)', padding: '1rem' },
+  card: { width: '100%', maxWidth: '480px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '2.5rem', boxShadow: 'var(--nv-shadow-panel)' },
   logo: { display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '2rem' },
   logoImg: { width: '72px', height: '72px', objectFit: 'contain', marginBottom: '10px' },
-  logoText: { fontSize: '11px', fontWeight: '600', letterSpacing: '3px', color: '#9ca3af', textTransform: 'uppercase' },
-  label: { display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', marginBottom: '5px' },
-  input: { width: '100%', padding: '10px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px', color: '#111827', boxSizing: 'border-box', outline: 'none' },
+  logoText: { fontSize: '12px', fontWeight: '600', letterSpacing: '3px', color: 'var(--nv-text-tertiary)', textTransform: 'uppercase' },
+  label: { display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--nv-text-primary)', marginBottom: '5px' },
+  input: { width: '100%', padding: '10px 12px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', boxSizing: 'border-box', outline: 'none' },
   btn: { width: '100%', padding: '11px', background: '#e8590c', color: 'white', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer', marginTop: '8px' },
-  err: { background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '10px 12px', borderRadius: '6px', fontSize: '13px', marginBottom: '1rem' },
-  link: { color: '#e8590c', fontWeight: '600', textDecoration: 'none' },
-  divider: { borderTop: '1px solid #f3f4f6', margin: '1.5rem 0' },
-  footer: { textAlign: 'center', fontSize: '13px', color: '#6b7280' },
+  err: { background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', padding: '10px 12px', borderRadius: '6px', fontSize: '14px', marginBottom: '1rem' },
+  link: { color: 'var(--nv-orange-text)', fontWeight: '600', textDecoration: 'none' },
+  divider: { borderTop: '1px solid var(--nv-border-dim)', margin: '1.5rem 0' },
+  footer: { textAlign: 'center', fontSize: '14px', color: 'var(--nv-text-secondary)' },
   grid2: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' },
 }
 

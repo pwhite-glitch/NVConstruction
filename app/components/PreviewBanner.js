@@ -69,32 +69,32 @@ export default function PreviewBanner() {
     <div style={{
       position: 'fixed', top: 0, left: 0, right: 0, zIndex: 10000,
       height: '40px',
-      background: '#111827',
+      background: 'var(--nv-text-primary)',
       borderBottom: `3px solid ${color}`,
       display: 'flex', alignItems: 'center', gap: '12px',
       padding: '0 20px',
-      fontFamily: 'system-ui, sans-serif',
+      fontFamily: 'var(--nv-font)',
     }}>
       <span style={{
         width: '7px', height: '7px', borderRadius: '50%',
         background: color, flexShrink: 0,
       }} />
       <span style={{
-        fontSize: '11px', fontWeight: '700', color,
-        letterSpacing: '0.5px', textTransform: 'uppercase',
+        fontSize: '12px', fontWeight: '700', color,
+        letterSpacing: '0.5px',
       }}>
         Preview Mode
       </span>
-      <span style={{ fontSize: '13px', color: '#d1d5db' }}>
+      <span style={{ fontSize: '14px', color: '#d1d5db' }}>
         Viewing as{' '}
         <strong style={{ color: '#fff' }}>
           {ROLE_LABELS[preview.role] || preview.role}
         </strong>
         {preview.company
-          ? <span style={{ color: '#6b7280', fontSize: '12px' }}> · company {preview.company.slice(0, 8)}…</span>
+          ? <span style={{ color: 'var(--nv-text-secondary)', fontSize: '13px' }}> · company {preview.company.slice(0, 8)}…</span>
           : null}
       </span>
-      <span style={{ fontSize: '11px', color: '#4b5563', marginLeft: '4px' }}>
+      <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginLeft: '4px' }}>
         Record changes are blocked.
       </span>
       <button
@@ -107,7 +107,7 @@ export default function PreviewBanner() {
           color: '#d1d5db',
           border: '1px solid #374151',
           borderRadius: '5px',
-          fontSize: '12px',
+          fontSize: '13px',
           fontWeight: '600',
           cursor: exiting ? 'wait' : 'pointer',
           whiteSpace: 'nowrap',

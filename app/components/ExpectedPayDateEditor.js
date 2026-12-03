@@ -35,18 +35,18 @@ export default function ExpectedPayDateEditor({ entity, id, value, onSaved, labe
     }
   }
 
-  const btn = { fontSize: '11px', padding: '2px 8px', borderRadius: '5px', border: '1px solid #d1d5db', background: '#fff', color: '#374151', cursor: 'pointer' }
+  const btn = { fontSize: '12px', padding: '2px 8px', borderRadius: '5px', border: '1px solid var(--nv-border-strong)', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', cursor: 'pointer' }
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '11px', color: '#6b7280' }} onClick={e => e.stopPropagation()}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '12px', color: 'var(--nv-text-secondary)' }} onClick={e => e.stopPropagation()}>
       {!compact && <span>{label}:</span>}
       <input type="date" aria-label={label} value={draft} disabled={saving} onChange={e => { setDraft(e.target.value); setError(''); setSavedAt(null) }}
-        style={{ fontSize: '11px', padding: '2px 4px', border: `1px solid ${dirty ? '#f59e0b' : '#d1d5db'}`, borderRadius: '5px', color: '#111827', background: '#fff' }} />
-      {dirty && <button type="button" style={{ ...btn, background: '#111827', color: '#fff', borderColor: '#111827' }} disabled={saving} onClick={() => save(draft)}>{saving ? 'Saving…' : 'Save'}</button>}
+        style={{ fontSize: '12px', padding: '2px 4px', border: `1px solid ${dirty ? 'var(--nv-yellow)' : 'var(--nv-border-strong)'}`, borderRadius: '5px', color: 'var(--nv-text-primary)', background: 'var(--nv-surface)' }} />
+      {dirty && <button type="button" style={{ ...btn, background: 'var(--nv-text-primary)', color: '#fff', borderColor: 'var(--nv-text-primary)' }} disabled={saving} onClick={() => save(draft)}>{saving ? 'Saving…' : 'Save'}</button>}
       {dirty && !saving && <button type="button" style={btn} onClick={() => { setDraft(value || ''); setError('') }}>Cancel</button>}
       {!dirty && value && <button type="button" style={btn} disabled={saving} onClick={() => save(null)} title="Clear the expected date">{saving ? 'Clearing…' : 'Clear'}</button>}
-      {dirty && !saving && <span style={{ color: '#b45309' }}>unsaved</span>}
-      {savedAt && !dirty && <span style={{ color: '#16a34a' }}>saved</span>}
-      {error && <span role="alert" style={{ color: '#dc2626', maxWidth: '360px' }}>{error}</span>}
+      {dirty && !saving && <span style={{ color: 'var(--nv-yellow)' }}>unsaved</span>}
+      {savedAt && !dirty && <span style={{ color: 'var(--nv-green)' }}>saved</span>}
+      {error && <span role="alert" style={{ color: 'var(--nv-red)', maxWidth: '360px' }}>{error}</span>}
     </span>
   )
 }

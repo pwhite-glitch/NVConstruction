@@ -3,28 +3,32 @@
 @tailwind utilities;
 
 /* ── Design tokens ────────────────────────────────────────────────────────── */
+/* Prompt 127: ONE warm theme ("warm paper", prompt 125 Direction A) for the whole portal.
+   These are the only definitions of the --nv-* tokens; nothing else may redefine them. */
 :root {
   /* Brand */
   --nv-orange:        #e8590c;
   --nv-orange-dim:    #c44a08;
   --nv-orange-tint:   rgba(232, 89, 12, 0.10);
+  /* Orange TEXT / links on light surfaces (5.18 on #fff); buttons + active tab keep --nv-orange */
+  --nv-orange-text:   #C2410C;
 
   /* Page surfaces */
-  --nv-page:          #f4f6f8;
+  --nv-page:          #F6F5F2;
   --nv-surface:       #ffffff;
-  --nv-surface-alt:   #f9fafb;
-  --nv-surface-inset: #f3f4f6;
+  --nv-surface-alt:   #FAF9F6;
+  --nv-surface-inset: #EFEDE7;
 
   /* Borders */
-  --nv-border:        #e5e7eb;
-  --nv-border-dim:    #f0f0f0;
-  --nv-border-strong: #d1d5db;
+  --nv-border:        #E3E0D8;
+  --nv-border-dim:    #ECE9E2;
+  --nv-border-strong: #D7D3C9;
 
   /* Text */
-  --nv-text-primary:  #111827;
-  --nv-text-secondary:#6b7280;
-  --nv-text-tertiary: #9ca3af;
-  --nv-text-disabled: #d1d5db;
+  --nv-text-primary:  #1F2328;
+  --nv-text-secondary:#565A60;
+  --nv-text-tertiary: #6A6E75;
+  --nv-text-disabled: #D7D3C9;
 
   /* Navigation sidebar */
   --nv-nav-bg:        #1a2332;
@@ -34,31 +38,80 @@
   --nv-nav-item-active: rgba(232, 89, 12, 0.14);
 
   /* Semantic */
-  --nv-green:         #16a34a;
+  --nv-green:         #166534;
   --nv-green-bg:      #dcfce7;
   --nv-green-border:  #bbf7d0;
-  --nv-red:           #dc2626;
-  --nv-red-bg:        #fee2e2;
-  --nv-red-border:    #fecaca;
-  --nv-yellow:        #a16207;
+  --nv-red:           #B42318;
+  --nv-red-bg:        #FEF3F2;
+  --nv-red-border:    #FDD5D1;
+  --nv-yellow:        #8A5A00;
   --nv-yellow-bg:     #fefce8;
   --nv-yellow-border: #fef08a;
   --nv-blue:          #1d4ed8;
   --nv-blue-bg:       #eff6ff;
   --nv-blue-border:   #bfdbfe;
 
-  /* Shadows */
-  --nv-shadow-sm:     0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
-  --nv-shadow:        0 4px 6px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.04);
+  /* Status pills (prompt 127): fg = text, bg = soft tint, bd = 1px border */
+  --nv-st-approved-fg: #166534;
+  --nv-st-approved-bg: #E7F5EC;
+  --nv-st-approved-bd: #BFE3CB;
+  --nv-st-ready-fg:    #0E7490;
+  --nv-st-ready-bg:    #E3F3F7;
+  --nv-st-ready-bd:    #B5DDE7;
+  --nv-st-funded-fg:   #1D4ED8;
+  --nv-st-funded-bg:   #EAF0FE;
+  --nv-st-funded-bd:   #C4D5F8;
+  --nv-st-pending-fg:  #8A5A00;
+  --nv-st-pending-bg:  #FFF3DB;
+  --nv-st-pending-bd:  #F0D9A8;
+  --nv-st-rejected-fg: #B42318;
+  --nv-st-rejected-bg: #FEF3F2;
+  --nv-st-rejected-bd: #FDD5D1;
+  --nv-st-draft-fg:    #565A60;
+  --nv-st-draft-bg:    #F0EEE9;
+  --nv-st-draft-bd:    #D7D3C9;
+  --nv-st-paid-bg:     #166534;
+  --nv-st-paid-fg:     #ffffff;
 
-  /* Type + shape (prompt116c). Inter is used only if installed; otherwise the OS UI font. */
-  --nv-font:          'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Tints: summary cards, budget/billing table bands, column-group accents */
+  --nv-tint-blue:      #EFF4FE;
+  --nv-tint-green:     #EEF7F1;
+  --nv-tint-red:       #FEF3F2;
+  --nv-tint-amber:     #FFF6E5;
+  --nv-tint-header:    #F1EEE6;
+  --nv-tint-total:     #F7F1E1;
+  --nv-col-committed:  #FFF8EA;
+  --nv-col-billed:     #F1F5FE;
+  --nv-col-uncommitted-pos: #F0F8F2;
+  --nv-col-uncommitted-neg: #FEF5F4;
+
+  /* % used: < 90 ok, 90-100 warn, > 100 over */
+  --nv-pct-ok:        var(--nv-green);
+  --nv-pct-warn:      var(--nv-yellow);
+  --nv-pct-over:      var(--nv-red);
+
+  /* Shadows (warm ink) */
+  --nv-shadow-sm:     0 1px 3px rgba(31,35,40,0.06), 0 1px 2px rgba(31,35,40,0.04);
+  --nv-shadow:        0 4px 6px rgba(31,35,40,0.05), 0 2px 4px rgba(31,35,40,0.04);
+  --nv-shadow-panel:  0 1px 2px rgba(31,35,40,.05);
+
+  /* Type + shape. Inter is self-hosted by next/font (app/layout.js sets --font-inter on <html>). */
+  --nv-font:          var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --nv-radius:        6px;
   --nv-radius-card:   8px;
+  --nv-radius-panel:  10px;
 }
 
 /* ── Base reset ───────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
+
+/* Prompt 127: one page background, ink, font and base size everywhere */
+body {
+  background: var(--nv-page);
+  color: var(--nv-text-primary);
+  font-family: var(--nv-font);
+  font-size: 14px;
+}
 
 /* Form focus ring — globally scoped, not just mobile */
 input:focus,
@@ -82,11 +135,12 @@ textarea:focus {
 .rx-sidebar-group {
   font-size: 12px;
   font-weight: 600;
-  color: rgba(255,255,255,0.28);
+  color: rgba(255,255,255,0.92);   /* prompt 127 B0c: ~13.5:1 on #1a2332 (was 0.28, ~2.5:1); a heading, no hover */
   letter-spacing: 0;
   text-transform: none;
   padding: 0 8px;
   margin-bottom: 4px;
+  cursor: default;
   user-select: none;
 }
 
@@ -126,7 +180,7 @@ textarea:focus {
 
 /* Badges inside the dark sidebar */
 .rx-sidebar-badge {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 99px;
@@ -153,15 +207,20 @@ textarea:focus {
   padding: 4px 16px 4px 0 !important;
   box-shadow: none !important;
 }
-/* Prompt 125: group labels 13px/600 secondary ink; items 14px, 8px 10px. */
+/* Prompt 127: group labels (Project, Financials, Field ...) are plain headings, bolder and one
+   step larger than the clickable items so they no longer look like links: 15px/700 primary ink,
+   no hover. Items stay 14px/400 secondary ink. */
 .rx-sidebar--light .rx-sidebar-group {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--nv-text-secondary);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--nv-text-primary);
   letter-spacing: 0;
   text-transform: none;
-  padding: 0 8px;
-  margin-bottom: 4px;
+  text-decoration: none;
+  padding: 0 10px;
+  margin-bottom: 6px;
+  cursor: default;
+  user-select: none;
 }
 .rx-sidebar--light .rx-sidebar-btn {
   color: var(--nv-text-secondary);
@@ -188,7 +247,7 @@ textarea:focus {
 }
 .rx-sidebar--light .rx-sidebar-badge,
 .rx-sidebar--light .rx-sidebar-badge-alert {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
@@ -198,44 +257,25 @@ textarea:focus {
   letter-spacing: 0;
 }
 
-/* ── Prompt 125: eye comfort, Direction A ("warm paper") ─────────────────────
-   Scoped to the two job pages (app/jobdetail, app/residentialjobdetail) through the
-   .nv-job class on their page root (and the ActionsMenu portal). :root above is
-   unchanged, so the dashboard, field app, sub portal and admin keep today's tokens.
-   Inter is loaded in app/layout.js as the --font-inter variable only. */
+/* ── Prompt 125/127: job pages ──────────────────────────────────────────────
+   Prompt 127 promoted the Direction A tokens to :root (one definition). .nv-job stays on the
+   two job pages (and the ActionsMenu portal) as a marker only: it declares no tokens. */
 .nv-job {
-  --nv-page:           #F6F5F2;
-  --nv-surface:        #ffffff;
-  --nv-surface-alt:    #FAF9F6;
-  --nv-surface-inset:  #EFEDE7;
-  --nv-border:         #E3E0D8;
-  --nv-border-dim:     #ECE9E2;
-  --nv-border-strong:  #D7D3C9;
-  --nv-text-primary:   #1F2328;
-  --nv-text-secondary: #565A60;
-  --nv-text-tertiary:  #6A6E75;
-  --nv-red:            #B42318;
-  --nv-red-bg:         #FEF3F2;
-  --nv-red-border:     #FDD5D1;
-  --nv-yellow:         #8A5A00;
-  --nv-font:           var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --nv-radius-panel:   10px;
-  --nv-shadow-panel:   0 1px 2px rgba(31,35,40,.05);
   font-family: var(--nv-font);
   font-size: 14px;
   color: var(--nv-text-primary);
 }
-/* Table / list body rows: warm hover (inline styles cannot hover). */
-.nv-job .nv-row { transition: none; }
-.nv-job .nv-row:hover { background: #F8F7F3; }
-/* Row "Del" buttons: neutral secondary ink until hover, then red. Real destructive
-   primaries (Delete all, Reject, Void, confirm boxes) keep s.btnSmallRed. */
-.nv-job .nv-del { color: var(--nv-text-secondary) !important; }
-.nv-job .nv-del:hover { color: var(--nv-red) !important; }
+/* Table / list body rows: warm hover (inline styles cannot hover). Global since prompt 127. */
+.nv-row { transition: none; }
+.nv-row:hover { background: #F8F7F3; }
+/* Row "Del" / "×" buttons: neutral secondary ink until hover, then red. Real destructive
+   primaries (Delete all, Reject, Void, confirm boxes) keep their red button. */
+.nv-del { color: var(--nv-text-secondary) !important; }
+.nv-del:hover { color: var(--nv-red) !important; }
 /* Calm warning banner ("Needs attention · N items") */
 .nv-job .nv-attention {
-  background: #FFF6E5;
-  border: 1px solid #F0D9A8;
+  background: var(--nv-tint-amber);
+  border: 1px solid var(--nv-st-pending-bd);
   border-left: 3px solid #C98A12;
   border-radius: 8px;
   padding: 12px 16px;
@@ -250,12 +290,12 @@ textarea:focus {
 .nv-job .nv-attention-row {
   font-size: 14px;
   font-weight: 400;
-  color: #1F2328;
+  color: var(--nv-text-primary);
   padding: 7px 0;
   overflow-wrap: anywhere;
 }
 .nv-job .nv-attention-row strong { font-weight: 600; font-variant-numeric: tabular-nums; }
-.nv-job .nv-attention-row + .nv-attention-row { border-top: 1px solid #F0D9A8; }
+.nv-job .nv-attention-row + .nv-attention-row { border-top: 1px solid var(--nv-st-pending-bd); }
 .nv-job .nv-attention-note { font-size: 13px; color: var(--nv-text-secondary); }
 /* Residential Overview: each flat cell becomes a Direction A panel (mockup). The more specific
    selector overrides the inline FLAT style and the hairline rules further down. */
@@ -268,6 +308,67 @@ textarea:focus {
   padding: 20px 22px !important;
   margin: 0 0 24px !important;
 }
+
+/* ── Prompt 127: shared panel / table / tab-row / status recipes ────────────── */
+/* Panel recipe (pages may use the class or the same values inline). A panel inside a panel is flat. */
+.nv-panel {
+  background: var(--nv-surface);
+  border: 1px solid var(--nv-border);
+  border-radius: var(--nv-radius-panel);
+  padding: 20px 22px;
+  box-shadow: var(--nv-shadow-panel);
+  margin-bottom: 24px;
+}
+.nv-panel .nv-panel { background: transparent; border: none; box-shadow: none; padding: 0; }
+@media (max-width: 640px) { .nv-panel { padding: 16px; } }
+/* Tab rows scroll inside their own box instead of widening the page. */
+.nv-tabrow {
+  display: flex;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.nv-tabrow::-webkit-scrollbar { display: none; }
+.nv-tabrow > * { white-space: nowrap; flex-shrink: 0; }
+/* Status pills: same shape as chipStyle, soft tone colors. Text never changes. */
+.nv-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.nv-pill--approved { color: var(--nv-st-approved-fg) !important; background: var(--nv-st-approved-bg) !important; border-color: var(--nv-st-approved-bd) !important; }
+.nv-pill--ready    { color: var(--nv-st-ready-fg) !important;    background: var(--nv-st-ready-bg) !important;    border-color: var(--nv-st-ready-bd) !important; }
+.nv-pill--funded   { color: var(--nv-st-funded-fg) !important;   background: var(--nv-st-funded-bg) !important;   border-color: var(--nv-st-funded-bd) !important; }
+.nv-pill--pending  { color: var(--nv-st-pending-fg) !important;  background: var(--nv-st-pending-bg) !important;  border-color: var(--nv-st-pending-bd) !important; }
+.nv-pill--rejected { color: var(--nv-st-rejected-fg) !important; background: var(--nv-st-rejected-bg) !important; border-color: var(--nv-st-rejected-bd) !important; }
+.nv-pill--draft    { color: var(--nv-st-draft-fg) !important;    background: var(--nv-st-draft-bg) !important;    border-color: var(--nv-st-draft-bd) !important; }
+.nv-pill--paid     { color: var(--nv-st-paid-fg) !important;     background: var(--nv-st-paid-bg) !important;     border-color: var(--nv-st-paid-bg) !important; }
+.nv-pill--paid::before { content: '✓'; margin-right: 4px; font-weight: 700 }
+/* Summary-card tints (soft fill + matching 1px border; text keeps its own color). */
+.nv-tint { padding: 12px 14px !important; border-radius: 8px !important; min-width: 0; }
+.nv-tint--blue  { background: var(--nv-tint-blue) !important;  border: 1px solid var(--nv-st-funded-bd) !important; }
+.nv-tint--green { background: var(--nv-tint-green) !important; border: 1px solid var(--nv-st-approved-bd) !important; }
+.nv-tint--red   { background: var(--nv-tint-red) !important;   border: 1px solid var(--nv-st-rejected-bd) !important; }
+.nv-tint--amber { background: var(--nv-tint-amber) !important; border: 1px solid var(--nv-st-pending-bd) !important; }
+/* Budget / billing table bands and faint column-group accents. */
+.nv-band-header { background: var(--nv-tint-header) !important; }
+.nv-band-total {
+  background: var(--nv-tint-total) !important;
+  font-weight: 600;
+  border-top: 2px solid var(--nv-border-strong) !important;
+}
+.nv-col--committed       { background: var(--nv-col-committed); }
+.nv-col--billed          { background: var(--nv-col-billed); }
+.nv-col--uncommitted-pos { background: var(--nv-col-uncommitted-pos); }
+.nv-col--uncommitted-neg { background: var(--nv-col-uncommitted-neg); }
 
 /* Overview quick actions: borderless text buttons (prompt116c) */
 .nv-text-btn {
@@ -462,11 +563,15 @@ textarea:focus {
   .rx-card      { padding: 1rem !important; }
   .rx-card-body { padding: 1rem !important; }
 
+  /* Prompt 127: stat strips reflow; a long figure wraps inside its cell instead of widening the page */
+  .rx-stats > * { min-width: 0; overflow-wrap: anywhere; }
+
   /* Mobile section nav dropdown */
   .rx-mobile-nav-select { display: block !important; }
 
-  /* DEV role badge sits above the dashboard bottom nav (60px + home indicator) */
-  .nv-dev-badge { bottom: calc(72px + env(safe-area-inset-bottom)) !important; }
+  /* Prompt 127: on phones the DEV role badge no longer floats over content: it sits static at the
+     very end of the page (it renders after {children}); the 80px clears the dashboard's bottom nav. */
+  .nv-dev-badge { position: static !important; margin: 16px 16px calc(80px + env(safe-area-inset-bottom)); max-width: none !important; }
 
   /* Photo grid: 3-col on mobile */
   .rx-grid-photos { grid-template-columns: repeat(3, 1fr) !important; }
@@ -536,7 +641,7 @@ textarea:focus {
 
 /* ── Table / list rows ────────────────────────────────────────────────────── */
 .nv-table-row:hover {
-  background: #f9fafb !important;
+  background: #F8F7F3 !important;
 }
 
 /* ── Wizard step entrance animation ──────────────────────────────────────── */
@@ -585,7 +690,7 @@ textarea:focus {
 .nv-inner-tab {
   transition: color 0.12s ease, border-color 0.12s ease !important;
 }
-.nv-inner-tab:hover { color: var(--nv-orange) !important; }
+.nv-inner-tab:hover { color: var(--nv-orange-text) !important; }
 
 /* Prompt 117: the nav badge pulse animation and the sidebar orange accent line were removed
    (quiet nav typography). */

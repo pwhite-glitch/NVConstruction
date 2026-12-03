@@ -28,6 +28,7 @@ import { rainFlagged, coldFlagged } from '../../lib/lookahead-weather'
 import { openLookaheadPrint } from '../../lib/lookahead-print'
 import { openMaintenanceReportPrint } from '../../lib/maintenance-report-print'
 import * as lookaheadApi from '../../lib/lookahead-client'
+import { statusTone, pillStyle } from '../components/statusTones'
 import { StatusChip, DayWeather, RainTag, ColdTag, WorkflowBar, ActivityDateFields, FormHint, MoveToDaySelect, useLookaheadForecast } from '../components/lookahead/LookaheadShared'
 
 // Unique storage file name for the i-th photo of a batch picked at `ts`.
@@ -77,46 +78,42 @@ const isResidentialJob = j => String(j?.job_type ?? '').trim().toLowerCase() ===
 const convertedReceipts = new WeakMap()
 
 const s = {
-  page: { minHeight: '100vh', background: '#f4f6f8' },
-  header: { background: '#fff', borderBottom: '1px solid #e5e7eb', padding: '0 1.5rem' },
+  page: { minHeight: '100vh', background: 'var(--nv-page)' },
+  header: { background: 'var(--nv-surface)', borderBottom: '1px solid var(--nv-border)', padding: '0 1.5rem' },
   headerInner: { maxWidth: '760px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '60px', flexWrap: 'wrap', gap: '8px 12px', padding: '8px 0', boxSizing: 'border-box' },
   logoRow: { display: 'flex', alignItems: 'center', gap: '10px' },
   logoImg: { width: '32px', height: '32px', objectFit: 'contain' },
-  logoName: { fontWeight: '700', fontSize: '14px', color: '#111827', letterSpacing: '0.5px' },
-  logoSub: { fontSize: '11px', color: '#9ca3af', letterSpacing: '1px', textTransform: 'uppercase' },
-  signOut: { padding: '6px 14px', background: 'transparent', border: '1px solid #e5e7eb', borderRadius: '6px', color: '#6b7280', cursor: 'pointer', fontSize: '13px' },
+  logoName: { fontWeight: '700', fontSize: '14px', color: 'var(--nv-text-primary)', letterSpacing: '0.5px' },
+  logoSub: { fontSize: '12px', color: 'var(--nv-text-tertiary)', letterSpacing: '1px', textTransform: 'uppercase' },
+  signOut: { padding: '6px 14px', background: 'transparent', border: '1px solid var(--nv-border)', borderRadius: '6px', color: 'var(--nv-text-secondary)', cursor: 'pointer', fontSize: '14px' },
   main: { maxWidth: '760px', margin: '0 auto', padding: '2rem 1.5rem' },
-  card: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.5rem', marginBottom: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' },
-  cardTitle: { fontSize: '15px', fontWeight: '700', color: '#111827', marginTop: 0, marginBottom: '1.25rem' },
-  label: { display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', marginBottom: '5px' },
-  input: { width: '100%', padding: '9px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px', color: '#111827', boxSizing: 'border-box', outline: 'none' },
+  card: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '20px 22px', marginBottom: '24px', boxShadow: 'var(--nv-shadow-panel)' },
+  cardTitle: { fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)', marginTop: 0, marginBottom: '1.25rem' },
+  label: { display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--nv-text-primary)', marginBottom: '5px' },
+  input: { width: '100%', padding: '9px 12px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', boxSizing: 'border-box', outline: 'none' },
   grid2: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' },
   grid3: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' },
-  btn: { padding: '9px 22px', background: '#e8590c', color: 'white', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
+  btn: { padding: '9px 22px', background: '#e8590c', color: 'white', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
   btnSm: (c) => ({
     padding: '5px 12px',
-    background: c === 'red' ? '#fef2f2' : c === 'green' ? '#f0fdf4' : c === 'orange' ? '#fff7ed' : '#f9fafb',
-    color: c === 'red' ? '#dc2626' : c === 'green' ? '#16a34a' : c === 'orange' ? '#c2410c' : '#374151',
-    border: `1px solid ${c === 'red' ? '#fecaca' : c === 'green' ? '#bbf7d0' : c === 'orange' ? '#fdba74' : '#e5e7eb'}`,
-    borderRadius: '5px', fontSize: '12px', fontWeight: '600', cursor: 'pointer'
+    background: c === 'red' ? 'var(--nv-red-bg)' : c === 'green' ? 'var(--nv-green-bg)' : c === 'orange' ? '#fff7ed' : 'var(--nv-surface-alt)',
+    color: c === 'red' ? 'var(--nv-red)' : c === 'green' ? 'var(--nv-green)' : c === 'orange' ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)',
+    border: `1px solid ${c === 'red' ? 'var(--nv-red-border)' : c === 'green' ? 'var(--nv-green-border)' : c === 'orange' ? '#fdba74' : 'var(--nv-border)'}`,
+    borderRadius: '5px', fontSize: '13px', fontWeight: '600', cursor: 'pointer'
   }),
-  success: { background: '#dcfce7', border: '1px solid #bbf7d0', color: '#15803d', padding: '12px 16px', borderRadius: '6px', fontSize: '14px', marginBottom: '1.25rem' },
-  empty: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '3rem', textAlign: 'center', color: '#9ca3af', fontSize: '14px' },
+  success: { background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', color: 'var(--nv-green)', padding: '12px 16px', borderRadius: '6px', fontSize: '14px', marginBottom: '1.25rem' },
+  empty: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '3rem', textAlign: 'center', color: 'var(--nv-text-tertiary)', fontSize: '14px' },
+  // Prompt 127: the shared pill map. received / complete / answered = approved green, open / partial = pending amber,
+  // delayed = rejected red; everything else goes through statusTone() (unknown = neutral outline).
   badge: (st) => ({
-    padding: '2px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase',
-    background: (st === 'received' || st === 'complete' || st === 'answered' || st === 'approved') ? '#dcfce7'
-      : (st === 'delayed' || st === 'rejected') ? '#fee2e2'
-      : st === 'partial' ? '#fefce8' : '#fff7ed',
-    color: (st === 'received' || st === 'complete' || st === 'answered' || st === 'approved') ? '#15803d'
-      : (st === 'delayed' || st === 'rejected') ? '#dc2626'
-      : st === 'partial' ? '#a16207' : '#c2410c',
-    border: `1px solid ${(st === 'received' || st === 'complete' || st === 'answered' || st === 'approved') ? '#bbf7d0' : (st === 'delayed' || st === 'rejected') ? '#fecaca' : st === 'partial' ? '#fef08a' : '#fdba74'}`
+    ...pillStyle(statusTone(st === 'received' || st === 'complete' || st === 'answered' ? 'approved' : st === 'open' || st === 'partial' ? 'pending' : st === 'delayed' ? 'rejected' : st)),
+    padding: '2px 10px', fontWeight: '600', letterSpacing: '0.25px', textTransform: 'uppercase',
   }),
-  tabRow: { display: 'flex', marginBottom: '1.5rem', borderBottom: '1px solid #e5e7eb', overflowX: 'auto' },
-  tab: (active) => ({ padding: '10px 18px', fontSize: '13px', fontWeight: active ? '600' : '400', cursor: 'pointer', background: 'none', border: 'none', color: active ? '#111827' : '#6b7280', borderBottom: active ? '2px solid #e8590c' : '2px solid transparent', marginBottom: '-1px', whiteSpace: 'nowrap', flexShrink: 0 }),
-  row: { border: '1px solid #e5e7eb', borderRadius: '8px', marginBottom: '8px', overflow: 'hidden', background: '#fff' },
-  rowHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '13px 16px', background: '#fff', cursor: 'pointer' },
-  rowBody: { borderTop: '1px solid #f3f4f6', padding: '1rem 1.25rem', background: '#f9fafb' },
+  tabRow: { display: 'flex', marginBottom: '1.5rem', borderBottom: '1px solid var(--nv-border)', overflowX: 'auto' },
+  tab: (active) => ({ padding: '10px 18px', fontSize: '14px', fontWeight: active ? '600' : '400', cursor: 'pointer', background: 'none', border: 'none', color: active ? 'var(--nv-text-primary)' : 'var(--nv-text-secondary)', borderBottom: active ? '2px solid #e8590c' : '2px solid transparent', marginBottom: '-1px', whiteSpace: 'nowrap', flexShrink: 0 }),
+  row: { border: '1px solid var(--nv-border)', borderRadius: '8px', marginBottom: '8px', overflow: 'hidden', background: 'var(--nv-surface)' },
+  rowHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '13px 16px', background: 'var(--nv-surface)', cursor: 'pointer' },
+  rowBody: { borderTop: '1px solid var(--nv-border-dim)', padding: '1rem 1.25rem', background: 'var(--nv-surface-alt)' },
 }
 
 export default function Field() {
@@ -1312,7 +1309,7 @@ export default function Field() {
   const answeredRfis = rfis.filter(r => r.status === 'answered').length
   const totalGalleryPhotos = standalonePhotos.length + publishedReports(dailyReports).reduce((a, r) => a + (r.photos?.length || 0), 0)
 
-  if (!profile) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f9fafb', color: '#6b7280' }}>Loading...</div>
+  if (!profile) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--nv-surface-alt)', color: 'var(--nv-text-secondary)' }}>Loading...</div>
 
   return (
     <div style={s.page}>
@@ -1327,7 +1324,7 @@ export default function Field() {
           </div>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginLeft: 'auto' }}>
             {listedJobs.length > 0 && (
-              <button onClick={openLookaheadNav} style={{ ...s.signOut, display: 'flex', alignItems: 'center', gap: '6px', color: activeTab === 'lookahead' ? '#e8590c' : '#374151', borderColor: activeTab === 'lookahead' ? '#fdba74' : '#e5e7eb', fontWeight: 600 }}>
+              <button onClick={openLookaheadNav} style={{ ...s.signOut, display: 'flex', alignItems: 'center', gap: '6px', color: activeTab === 'lookahead' ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)', borderColor: activeTab === 'lookahead' ? '#fdba74' : 'var(--nv-border)', fontWeight: 600 }}>
                 <span style={{ display: 'flex', transform: 'scale(0.8)' }}>{IC.lookahead}</span>Lookahead
               </button>
             )}
@@ -1345,11 +1342,11 @@ export default function Field() {
             {!selectedJobId && (
               <>
                 <div style={{ marginBottom: '1.25rem' }}>
-                  <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '800', color: '#111827' }}>Your Projects</h2>
+                  <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '800', color: 'var(--nv-text-primary)' }}>Your Projects</h2>
                   {pendingTab === 'lookahead' && (
-                    <div style={{ marginTop: '8px', fontSize: '13px', color: '#c2410c', display: 'flex', gap: '10px', alignItems: 'center' }}>
+                    <div style={{ marginTop: '8px', fontSize: '14px', color: 'var(--nv-orange-text)', display: 'flex', gap: '10px', alignItems: 'center' }}>
                       Pick a project to open its 2-week lookahead.
-                      <button onClick={() => setPendingTab('')} style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '12px', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>Cancel</button>
+                      <button onClick={() => setPendingTab('')} style={{ background: 'none', border: 'none', color: 'var(--nv-text-secondary)', fontSize: '13px', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>Cancel</button>
                     </div>
                   )}
                 </div>
@@ -1360,20 +1357,20 @@ export default function Field() {
                   {listedJobs
                     .filter(j => !jobSearch || j.project_name?.toLowerCase().includes(jobSearch.toLowerCase()) || String(j.job_number || '').includes(jobSearch))
                     .map(j => (
-                      <div key={j.id} onClick={() => { setSelectedJobId(j.id); setJobSearch(''); if (pendingTab) { setActiveTab(pendingTab); setPendingTab('') } }} style={{ cursor: 'pointer', background: '#fff', border: '1px solid #e5e7eb', borderRadius: '10px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                        <div style={{ position: 'relative', paddingBottom: '58%', background: '#f3f4f6', overflow: 'hidden' }}>
+                      <div key={j.id} onClick={() => { setSelectedJobId(j.id); setJobSearch(''); if (pendingTab) { setActiveTab(pendingTab); setPendingTab('') } }} style={{ cursor: 'pointer', background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '10px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+                        <div style={{ position: 'relative', paddingBottom: '58%', background: 'var(--nv-surface-inset)', overflow: 'hidden' }}>
                           {coverUrls[j.id]
                             ? <img src={coverUrls[j.id]} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                             : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                <span style={{ fontSize: '22px', fontWeight: '800', color: '#9ca3af' }}>#{j.job_number}</span>
+                                <span style={{ fontSize: '22px', fontWeight: '800', color: 'var(--nv-text-tertiary)' }}>#{j.job_number}</span>
                               </div>
                           }
                         </div>
                         <div style={{ padding: '12px 14px' }}>
-                          <div style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '0.5px', marginBottom: '2px' }}>#{j.job_number}</div>
-                          <div style={{ fontSize: '14px', fontWeight: '700', color: '#111827', lineHeight: '1.3', marginBottom: '4px' }}>{j.project_name}</div>
-                          {j.location && <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '6px' }}>{j.location}</div>}
-                          <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', textTransform: 'capitalize', background: j.status === 'active' ? '#dcfce7' : '#f3f4f6', color: j.status === 'active' ? '#15803d' : '#6b7280', border: `1px solid ${j.status === 'active' ? '#bbf7d0' : '#e5e7eb'}` }}>{j.status || 'active'}</span>
+                          <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '0.5px', marginBottom: '2px' }}>#{j.job_number}</div>
+                          <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)', lineHeight: '1.3', marginBottom: '4px' }}>{j.project_name}</div>
+                          {j.location && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '6px' }}>{j.location}</div>}
+                          <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '600', textTransform: 'capitalize', background: j.status === 'active' ? 'var(--nv-green-bg)' : 'var(--nv-surface-inset)', color: j.status === 'active' ? 'var(--nv-green)' : 'var(--nv-text-secondary)', border: `1px solid ${j.status === 'active' ? 'var(--nv-green-border)' : 'var(--nv-border)'}` }}>{j.status || 'active'}</span>
                         </div>
                       </div>
                     ))
@@ -1387,11 +1384,11 @@ export default function Field() {
                 {!activeTab && selectedJob && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1rem' }}>
                     {listedJobs.length > 1 && (
-                      <button onClick={() => { setSelectedJobId(''); setActiveTab('') }} style={{ padding: '5px 12px', background: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: '7px', color: '#374151', fontSize: '13px', fontWeight: '600', cursor: 'pointer', flexShrink: 0 }}>← Projects</button>
+                      <button onClick={() => { setSelectedJobId(''); setActiveTab('') }} style={{ padding: '5px 12px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border)', borderRadius: '7px', color: 'var(--nv-text-primary)', fontSize: '14px', fontWeight: '600', cursor: 'pointer', flexShrink: 0 }}>← Projects</button>
                     )}
                     <div>
-                      <div style={{ fontSize: '16px', fontWeight: '800', color: '#111827' }}>#{selectedJob.job_number} — {selectedJob.project_name}</div>
-                      {selectedJob.location && <div style={{ fontSize: '12px', color: '#6b7280' }}>{selectedJob.location}</div>}
+                      <div style={{ fontSize: '16px', fontWeight: '800', color: 'var(--nv-text-primary)' }}>#{selectedJob.job_number} — {selectedJob.project_name}</div>
+                      {selectedJob.location && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{selectedJob.location}</div>}
                     </div>
                   </div>
                 )}
@@ -1414,46 +1411,46 @@ export default function Field() {
                       { key: 'lookahead', icon: IC.lookahead, label: '2-Week Lookahead', count: lookaheadActivities.length || null },
                       ...(profile?.full_name?.toLowerCase() === 'landon moore' ? [{ key: 'maintenance', icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41"/><path d="M3 12h1M20 12h1M12 3v1M12 20v1M5.63 5.63l1.41 1.41M16.95 16.95l1.41 1.41M5.63 18.37l1.41-1.41M16.95 7.05l1.41-1.41"/></svg>, label: 'Maintenance Report', count: maintenanceReports.length || null }] : []),
                     ].map(item => (
-                      <button key={item.key} onClick={() => setActiveTab(item.key)} style={{ background: '#ffffff', border: `1px solid ${item.alert ? '#4a2200' : '#222'}`, borderRadius: '12px', padding: '1.25rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <span style={{ color: item.alert ? '#e8590c' : '#555', display: 'flex', lineHeight: 1 }}>{item.icon}</span>
-                        <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827', lineHeight: '1.3' }}>{item.label}</span>
+                      <button key={item.key} onClick={() => setActiveTab(item.key)} style={{ background: 'var(--nv-surface)', border: `1px solid ${item.alert ? '#fdba74' : 'var(--nv-border)'}`, borderRadius: '12px', padding: '1.25rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <span style={{ color: item.alert ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)', display: 'flex', lineHeight: 1 }}>{item.icon}</span>
+                        <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)', lineHeight: '1.3' }}>{item.label}</span>
                         {item.successLabel ? (
-                          <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#dcfce7', color: '#16a34a', border: '1px solid #bbf7d0' }}>{item.successLabel}</span>
+                          <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: 'var(--nv-green-bg)', color: 'var(--nv-green)', border: '1px solid var(--nv-green-border)' }}>{item.successLabel}</span>
                         ) : (item.count || item.alert) ? (
-                          <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: item.alert ? '#2a1200' : '#1a1a1a', color: item.alert ? '#e8590c' : '#c0c0c0', border: `1px solid ${item.alert ? '#4a2200' : '#2a2a2a'}` }}>
+                          <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: item.alert ? '#fff7ed' : 'var(--nv-surface-inset)', color: item.alert ? 'var(--nv-orange-text)' : 'var(--nv-text-tertiary)', border: `1px solid ${item.alert ? '#fdba74' : 'var(--nv-border-strong)'}` }}>
                             {item.alert && item.alertLabel ? item.alertLabel : item.count}
                           </span>
-                        ) : <span style={{ fontSize: '11px', color: '#374151' }}>Tap to open</span>}
+                        ) : <span style={{ fontSize: '12px', color: 'var(--nv-text-primary)' }}>Tap to open</span>}
                       </button>
                     ))}
                   </div>
                 )}
 
                 {!activeTab && selectedJob && (
-                  <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', padding: '0.75rem 1rem', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '10px', marginBottom: '1rem' }}>
+                  <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', padding: '0.75rem 1rem', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '10px', marginBottom: '1rem' }}>
                     {selectedJob.location && (
                       <div>
-                        <div style={{ fontSize: '11px', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '2px' }}>Location</div>
-                        <div style={{ fontSize: '12px', color: '#6b7280' }}>{selectedJob.location}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '2px' }}>Location</div>
+                        <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{selectedJob.location}</div>
                       </div>
                     )}
                     {selectedJob.start_date && (
                       <div>
-                        <div style={{ fontSize: '11px', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '2px' }}>Day on Project</div>
-                        <div style={{ fontSize: '12px', color: '#6b7280' }}>Day {Math.max(1, Math.floor((Date.now() - new Date(selectedJob.start_date)) / 86400000) + 1)}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '2px' }}>Day on Project</div>
+                        <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Day {Math.max(1, Math.floor((Date.now() - new Date(selectedJob.start_date)) / 86400000) + 1)}</div>
                       </div>
                     )}
                     <div>
-                      <div style={{ fontSize: '11px', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '2px' }}>Status</div>
-                      <div style={{ fontSize: '12px', color: selectedJob.status === 'active' ? '#15803d' : '#6b7280', textTransform: 'capitalize' }}>{selectedJob.status || 'Active'}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '2px' }}>Status</div>
+                      <div style={{ fontSize: '13px', color: selectedJob.status === 'active' ? 'var(--nv-green)' : 'var(--nv-text-secondary)', textTransform: 'capitalize' }}>{selectedJob.status || 'Active'}</div>
                     </div>
                   </div>
                 )}
 
                 {activeTab && (
-                  <div style={{ position: 'sticky', top: '64px', zIndex: 9, background: '#f9fafb', borderBottom: '1px solid #f3f4f6', margin: '0 -1.5rem', padding: '0 1.5rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '14px', height: '52px' }}>
-                    <button style={{ padding: '7px 14px', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '8px', color: '#4b5563', fontSize: '13px', fontWeight: '700', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', gap: '5px' }} onClick={() => setActiveTab('')}>{IC.arrowL} Back</button>
-                    <span style={{ fontSize: '15px', fontWeight: '700', color: '#111827', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ position: 'sticky', top: '64px', zIndex: 9, background: 'var(--nv-surface-alt)', borderBottom: '1px solid var(--nv-border-dim)', margin: '0 -1.5rem', padding: '0 1.5rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '14px', height: '52px' }}>
+                    <button style={{ padding: '7px 14px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', color: 'var(--nv-text-secondary)', fontSize: '14px', fontWeight: '700', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', gap: '5px' }} onClick={() => setActiveTab('')}>{IC.arrowL} Back</button>
+                    <span style={{ fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {{ daily: 'Daily Reports', rfi: 'RFIs', deliveries: 'Deliveries', schedule: 'Schedule', subs: 'Contacts', costs: 'Direct Costs', docs: 'Documents', punch: 'Punch List', inspections: 'Inspections', photos: 'Site Photos', vehicles: 'My Vehicle', tools: 'My Tools', lookahead: '2-Week Lookahead', maintenance: 'Maintenance Report' }[activeTab]}
                     </span>
                   </div>
@@ -1467,10 +1464,10 @@ export default function Field() {
                     {/* Wizard card */}
                     <div style={s.card}>
                       {editingReportId && (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: '8px', padding: '8px 12px', marginBottom: '1rem', fontSize: '13px', color: '#92400e' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '8px', padding: '8px 12px', marginBottom: '1rem', fontSize: '14px', color: 'var(--nv-yellow)' }}>
                           <span><span style={DRAFT_BADGE}>Draft</span> Editing your draft for {new Date(dailyForm.report_date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
                           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                            <button type="button" onClick={resetDailyWizard} disabled={submittingDaily} style={{ minHeight: '44px', padding: '0 14px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '13px', fontWeight: 700, color: '#374151', cursor: 'pointer' }}>Start a new report</button>
+                            <button type="button" onClick={resetDailyWizard} disabled={submittingDaily} style={{ minHeight: '44px', padding: '0 14px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '14px', fontWeight: 700, color: 'var(--nv-text-primary)', cursor: 'pointer' }}>Start a new report</button>
                             {(() => {
                               const open = dailyReports.find(x => x.id === editingReportId)
                               return open && canDeleteReport(myReportAuth(), open) && !isPreviewActive() ? (
@@ -1484,8 +1481,8 @@ export default function Field() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1.25rem' }}>
                         {['Date & Weather', 'Work Summary', 'Crew & Activity', 'Photos & Finalize'].map((label, i) => (
                           <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', cursor: i < wizardStep ? 'pointer' : 'default' }} onClick={() => { if (i < wizardStep) setWizardStep(i + 1) }}>
-                            <div style={{ height: '3px', width: '100%', borderRadius: '2px', background: i < wizardStep ? '#e8590c' : i === wizardStep - 1 ? '#e8590c' : '#2a2a2a', opacity: i < wizardStep ? 1 : i === wizardStep - 1 ? 1 : 0.4 }} />
-                            <span style={{ fontSize: '9px', color: i === wizardStep - 1 ? '#e8590c' : i < wizardStep ? '#555' : '#333', fontWeight: '700', letterSpacing: '0.5px', textAlign: 'center', lineHeight: 1.2 }}>{label}</span>
+                            <div style={{ height: '3px', width: '100%', borderRadius: '2px', background: i < wizardStep ? '#e8590c' : i === wizardStep - 1 ? '#e8590c' : 'var(--nv-surface-inset)', opacity: i < wizardStep ? 1 : i === wizardStep - 1 ? 1 : 0.4 }} />
+                            <span style={{ fontSize: '12px', color: i === wizardStep - 1 ? 'var(--nv-orange-text)' : i < wizardStep ? 'var(--nv-text-secondary)' : 'var(--nv-text-primary)', fontWeight: '700', letterSpacing: '0.5px', textAlign: 'center', lineHeight: 1.2 }}>{label}</span>
                           </div>
                         ))}
                       </div>
@@ -1508,7 +1505,7 @@ export default function Field() {
                             <div style={{ display: 'flex', alignItems: 'flex-end', paddingBottom: '2px' }}>
                               <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
                                 <input type="checkbox" checked={dailyForm.weather_delay} onChange={e => setDailyForm(f => ({ ...f, weather_delay: e.target.checked }))} style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#e8590c' }} />
-                                <span style={{ fontSize: '13px', color: '#4b5563' }}>Weather delay today</span>
+                                <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>Weather delay today</span>
                               </label>
                             </div>
                           </div>
@@ -1549,7 +1546,7 @@ export default function Field() {
                           {crewPresets.length > 0 && (
                             <div style={{ marginBottom: '1rem', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                               {crewPresets.map((p, i) => (
-                                <button key={i} type="button" onClick={() => setCrewLog(p.crew.map(r => ({ ...r })))} style={{ ...s.btnSm('orange'), fontSize: '11px' }}>
+                                <button key={i} type="button" onClick={() => setCrewLog(p.crew.map(r => ({ ...r })))} style={{ ...s.btnSm('orange'), fontSize: '12px' }}>
                                   Load: {p.name}
                                 </button>
                               ))}
@@ -1568,12 +1565,12 @@ export default function Field() {
                                 <input style={s.input} placeholder="Company" value={row.company} onChange={e => setCrewLog(l => l.map((r, j) => j === i ? { ...r, company: e.target.value } : r))} />
                                 <input style={s.input} placeholder="Trade" value={row.trade} onChange={e => setCrewLog(l => l.map((r, j) => j === i ? { ...r, trade: e.target.value } : r))} />
                                 <input style={s.input} placeholder="Hrs" type="number" value={row.hours} onChange={e => setCrewLog(l => l.map((r, j) => j === i ? { ...r, hours: e.target.value } : r))} />
-                                <button type="button" aria-label="Remove row" onClick={() => setCrewLog(l => l.filter((_, j) => j !== i))} className="rx-row-del" style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '18px', padding: 0 }}>×</button>
+                                <button type="button" aria-label="Remove row" onClick={() => setCrewLog(l => l.filter((_, j) => j !== i))} className="rx-row-del nv-del" style={{ background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '18px', padding: 0 }}>×</button>
                               </div>
                             ))}
                             {/* Save preset */}
                             {crewLog.filter(r => r.name || r.company).length > 0 && !showSavePreset && (
-                              <button type="button" onClick={() => setShowSavePreset(true)} style={{ ...s.btnSm(), marginTop: '6px', fontSize: '11px' }}>Save as preset</button>
+                              <button type="button" onClick={() => setShowSavePreset(true)} style={{ ...s.btnSm(), marginTop: '6px', fontSize: '12px' }}>Save as preset</button>
                             )}
                             {showSavePreset && (
                               <div style={{ display: 'flex', gap: '8px', marginTop: '8px', alignItems: 'center' }}>
@@ -1598,7 +1595,7 @@ export default function Field() {
                               <button type="button" onClick={() => setSubActivityLog(l => [...l, { subId: '', company: '', trade: '', crew_count: '', work_performed: '' }])} style={s.btnSm('orange')}>+ Add</button>
                             </div>
                             {subActivityLog.map((row, i) => (
-                              <div key={i} style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '10px', marginBottom: '8px' }}>
+                              <div key={i} style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '10px', marginBottom: '8px' }}>
                                 <div style={{ display: 'grid', gridTemplateColumns: '2fr 2fr 1fr 28px', gap: '6px', marginBottom: '6px', alignItems: 'center' }} className="rx-form-row">
                                   {subContacts.length > 0 ? (
                                     row.subId === 'other' ? (
@@ -1618,7 +1615,7 @@ export default function Field() {
                                   )}
                                   <input style={s.input} placeholder="Trade" value={row.trade} onChange={e => setSubActivityLog(l => l.map((r, j) => j === i ? { ...r, trade: e.target.value } : r))} />
                                   <input style={s.input} placeholder="# Crew" type="number" value={row.crew_count} onChange={e => setSubActivityLog(l => l.map((r, j) => j === i ? { ...r, crew_count: e.target.value } : r))} />
-                                  <button type="button" aria-label="Remove row" onClick={() => setSubActivityLog(l => l.filter((_, j) => j !== i))} className="rx-row-del" style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '18px', padding: 0 }}>×</button>
+                                  <button type="button" aria-label="Remove row" onClick={() => setSubActivityLog(l => l.filter((_, j) => j !== i))} className="rx-row-del nv-del" style={{ background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '18px', padding: 0 }}>×</button>
                                 </div>
                                 <textarea rows={2} style={{ ...s.input, resize: 'vertical' }} placeholder="Work performed..." value={row.work_performed} onChange={e => setSubActivityLog(l => l.map((r, j) => j === i ? { ...r, work_performed: e.target.value } : r))} />
                               </div>
@@ -1636,7 +1633,7 @@ export default function Field() {
                                 <input style={s.input} placeholder="Equipment name" value={row.name} onChange={e => setEquipmentLog(l => l.map((r, j) => j === i ? { ...r, name: e.target.value } : r))} />
                                 <input style={s.input} placeholder="Qty" value={row.quantity} onChange={e => setEquipmentLog(l => l.map((r, j) => j === i ? { ...r, quantity: e.target.value } : r))} />
                                 <input style={s.input} placeholder="Hrs" type="number" value={row.hours} onChange={e => setEquipmentLog(l => l.map((r, j) => j === i ? { ...r, hours: e.target.value } : r))} />
-                                <button type="button" aria-label="Remove row" onClick={() => setEquipmentLog(l => l.filter((_, j) => j !== i))} className="rx-row-del" style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '18px', padding: 0 }}>×</button>
+                                <button type="button" aria-label="Remove row" onClick={() => setEquipmentLog(l => l.filter((_, j) => j !== i))} className="rx-row-del nv-del" style={{ background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '18px', padding: 0 }}>×</button>
                               </div>
                             ))}
                           </div>
@@ -1652,7 +1649,7 @@ export default function Field() {
                                 <input style={s.input} placeholder="Material" value={row.description} onChange={e => setMaterialsLog(l => l.map((r, j) => j === i ? { ...r, description: e.target.value } : r))} />
                                 <input style={s.input} placeholder="Qty" value={row.quantity} onChange={e => setMaterialsLog(l => l.map((r, j) => j === i ? { ...r, quantity: e.target.value } : r))} />
                                 <input style={s.input} placeholder="Supplier" value={row.supplier} onChange={e => setMaterialsLog(l => l.map((r, j) => j === i ? { ...r, supplier: e.target.value } : r))} />
-                                <button type="button" aria-label="Remove row" onClick={() => setMaterialsLog(l => l.filter((_, j) => j !== i))} className="rx-row-del" style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '18px', padding: 0 }}>×</button>
+                                <button type="button" aria-label="Remove row" onClick={() => setMaterialsLog(l => l.filter((_, j) => j !== i))} className="rx-row-del nv-del" style={{ background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '18px', padding: 0 }}>×</button>
                               </div>
                             ))}
                           </div>
@@ -1668,7 +1665,7 @@ export default function Field() {
                                 <input style={s.input} placeholder="Name" value={row.name} onChange={e => setVisitorsLog(l => l.map((r, j) => j === i ? { ...r, name: e.target.value } : r))} />
                                 <input style={s.input} placeholder="Company" value={row.company} onChange={e => setVisitorsLog(l => l.map((r, j) => j === i ? { ...r, company: e.target.value } : r))} />
                                 <input style={s.input} placeholder="Purpose" value={row.purpose} onChange={e => setVisitorsLog(l => l.map((r, j) => j === i ? { ...r, purpose: e.target.value } : r))} />
-                                <button type="button" aria-label="Remove row" onClick={() => setVisitorsLog(l => l.filter((_, j) => j !== i))} className="rx-row-del" style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '18px', padding: 0 }}>×</button>
+                                <button type="button" aria-label="Remove row" onClick={() => setVisitorsLog(l => l.filter((_, j) => j !== i))} className="rx-row-del nv-del" style={{ background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '18px', padding: 0 }}>×</button>
                               </div>
                             ))}
                           </div>
@@ -1684,42 +1681,42 @@ export default function Field() {
                       {wizardStep === 4 && (
                         <div className="wizard-step">
                           {/* Quick summary */}
-                          <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '12px 14px', marginBottom: '1.25rem', fontSize: '13px', color: '#6b7280', lineHeight: '1.8' }}>
-                            <span style={{ color: '#111827', fontWeight: '700' }}>{new Date(dailyForm.report_date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+                          <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '12px 14px', marginBottom: '1.25rem', fontSize: '14px', color: 'var(--nv-text-secondary)', lineHeight: '1.8' }}>
+                            <span style={{ color: 'var(--nv-text-primary)', fontWeight: '700' }}>{new Date(dailyForm.report_date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
                             {dailyForm.weather && <span> · {dailyForm.weather}{dailyForm.weather_temp ? ` ${dailyForm.weather_temp}°` : ''}</span>}
-                            {dailyForm.weather_delay && <span style={{ color: '#dc2626' }}> · Weather delay</span>}
+                            {dailyForm.weather_delay && <span style={{ color: 'var(--nv-red)' }}> · Weather delay</span>}
                             <br />
                             {crewLog.filter(r => r.name || r.company).length > 0 && <span>{crewLog.filter(r => r.name || r.company).length} crew · </span>}
                             {subActivityLog.filter(r => r.company).length > 0 && <span>{subActivityLog.filter(r => r.company).length} sub co. · </span>}
-                            {dailyForm.work_performed && <span style={{ color: '#4b5563' }}>{dailyForm.work_performed.substring(0, 80)}{dailyForm.work_performed.length > 80 ? '...' : ''}</span>}
+                            {dailyForm.work_performed && <span style={{ color: 'var(--nv-text-secondary)' }}>{dailyForm.work_performed.substring(0, 80)}{dailyForm.work_performed.length > 80 ? '...' : ''}</span>}
                           </div>
 
                           <div style={{ marginBottom: '1.5rem' }}>
                             <label style={s.label}>Attach photos</label>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                               {/* accept="image/*" multiple, no capture attribute — iPhone offers the photo library AND the camera. */}
-                              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '44px', padding: '0 18px', background: uploadingPhoto ? '#111' : '#1a1a1a', color: uploadingPhoto ? '#555' : '#aaa', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: uploadingPhoto ? 'not-allowed' : 'pointer', letterSpacing: '1px', textTransform: 'uppercase' }}>
+                              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '44px', padding: '0 18px', background: uploadingPhoto ? 'var(--nv-surface-alt)' : 'var(--nv-surface-inset)', color: uploadingPhoto ? 'var(--nv-text-secondary)' : 'var(--nv-text-tertiary)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '13px', fontWeight: '700', cursor: uploadingPhoto ? 'not-allowed' : 'pointer', letterSpacing: '1px', textTransform: 'uppercase' }}>
                                 {uploadingPhoto ? 'Uploading...' : 'Add Photos'}
                                 <input type="file" accept="image/*" multiple style={{ display: 'none' }} disabled={uploadingPhoto} onChange={e => { const files = Array.from(e.target.files || []); e.target.value = ''; uploadReportPhotos(files) }} />
                               </label>
-                              <button type="button" onClick={() => setShowPhotoPicker(true)} disabled={uploadingPhoto || submittingDaily} style={{ minHeight: '44px', padding: '0 16px', background: '#eff6ff', color: '#1e40af', border: '1px solid #93c5fd', borderRadius: '8px', fontSize: '12px', fontWeight: '800', letterSpacing: '0.5px', textTransform: 'uppercase', cursor: 'pointer' }}>
+                              <button type="button" onClick={() => setShowPhotoPicker(true)} disabled={uploadingPhoto || submittingDaily} style={{ minHeight: '44px', padding: '0 16px', background: 'var(--nv-blue-bg)', color: 'var(--nv-blue)', border: '1px solid var(--nv-blue-border)', borderRadius: '8px', fontSize: '13px', fontWeight: '800', letterSpacing: '0.5px', textTransform: 'uppercase', cursor: 'pointer' }}>
                                 Choose from CompanyCam / job photos
                               </button>
                             </div>
-                            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '44px', marginTop: '4px', fontSize: '13px', color: '#4b5563', cursor: 'pointer' }} title="Internal only photos are hidden from the owner portal">
+                            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '44px', marginTop: '4px', fontSize: '14px', color: 'var(--nv-text-secondary)', cursor: 'pointer' }} title="Internal only photos are hidden from the owner portal">
                               <input type="checkbox" checked={reportPhotosInternal} onChange={e => setReportPhotosInternal(e.target.checked)} style={{ width: '20px', height: '20px' }} />
                               Internal only (hide from owner)
                             </label>
                             {reportPhotos.length > 0 && (
                               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
                                 {reportPhotos.map((p, i) => (
-                                  <div key={p.path || i} style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '0 0 0 12px', fontSize: '12px', color: '#4b5563', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <div key={p.path || i} style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '0 0 0 12px', fontSize: '13px', color: 'var(--nv-text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                                     {p.name || (p.path || '').split('/').pop()}
-                                    {isReferencedReportPhoto(p) && <span style={{ fontSize: '10px', fontWeight: '800', color: '#1e40af', background: '#dbeafe', padding: '1px 5px', borderRadius: '3px', textTransform: 'uppercase' }}>Job photo</span>}
-                                    {p.internal_only === true && <span style={{ fontSize: '10px', fontWeight: '800', color: '#7c2d12', background: '#ffedd5', padding: '1px 5px', borderRadius: '3px', textTransform: 'uppercase' }}>Internal</span>}
+                                    {isReferencedReportPhoto(p) && <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--nv-blue)', background: 'var(--nv-blue-bg)', padding: '1px 5px', borderRadius: '3px', textTransform: 'uppercase' }}>Job photo</span>}
+                                    {p.internal_only === true && <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--nv-orange-text)', background: '#ffedd5', padding: '1px 5px', borderRadius: '3px', textTransform: 'uppercase' }}>Internal</span>}
                                     {/* Unlink only: drops the element from this report. Never deletes the file
                                         (a picked job photo stays in the job's Photos). */}
-                                    <button type="button" aria-label={`Remove ${p.name || 'photo'} from this report`} onClick={() => setReportPhotos(l => l.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '20px', minWidth: '44px', minHeight: '44px', padding: 0 }}>×</button>
+                                    <button className="nv-del" type="button" aria-label={`Remove ${p.name || 'photo'} from this report`} onClick={() => setReportPhotos(l => l.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '20px', minWidth: '44px', minHeight: '44px', padding: 0 }}>×</button>
                                   </div>
                                 ))}
                               </div>
@@ -1736,7 +1733,7 @@ export default function Field() {
                             )}
                           </div>
 
-                          <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 10px', lineHeight: 1.5 }}>
+                          <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0 0 10px', lineHeight: 1.5 }}>
                             <strong>Save draft</strong> keeps it as a draft you can come back to (Peyton / PMs see it labeled Draft). <strong>Finalize</strong> makes it the official report — you can&apos;t edit it after.
                           </p>
                           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
@@ -1754,27 +1751,27 @@ export default function Field() {
 
                     {dailyReports.length > 0 && (
                       <>
-                        <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', margin: '0 0 0.75rem' }}>Past reports ({dailyReports.length})</p>
+                        <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '2px', textTransform: 'uppercase', margin: '0 0 0.75rem' }}>Past reports ({dailyReports.length})</p>
                         {versionsReportId && <ReportVersionsModal reportId={versionsReportId} fetchFn={authFetch} onClose={() => setVersionsReportId(null)} />}
                         {dailyReports.map(r => {
-                          const accent = r.weather_delay ? '#ff6b6b' : r.issues ? '#e8590c' : '#4ade80'
+                          const accent = r.weather_delay ? 'var(--nv-red)' : r.issues ? '#e8590c' : 'var(--nv-green)'
                           const crewCount = r.crew_count ?? r.crew_log?.filter(c => c.name || c.company).length ?? 0
                           const photoCount = r.photos?.length ?? 0
                           const draft = isDraftReport(r)
                           return (
-                          <div key={r.id} style={{ ...s.row, borderLeft: `3px solid ${draft ? '#f59e0b' : accent}` }}>
+                          <div key={r.id} style={{ ...s.row, borderLeft: `3px solid ${draft ? 'var(--nv-yellow)' : accent}` }}>
                             <div style={s.rowHead} onClick={() => { const opening = expandedReport !== r.id; setExpandedReport(opening ? r.id : null); if (opening && r.photos?.length) fetchPhotoUrls(r.photos.map(p => p.path)) }}>
                               <div>
                                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '4px' }}>
-                                  <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{new Date(r.report_date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-                                  {r.weather_delay && <span style={{ fontSize: '10px', color: '#dc2626', fontWeight: '700', letterSpacing: '0.5px' }}>DELAY</span>}
+                                  <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{new Date(r.report_date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                                  {r.weather_delay && <span style={{ fontSize: '12px', color: 'var(--nv-red)', fontWeight: '700', letterSpacing: '0.5px' }}>DELAY</span>}
                                   {draft && <span style={DRAFT_BADGE}>Draft</span>}
                                   {revisionLabel(r) && <span style={REVISED_BADGE}>{revisionLabel(r)}</span>}
                                   {canViewReportVersions(profile?.role) && Number(r.revision_count) > 0 && !isPreviewActive() && (
-                                    <button type="button" onClick={e => { e.stopPropagation(); setVersionsReportId(r.id) }} style={{ minHeight: '44px', padding: '0 12px', background: '#fff', color: '#1e3a8a', border: '1px solid #bfdbfe', borderRadius: '8px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>View earlier version</button>
+                                    <button type="button" onClick={e => { e.stopPropagation(); setVersionsReportId(r.id) }} style={{ minHeight: '44px', padding: '0 12px', background: 'var(--nv-surface)', color: 'var(--nv-blue)', border: '1px solid var(--nv-blue-border)', borderRadius: '8px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}>View earlier version</button>
                                   )}
                                   {draft && canEditDraft({ role: profile?.role, userId: user?.id }, r) && (
-                                    <button type="button" onClick={e => { e.stopPropagation(); startEditDraft(r) }} style={{ minHeight: '44px', minWidth: '64px', padding: '0 14px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '13px', fontWeight: 800, cursor: 'pointer' }}>Edit</button>
+                                    <button type="button" onClick={e => { e.stopPropagation(); startEditDraft(r) }} style={{ minHeight: '44px', minWidth: '64px', padding: '0 14px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: 800, cursor: 'pointer' }}>Edit</button>
                                   )}
                                   {/* Prompt 89: Reopen a final — role via canReopenReport; a super only on their own report. */}
                                   {!draft && canReopenReport(profile?.role) && canReopenFinalReport({ role: profile?.role, userId: user?.id }, r) && !isPreviewActive() && (
@@ -1783,7 +1780,7 @@ export default function Field() {
                                       if (!window.confirm(REOPEN_CONFIRM)) return
                                       setReopeningReport(r.id)
                                       try { await reopenDailyReport(authFetch, r.id); await loadDailyReports(); await checkTodayReport() } catch (err) { alert(err.message) } finally { setReopeningReport(null) }
-                                    }} style={{ minHeight: '44px', minWidth: '64px', padding: '0 14px', background: '#fff', color: '#e8590c', border: '1px solid #e8590c', borderRadius: '8px', fontSize: '13px', fontWeight: 800, cursor: 'pointer', opacity: reopeningReport === r.id ? 0.6 : 1 }}>{reopeningReport === r.id ? 'Reopening…' : 'Reopen'}</button>
+                                    }} style={{ minHeight: '44px', minWidth: '64px', padding: '0 14px', background: 'var(--nv-surface)', color: 'var(--nv-orange-text)', border: '1px solid #e8590c', borderRadius: '8px', fontSize: '14px', fontWeight: 800, cursor: 'pointer', opacity: reopeningReport === r.id ? 0.6 : 1 }}>{reopeningReport === r.id ? 'Reopening…' : 'Reopen'}</button>
                                   )}
                                   {/* Prompt 91: Delete (draft or final) — a super only their own report. */}
                                   {canDeleteReport(myReportAuth(), r) && !isPreviewActive() && (
@@ -1791,53 +1788,53 @@ export default function Field() {
                                   )}
                                 </div>
                                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-                                  {r.weather && <span style={{ fontSize: '11px', color: '#6b7280' }}>{r.weather}{r.weather_temp ? ` ${r.weather_temp}°` : ''}</span>}
-                                  {crewCount > 0 && <span style={{ fontSize: '11px', color: '#6b7280' }}>{crewCount} crew</span>}
-                                  {photoCount > 0 && <span style={{ fontSize: '11px', color: '#6b7280' }}>{photoCount} photos</span>}
+                                  {r.weather && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{r.weather}{r.weather_temp ? ` ${r.weather_temp}°` : ''}</span>}
+                                  {crewCount > 0 && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{crewCount} crew</span>}
+                                  {photoCount > 0 && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{photoCount} photos</span>}
                                 </div>
                               </div>
-                              <span style={{ color: '#374151', fontSize: '14px', flexShrink: 0 }}>{expandedReport === r.id ? IC.chevU : IC.chevD}</span>
+                              <span style={{ color: 'var(--nv-text-primary)', fontSize: '14px', flexShrink: 0 }}>{expandedReport === r.id ? IC.chevU : IC.chevD}</span>
                             </div>
                             {expandedReport === r.id && (
                               <div style={s.rowBody}>
-                                <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Work performed</p>
-                                <p style={{ fontSize: '13px', color: '#374151', lineHeight: '1.7', margin: '0 0 1rem', whiteSpace: 'pre-wrap' }}>{r.work_performed}</p>
+                                <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Work performed</p>
+                                <p style={{ fontSize: '14px', color: 'var(--nv-text-primary)', lineHeight: '1.7', margin: '0 0 1rem', whiteSpace: 'pre-wrap' }}>{r.work_performed}</p>
                                 {r.crew_log?.length > 0 && (<>
-                                  <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Crew</p>
-                                  {r.crew_log.map((c, i) => <p key={i} style={{ fontSize: '12px', color: '#4b5563', margin: '0 0 3px' }}>{c.name}{c.company ? ` — ${c.company}` : ''}{c.trade ? ` (${c.trade})` : ''}{c.hours ? ` · ${c.hours}hrs` : ''}</p>)}
+                                  <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Crew</p>
+                                  {r.crew_log.map((c, i) => <p key={i} style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0 0 3px' }}>{c.name}{c.company ? ` — ${c.company}` : ''}{c.trade ? ` (${c.trade})` : ''}{c.hours ? ` · ${c.hours}hrs` : ''}</p>)}
                                   <div style={{ marginBottom: '1rem' }} />
                                 </>)}
                                 {r.subcontractor_activity?.length > 0 && (<>
-                                  <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Subcontractor Activity</p>
-                                  {r.subcontractor_activity.map((c, i) => <div key={i} style={{ marginBottom: '6px' }}><p style={{ fontSize: '12px', color: '#4b5563', margin: '0 0 2px', fontWeight: '600' }}>{c.company}{c.trade ? ` — ${c.trade}` : ''}{c.crew_count ? ` (${c.crew_count} crew)` : ''}</p>{c.work_performed && <p style={{ fontSize: '12px', color: '#666', margin: 0 }}>{c.work_performed}</p>}</div>)}
+                                  <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Subcontractor Activity</p>
+                                  {r.subcontractor_activity.map((c, i) => <div key={i} style={{ marginBottom: '6px' }}><p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0 0 2px', fontWeight: '600' }}>{c.company}{c.trade ? ` — ${c.trade}` : ''}{c.crew_count ? ` (${c.crew_count} crew)` : ''}</p>{c.work_performed && <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: 0 }}>{c.work_performed}</p>}</div>)}
                                   <div style={{ marginBottom: '1rem' }} />
                                 </>)}
                                 {r.equipment_log?.length > 0 && (<>
-                                  <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Equipment</p>
-                                  {r.equipment_log.map((e, i) => <p key={i} style={{ fontSize: '12px', color: '#4b5563', margin: '0 0 3px' }}>{e.name}{e.quantity ? ` × ${e.quantity}` : ''}{e.hours ? ` · ${e.hours}hrs` : ''}</p>)}
+                                  <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Equipment</p>
+                                  {r.equipment_log.map((e, i) => <p key={i} style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0 0 3px' }}>{e.name}{e.quantity ? ` × ${e.quantity}` : ''}{e.hours ? ` · ${e.hours}hrs` : ''}</p>)}
                                   <div style={{ marginBottom: '1rem' }} />
                                 </>)}
                                 {r.materials_delivered?.length > 0 && (<>
-                                  <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Materials Delivered</p>
-                                  {r.materials_delivered.map((m, i) => <p key={i} style={{ fontSize: '12px', color: '#4b5563', margin: '0 0 3px' }}>{m.description}{m.quantity ? ` · ${m.quantity}` : ''}{m.supplier ? ` — ${m.supplier}` : ''}</p>)}
+                                  <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Materials Delivered</p>
+                                  {r.materials_delivered.map((m, i) => <p key={i} style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0 0 3px' }}>{m.description}{m.quantity ? ` · ${m.quantity}` : ''}{m.supplier ? ` — ${m.supplier}` : ''}</p>)}
                                   <div style={{ marginBottom: '1rem' }} />
                                 </>)}
                                 {r.visitors?.length > 0 && (<>
-                                  <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Visitors</p>
-                                  {r.visitors.map((v, i) => <p key={i} style={{ fontSize: '12px', color: '#4b5563', margin: '0 0 3px' }}>{v.name}{v.company ? ` — ${v.company}` : ''}{v.purpose ? ` · ${v.purpose}` : ''}</p>)}
+                                  <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Visitors</p>
+                                  {r.visitors.map((v, i) => <p key={i} style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0 0 3px' }}>{v.name}{v.company ? ` — ${v.company}` : ''}{v.purpose ? ` · ${v.purpose}` : ''}</p>)}
                                   <div style={{ marginBottom: '1rem' }} />
                                 </>)}
-                                {r.toolbox_talk && (<><p style={{ fontSize: '11px', fontWeight: '700', color: '#16a34a', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Toolbox Talk</p><p style={{ fontSize: '13px', color: '#374151', margin: '0 0 1rem' }}>{r.toolbox_talk}</p></>)}
-                                {r.safety_observations && (<><p style={{ fontSize: '11px', fontWeight: '700', color: '#a16207', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Safety</p><p style={{ fontSize: '13px', color: '#374151', lineHeight: '1.7', margin: '0 0 1rem', whiteSpace: 'pre-wrap' }}>{r.safety_observations}</p></>)}
-                                {r.issues && (<><p style={{ fontSize: '11px', fontWeight: '700', color: '#e8590c', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Issues / Delays</p><p style={{ fontSize: '13px', color: '#374151', lineHeight: '1.7', margin: '0 0 1rem', whiteSpace: 'pre-wrap' }}>{r.issues}</p></>)}
+                                {r.toolbox_talk && (<><p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-green)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Toolbox Talk</p><p style={{ fontSize: '14px', color: 'var(--nv-text-primary)', margin: '0 0 1rem' }}>{r.toolbox_talk}</p></>)}
+                                {r.safety_observations && (<><p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-yellow)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Safety</p><p style={{ fontSize: '14px', color: 'var(--nv-text-primary)', lineHeight: '1.7', margin: '0 0 1rem', whiteSpace: 'pre-wrap' }}>{r.safety_observations}</p></>)}
+                                {r.issues && (<><p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-orange-text)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Issues / Delays</p><p style={{ fontSize: '14px', color: 'var(--nv-text-primary)', lineHeight: '1.7', margin: '0 0 1rem', whiteSpace: 'pre-wrap' }}>{r.issues}</p></>)}
                                 {r.photos?.length > 0 && (<>
-                                  <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 8px' }}>Photos ({r.photos.length})</p>
+                                  <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 8px' }}>Photos ({r.photos.length})</p>
                                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px', marginBottom: '1rem' }}>
                                     {r.photos.map((p, i) => (
-                                      <button key={i} type="button" onClick={() => openLightbox(r.photos, i)} style={{ aspectRatio: '1', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', overflow: 'hidden', cursor: 'pointer', padding: 0 }}>
+                                      <button key={i} type="button" onClick={() => openLightbox(r.photos, i)} style={{ aspectRatio: '1', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', overflow: 'hidden', cursor: 'pointer', padding: 0 }}>
                                         {(photoUrls[tp(p.path)] || photoUrls[p.path])
                                           ? <img src={photoUrls[tp(p.path)] || photoUrls[p.path]} loading="lazy" decoding="async" onError={e => { const full = photoUrls[p.path]; if (full && e.target.src !== full) e.target.src = full }} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} alt={p.name} />
-                                          : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#374151', fontSize: '10px', padding: '4px', textAlign: 'center' }}>{p.name || `#${i+1}`}</div>
+                                          : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--nv-text-primary)', fontSize: '12px', padding: '4px', textAlign: 'center' }}>{p.name || `#${i+1}`}</div>
                                         }
                                       </button>
                                     ))}
@@ -1874,33 +1871,33 @@ export default function Field() {
                     </div>
                     {rfis.length > 0 && (
                       <>
-                        <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', margin: '0 0 0.75rem' }}>My RFIs ({rfis.length})</p>
+                        <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '2px', textTransform: 'uppercase', margin: '0 0 0.75rem' }}>My RFIs ({rfis.length})</p>
                         {rfis.map(rfi => (
                           <div key={rfi.id} style={s.row}>
                             <div style={s.rowHead} onClick={() => setExpandedRfi(expandedRfi === rfi.id ? null : rfi.id)}>
                               <div style={{ flex: 1 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '3px' }}>
-                                  <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{rfi.number != null && <span style={{ color: '#6b7280', marginRight: '6px' }}>RFI #{rfi.number}</span>}{rfi.title}</span>
+                                  <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{rfi.number != null && <span style={{ color: 'var(--nv-text-secondary)', marginRight: '6px' }}>RFI #{rfi.number}</span>}{rfi.title}</span>
                                   <span style={s.badge(rfi.status || 'open')}>{rfi.status || 'open'}</span>
                                 </div>
-                                <span style={{ fontSize: '12px', color: '#6b7280' }}>{new Date(rfi.created_at).toLocaleDateString()}</span>
+                                <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{new Date(rfi.created_at).toLocaleDateString()}</span>
                               </div>
-                              <span style={{ color: '#6b7280' }}>{expandedRfi === rfi.id ? IC.chevU : IC.chevD}</span>
+                              <span style={{ color: 'var(--nv-text-secondary)' }}>{expandedRfi === rfi.id ? IC.chevU : IC.chevD}</span>
                             </div>
                             {expandedRfi === rfi.id && (
                               <div style={s.rowBody}>
                                 {rfi.description && <>
-                                  <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Details</p>
-                                  <p style={{ fontSize: '13px', color: '#374151', lineHeight: '1.7', margin: '0 0 1rem', whiteSpace: 'pre-wrap' }}>{rfi.description}</p>
+                                  <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>Details</p>
+                                  <p style={{ fontSize: '14px', color: 'var(--nv-text-primary)', lineHeight: '1.7', margin: '0 0 1rem', whiteSpace: 'pre-wrap' }}>{rfi.description}</p>
                                 </>}
                                 {rfi.response ? (
-                                  <div style={{ background: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '1rem' }}>
-                                    <p style={{ fontSize: '11px', fontWeight: '700', color: '#16a34a', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>PM Response</p>
-                                    <p style={{ fontSize: '13px', color: '#374151', lineHeight: '1.7', margin: 0, whiteSpace: 'pre-wrap' }}>{rfi.response}</p>
-                                    {rfi.responded_at && <p style={{ fontSize: '11px', color: '#1a4a1a', margin: '6px 0 0' }}>{new Date(rfi.responded_at).toLocaleDateString()}</p>}
+                                  <div style={{ background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '8px', padding: '1rem' }}>
+                                    <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-green)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 6px' }}>PM Response</p>
+                                    <p style={{ fontSize: '14px', color: 'var(--nv-text-primary)', lineHeight: '1.7', margin: 0, whiteSpace: 'pre-wrap' }}>{rfi.response}</p>
+                                    {rfi.responded_at && <p style={{ fontSize: '12px', color: 'var(--nv-green)', margin: '6px 0 0' }}>{new Date(rfi.responded_at).toLocaleDateString()}</p>}
                                   </div>
                                 ) : (
-                                  <p style={{ fontSize: '13px', color: '#6b7280', fontStyle: 'italic' }}>Awaiting response from PM.</p>
+                                  <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', fontStyle: 'italic' }}>Awaiting response from PM.</p>
                                 )}
                               </div>
                             )}
@@ -1917,9 +1914,9 @@ export default function Field() {
                     {deliverySuccess && <div style={s.success}>Delivery logged.</div>}
 
                     {/* Sub-tabs */}
-                    <div style={{ display: 'flex', borderBottom: '1px solid #e5e7eb', marginBottom: '1rem' }}>
+                    <div style={{ display: 'flex', borderBottom: '1px solid var(--nv-border)', marginBottom: '1rem' }}>
                       {[{ key: 'mine', label: 'My Log' }, { key: 'expected', label: 'Expected (PM)' }].map(t => (
-                        <button key={t.key} onClick={() => setDeliverySubTab(t.key)} style={{ padding: '8px 16px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', background: 'none', border: 'none', color: deliverySubTab === t.key ? '#111827' : '#6b7280', borderBottom: deliverySubTab === t.key ? '2px solid #e8590c' : '2px solid transparent', letterSpacing: '0.5px', marginBottom: '-1px', whiteSpace: 'nowrap' }}>{t.label}</button>
+                        <button key={t.key} onClick={() => setDeliverySubTab(t.key)} style={{ padding: '8px 16px', fontSize: '13px', fontWeight: '700', cursor: 'pointer', background: 'none', border: 'none', color: deliverySubTab === t.key ? 'var(--nv-text-primary)' : 'var(--nv-text-secondary)', borderBottom: deliverySubTab === t.key ? '2px solid #e8590c' : '2px solid transparent', letterSpacing: '0.5px', marginBottom: '-1px', whiteSpace: 'nowrap' }}>{t.label}</button>
                       ))}
                     </div>
 
@@ -1927,7 +1924,7 @@ export default function Field() {
                     {deliverySubTab === 'mine' && (
                       <>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                          <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>{deliveries.filter(d => d.source !== 'pm').length} entr{deliveries.filter(d => d.source !== 'pm').length !== 1 ? 'ies' : 'y'}</p>
+                          <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{deliveries.filter(d => d.source !== 'pm').length} entr{deliveries.filter(d => d.source !== 'pm').length !== 1 ? 'ies' : 'y'}</p>
                           <button style={s.btnSm('orange')} onClick={() => setShowDeliveryForm(v => !v)}>{showDeliveryForm ? 'Cancel' : '+ Log delivery'}</button>
                         </div>
                         {showDeliveryForm && (
@@ -1952,20 +1949,20 @@ export default function Field() {
                         )}
                         {deliveries.filter(d => d.source !== 'pm').length === 0 && !showDeliveryForm && <div style={s.empty}>No deliveries logged yet.</div>}
                         {deliveries.filter(d => d.source !== 'pm').map(d => (
-                          <div key={d.id} style={{ ...s.row, border: `1px solid ${d.status === 'received' ? '#1a4a1a' : '#1e1e1e'}` }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: '#f9fafb' }}>
+                          <div key={d.id} style={{ ...s.row, border: `1px solid ${d.status === 'received' ? 'var(--nv-green-border)' : 'var(--nv-border)'}` }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: 'var(--nv-surface-alt)' }}>
                               <div style={{ flex: 1 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '3px', flexWrap: 'wrap' }}>
-                                  <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{d.material}</span>
+                                  <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{d.material}</span>
                                   <span style={s.badge(d.status)}>{d.status}</span>
-                                  {d.source === 'daily_report' && <span style={{ fontSize: '10px', color: '#666', background: '#ffffff', border: '1px solid #d1d5db', borderRadius: '4px', padding: '1px 6px', fontWeight: '700' }}>DAILY RPT</span>}
+                                  {d.source === 'daily_report' && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '4px', padding: '1px 6px', fontWeight: '700' }}>DAILY RPT</span>}
                                 </div>
-                                <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                                <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                                   {d.vendor && `${d.vendor} · `}{d.quantity && `${d.quantity} · `}
                                   {d.expected_date && `Expected ${new Date(d.expected_date + 'T12:00:00').toLocaleDateString()}`}
                                   {d.received_date && ` · Received ${new Date(d.received_date + 'T12:00:00').toLocaleDateString()}`}
                                 </div>
-                                {d.notes && <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>{d.notes}</div>}
+                                {d.notes && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>{d.notes}</div>}
                               </div>
                               {d.status === 'pending' && (
                                 <button style={{ ...s.btnSm('green'), opacity: updatingDelivery === d.id ? 0.6 : 1 }} disabled={updatingDelivery === d.id} onClick={() => markDeliveryReceived(d.id)}>
@@ -1984,19 +1981,19 @@ export default function Field() {
                         {deliveries.filter(d => d.source === 'pm').length === 0
                           ? <div style={s.empty}>No deliveries have been scheduled by the PM yet.</div>
                           : deliveries.filter(d => d.source === 'pm').map(d => (
-                            <div key={d.id} style={{ ...s.row, border: `1px solid ${d.status === 'received' ? '#1a4a1a' : '#4a2200'}` }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: '#f9fafb' }}>
+                            <div key={d.id} style={{ ...s.row, border: `1px solid ${d.status === 'received' ? 'var(--nv-green-border)' : '#fdba74'}` }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: 'var(--nv-surface-alt)' }}>
                                 <div style={{ flex: 1 }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '3px', flexWrap: 'wrap' }}>
-                                    <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{d.material}</span>
+                                    <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{d.material}</span>
                                     <span style={s.badge(d.status)}>{d.status}</span>
                                   </div>
-                                  <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                                  <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                                     {d.vendor && `${d.vendor} · `}{d.quantity && `${d.quantity} · `}
-                                    {d.expected_date && <span style={{ color: '#e8590c', fontWeight: '600' }}>Expected {new Date(d.expected_date + 'T12:00:00').toLocaleDateString()}</span>}
+                                    {d.expected_date && <span style={{ color: 'var(--nv-orange-text)', fontWeight: '600' }}>Expected {new Date(d.expected_date + 'T12:00:00').toLocaleDateString()}</span>}
                                     {d.received_date && <span> · Received {new Date(d.received_date + 'T12:00:00').toLocaleDateString()}</span>}
                                   </div>
-                                  {d.notes && <div style={{ fontSize: '12px', color: '#4b5563', marginTop: '4px' }}>{d.notes}</div>}
+                                  {d.notes && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '4px' }}>{d.notes}</div>}
                                 </div>
                                 {d.status === 'pending' && (
                                   <button style={{ ...s.btnSm('green'), opacity: updatingDelivery === d.id ? 0.6 : 1 }} disabled={updatingDelivery === d.id} onClick={() => markDeliveryReceived(d.id)}>
@@ -2017,18 +2014,18 @@ export default function Field() {
                   milestones.length === 0 ? (
                     <div style={s.empty}>No milestones set yet.<br />The PM will add schedule milestones here.</div>
                   ) : milestones.map(m => (
-                    <div key={m.id} style={{ ...s.row, border: `1px solid ${m.status === 'complete' ? '#1a4a1a' : m.status === 'delayed' ? '#5a1a1a' : '#1e1e1e'}` }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: '#f9fafb' }}>
+                    <div key={m.id} style={{ ...s.row, border: `1px solid ${m.status === 'complete' ? 'var(--nv-green-border)' : m.status === 'delayed' ? 'var(--nv-red-border)' : 'var(--nv-border)'}` }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: 'var(--nv-surface-alt)' }}>
                         <div style={{ flex: 1 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '3px' }}>
-                            <span style={{ fontSize: '14px', fontWeight: '700', color: m.status === 'complete' ? '#4ade80' : '#f1f1f1' }}>{m.title}</span>
+                            <span style={{ fontSize: '14px', fontWeight: '700', color: m.status === 'complete' ? 'var(--nv-green)' : 'var(--nv-text-primary)' }}>{m.title}</span>
                             <span style={s.badge(m.status)}>{m.status}</span>
                           </div>
-                          <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                          <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                             {m.due_date && `Due ${new Date(m.due_date + 'T12:00:00').toLocaleDateString()}`}
                             {m.completed_date && ` · Completed ${new Date(m.completed_date + 'T12:00:00').toLocaleDateString()}`}
                           </div>
-                          {m.notes && <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>{m.notes}</div>}
+                          {m.notes && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>{m.notes}</div>}
                         </div>
                         {m.status !== 'complete' && (
                           <button style={{ ...s.btnSm('green'), opacity: completingMilestone === m.id ? 0.6 : 1 }} disabled={completingMilestone === m.id} onClick={() => completeMilestone(m.id)}>
@@ -2044,9 +2041,9 @@ export default function Field() {
                 {activeTab === 'costs' && (
                   <>
                     {dcSuccess && <div style={s.success}>Cost logged successfully.</div>}
-                    {dcError && <div style={{ background: '#1a0000', border: '1px solid #fecaca', borderRadius: '8px', padding: '12px 16px', marginBottom: '1rem', fontSize: '13px', color: '#dc2626', lineHeight: '1.5' }}>{dcError}</div>}
+                    {dcError && <div style={{ background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '8px', padding: '12px 16px', marginBottom: '1rem', fontSize: '14px', color: 'var(--nv-red)', lineHeight: '1.5' }}>{dcError}</div>}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                      <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>{directCosts.filter(c => c.submitted_by === user?.id).length} entr{directCosts.filter(c => c.submitted_by === user?.id).length !== 1 ? 'ies' : 'y'} · Total ${directCosts.filter(c => c.submitted_by === user?.id).reduce((a, c) => a + signedDcAmount(c), 0).toLocaleString()}</p>
+                      <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{directCosts.filter(c => c.submitted_by === user?.id).length} entr{directCosts.filter(c => c.submitted_by === user?.id).length !== 1 ? 'ies' : 'y'} · Total ${directCosts.filter(c => c.submitted_by === user?.id).reduce((a, c) => a + signedDcAmount(c), 0).toLocaleString()}</p>
                       <button style={s.btnSm('orange')} onClick={() => setShowDcForm(v => !v)}>{showDcForm ? 'Cancel' : '+ Log cost'}</button>
                     </div>
                     {showDcForm && (
@@ -2067,13 +2064,13 @@ export default function Field() {
                             <div>
                               <label style={s.label}>Amount ($) *</label>
                               <input type="number" step="0.01" inputMode="decimal" style={s.input} required value={dcForm.amount} onChange={e => { const v = e.target.value; setDcError(''); setDcForm(f => dcAmountInputState(f, v)) }} placeholder="Use − for a return" />
-                              {dcReturnHint(dcForm.amount) && <div style={{ fontSize: '12px', color: '#dc2626', fontWeight: '600', marginTop: '4px' }}>{dcReturnHint(dcForm.amount)}</div>}
+                              {dcReturnHint(dcForm.amount) && <div style={{ fontSize: '13px', color: 'var(--nv-red)', fontWeight: '600', marginTop: '4px' }}>{dcReturnHint(dcForm.amount)}</div>}
                             </div>
                           </div>
                           <div style={{ marginBottom: '1rem' }}>
                             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                               <input type="checkbox" checked={!!dcForm.is_credit || isNegativeDcInput(dcForm.amount)} disabled={isNegativeDcInput(dcForm.amount)} onChange={e => { const checked = e.target.checked; setDcError(''); setDcForm(f => dcCreditInputState(f, checked)) }} />
-                              <span style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600' }}>This is a return / credit (attach the return slip as the receipt)</span>
+                              <span style={{ fontSize: '14px', color: 'var(--nv-red)', fontWeight: '600' }}>This is a return / credit (attach the return slip as the receipt)</span>
                             </label>
                           </div>
                           <div style={{ ...s.grid2, marginBottom: '1rem' }} className="rx-grid-2">
@@ -2096,10 +2093,10 @@ export default function Field() {
                               <input style={s.input} value={dcForm.notes} onChange={e => setDcForm(f => ({ ...f, notes: e.target.value }))} placeholder="Optional notes..." />
                             </div>
                             <div>
-                              <label style={{ ...s.label, color: dcFile ? '#16a34a' : '#dc2626' }}>Receipt (photo / PDF) <span style={{ color: '#dc2626' }}>*</span></label>
-                              <input type="file" accept="image/*,application/pdf" style={{ ...s.input, padding: '8px 14px', borderColor: dcFileError ? '#dc2626' : undefined }} onChange={e => { setDcFile(e.target.files[0] || null); setDcFileError('') }} />
-                              {dcFile && <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#16a34a' }}>✓ {dcFile.name}</p>}
-                              {dcFileError && <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#dc2626' }}>{dcFileError}</p>}
+                              <label style={{ ...s.label, color: dcFile ? 'var(--nv-green)' : 'var(--nv-red)' }}>Receipt (photo / PDF) <span style={{ color: 'var(--nv-red)' }}>*</span></label>
+                              <input type="file" accept="image/*,application/pdf" style={{ ...s.input, padding: '8px 14px', borderColor: dcFileError ? 'var(--nv-red)' : undefined }} onChange={e => { setDcFile(e.target.files[0] || null); setDcFileError('') }} />
+                              {dcFile && <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--nv-green)' }}>✓ {dcFile.name}</p>}
+                              {dcFileError && <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--nv-red)' }}>{dcFileError}</p>}
                             </div>
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -2125,30 +2122,30 @@ export default function Field() {
                       const isResubmitting = resubmitCostId === c.id
                       const isExpanded = expandedCost === c.id
                       return (
-                      <div key={c.id} style={{ ...s.row, border: `1px solid ${c.status === 'approved' ? '#bbf7d0' : c.status === 'rejected' ? '#fecaca' : '#e5e7eb'}`, marginBottom: '8px' }}>
-                        <div onClick={() => setExpandedCost(isExpanded ? null : c.id)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: isMyRejected ? '#fef2f2' : '#fff', cursor: 'pointer', gap: '10px' }}>
+                      <div key={c.id} style={{ ...s.row, border: `1px solid ${c.status === 'approved' ? 'var(--nv-green-border)' : c.status === 'rejected' ? 'var(--nv-red-border)' : 'var(--nv-border)'}`, marginBottom: '8px' }}>
+                        <div onClick={() => setExpandedCost(isExpanded ? null : c.id)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: isMyRejected ? 'var(--nv-red-bg)' : 'var(--nv-surface)', cursor: 'pointer', gap: '10px' }}>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px', flexWrap: 'wrap' }}>
-                              <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{c.description}</span>
+                              <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{c.description}</span>
                               <span style={s.badge(c.status)}>{c.status}</span>
-                              {c.status === 'rejected' && <span style={{ fontSize: '11px', fontWeight: '700', color: '#dc2626' }}>Needs correction</span>}
+                              {c.status === 'rejected' && <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-red)' }}>Needs correction</span>}
                             </div>
-                            <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                            <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                               {new Date(c.cost_date + 'T12:00:00').toLocaleDateString()}
                               {c.category && ` · ${c.category}`}
                               {c.vendor && ` · ${c.vendor}`}
                             </div>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                            <span style={{ fontSize: '15px', fontWeight: '800', color: c.is_credit ? '#dc2626' : '#111827' }}>{c.is_credit ? '−' : ''}${Number(c.amount).toLocaleString()}{c.is_credit ? ' return' : ''}</span>
-                            <span style={{ color: '#6b7280', display: 'flex' }}>{isExpanded ? IC.chevU : IC.chevD}</span>
+                            <span style={{ fontSize: '15px', fontWeight: '800', color: c.is_credit ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>{c.is_credit ? '−' : ''}${Number(c.amount).toLocaleString()}{c.is_credit ? ' return' : ''}</span>
+                            <span style={{ color: 'var(--nv-text-secondary)', display: 'flex' }}>{isExpanded ? IC.chevU : IC.chevD}</span>
                           </div>
                         </div>
                         {isExpanded && (
-                          <div style={{ padding: '12px 16px', borderTop: '1px solid #f3f4f6', background: '#f9fafb' }}>
+                          <div style={{ padding: '12px 16px', borderTop: '1px solid var(--nv-border-dim)', background: 'var(--nv-surface-alt)' }}>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px 20px', marginBottom: '12px' }}>
-                              {c.reason && <div><p style={{ margin: '0 0 2px', fontSize: '10px', fontWeight: '700', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Reason</p><p style={{ margin: 0, fontSize: '13px', color: '#374151' }}>{c.reason}</p></div>}
-                              {c.notes && <div><p style={{ margin: '0 0 2px', fontSize: '10px', fontWeight: '700', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Notes</p><p style={{ margin: 0, fontSize: '13px', color: '#374151' }}>{c.notes}</p></div>}
+                              {c.reason && <div><p style={{ margin: '0 0 2px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Reason</p><p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-primary)' }}>{c.reason}</p></div>}
+                              {c.notes && <div><p style={{ margin: '0 0 2px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Notes</p><p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-primary)' }}>{c.notes}</p></div>}
                             </div>
                             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                               {c.receipt_url && (
@@ -2163,14 +2160,14 @@ export default function Field() {
                           </div>
                         )}
                         {isMyRejected && c.rejection_reason && (
-                          <div style={{ background: '#fef2f2', borderTop: '1px solid #fecaca', padding: '10px 16px' }}>
-                            <p style={{ margin: '0 0 3px', fontSize: '11px', color: '#dc2626', textTransform: 'uppercase', letterSpacing: '0.8px', fontWeight: '700' }}>Rejection reason — please correct and resubmit</p>
-                            <p style={{ margin: 0, fontSize: '13px', color: '#7f1d1d', lineHeight: '1.5' }}>{c.rejection_reason}</p>
+                          <div style={{ background: 'var(--nv-red-bg)', borderTop: '1px solid var(--nv-red-border)', padding: '10px 16px' }}>
+                            <p style={{ margin: '0 0 3px', fontSize: '12px', color: 'var(--nv-red)', textTransform: 'uppercase', letterSpacing: '0.8px', fontWeight: '700' }}>Rejection reason — please correct and resubmit</p>
+                            <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-red)', lineHeight: '1.5' }}>{c.rejection_reason}</p>
                           </div>
                         )}
                         {isResubmitting && (
-                          <div style={{ padding: '14px 16px', background: '#f9fafb', borderTop: '1px solid #e5e7eb' }}>
-                            <p style={{ margin: '0 0 12px', fontSize: '11px', fontWeight: '700', color: '#e8590c', letterSpacing: '1px', textTransform: 'uppercase' }}>Correct & Resubmit</p>
+                          <div style={{ padding: '14px 16px', background: 'var(--nv-surface-alt)', borderTop: '1px solid var(--nv-border)' }}>
+                            <p style={{ margin: '0 0 12px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-orange-text)', letterSpacing: '1px', textTransform: 'uppercase' }}>Correct & Resubmit</p>
                             <div style={{ ...s.grid2, marginBottom: '10px' }} className="rx-grid-2">
                               <div>
                                 <label style={s.label}>Date</label>
@@ -2179,13 +2176,13 @@ export default function Field() {
                               <div>
                                 <label style={s.label}>Amount ($)</label>
                                 <input type="number" step="0.01" inputMode="decimal" style={s.input} value={resubmitForm.amount || ''} onChange={e => { const v = e.target.value; setResubmitErr(''); setResubmitForm(f => dcAmountInputState(f, v)) }} placeholder="Use − for a return" />
-                                {dcReturnHint(resubmitForm.amount) && <div style={{ fontSize: '12px', color: '#dc2626', fontWeight: '600', marginTop: '4px' }}>{dcReturnHint(resubmitForm.amount)}</div>}
+                                {dcReturnHint(resubmitForm.amount) && <div style={{ fontSize: '13px', color: 'var(--nv-red)', fontWeight: '600', marginTop: '4px' }}>{dcReturnHint(resubmitForm.amount)}</div>}
                               </div>
                             </div>
                             <div style={{ marginBottom: '10px' }}>
                               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                                 <input type="checkbox" checked={!!resubmitForm.is_credit || isNegativeDcInput(resubmitForm.amount)} disabled={isNegativeDcInput(resubmitForm.amount)} onChange={e => { const checked = e.target.checked; setResubmitErr(''); setResubmitForm(f => dcCreditInputState(f, checked)) }} />
-                                <span style={{ fontSize: '13px', color: '#dc2626', fontWeight: '600' }}>This is a return / credit</span>
+                                <span style={{ fontSize: '14px', color: 'var(--nv-red)', fontWeight: '600' }}>This is a return / credit</span>
                               </label>
                             </div>
                             <div style={{ ...s.grid2, marginBottom: '10px' }} className="rx-grid-2">
@@ -2213,15 +2210,15 @@ export default function Field() {
                             <div style={{ marginBottom: '10px' }}>
                               <label style={s.label}>Replace receipt (optional — keeps existing if not changed)</label>
                               <input type="file" accept="image/*,application/pdf" style={{ ...s.input, padding: '8px 14px' }} onChange={e => setResubmitFile(e.target.files[0] || null)} />
-                              {resubmitFile && <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#16a34a' }}>✓ {resubmitFile.name}</p>}
-                              {!c.receipt_url && !resubmitFile && <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#dc2626' }}>This entry has no receipt — please attach one.</p>}
+                              {resubmitFile && <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--nv-green)' }}>✓ {resubmitFile.name}</p>}
+                              {!c.receipt_url && !resubmitFile && <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--nv-red)' }}>This entry has no receipt — please attach one.</p>}
                             </div>
-                            {resubmitErr && <p style={{ color: '#dc2626', fontSize: '12px', marginBottom: '8px' }}>{resubmitErr}</p>}
+                            {resubmitErr && <p style={{ color: 'var(--nv-red)', fontSize: '13px', marginBottom: '8px' }}>{resubmitErr}</p>}
                             <div style={{ display: 'flex', gap: '8px' }}>
                               <button style={{ ...s.btn, opacity: resubmitting || (!c.receipt_url && !resubmitFile) ? 0.5 : 1 }} disabled={resubmitting || (!c.receipt_url && !resubmitFile)} onClick={() => submitResubmit(c.id)}>
                                 {resubmitting ? 'Resubmitting...' : 'Submit for review'}
                               </button>
-                              <button style={{ ...s.btnSm(''), borderColor: '#d1d5db' }} onClick={() => setResubmitCostId(null)}>Cancel</button>
+                              <button style={{ ...s.btnSm(''), borderColor: 'var(--nv-border-strong)' }} onClick={() => setResubmitCostId(null)}>Cancel</button>
                             </div>
                           </div>
                         )}
@@ -2231,7 +2228,7 @@ export default function Field() {
                       const myCosts = directCosts.filter(c => c.submitted_by === user?.id)
                       const filtered = myCosts.filter(c => (!costsSearch || (c.description || '').toLowerCase().includes(costsSearch.toLowerCase()) || (c.vendor || '').toLowerCase().includes(costsSearch.toLowerCase())) && (!costsStatusFilter || c.status === costsStatusFilter))
                       return filtered.length > costsPage * 20 ? (
-                        <button onClick={() => setCostsPage(p => p + 1)} style={{ ...s.btnSm(''), borderColor: '#d1d5db', width: '100%', marginTop: '8px' }}>
+                        <button onClick={() => setCostsPage(p => p + 1)} style={{ ...s.btnSm(''), borderColor: 'var(--nv-border-strong)', width: '100%', marginTop: '8px' }}>
                           Load more ({filtered.length - costsPage * 20} remaining)
                         </button>
                       ) : null
@@ -2283,16 +2280,16 @@ export default function Field() {
 
                     {jobContacts.length > 0 && (
                       <>
-                        <div style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '10px', paddingLeft: '2px' }}>Project Contacts</div>
+                        <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '10px', paddingLeft: '2px' }}>Project Contacts</div>
                         {jobContacts.map(c => (
                           <div key={c.id} style={s.card}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
                               <div>
-                                <p style={{ margin: '0 0 2px', fontSize: '15px', fontWeight: '700', color: '#111827' }}>{c.name}</p>
-                                {c.company && <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>{c.company}</p>}
+                                <p style={{ margin: '0 0 2px', fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{c.name}</p>
+                                {c.company && <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{c.company}</p>}
                               </div>
                               {c.role && (
-                                <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', background: '#eff6ff', color: '#2563eb', border: '1px solid #1a3a5a', whiteSpace: 'nowrap' }}>
+                                <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', background: 'var(--nv-blue-bg)', color: 'var(--nv-blue)', border: '1px solid var(--nv-blue-border)', whiteSpace: 'nowrap' }}>
                                   {c.role}
                                 </span>
                               )}
@@ -2300,18 +2297,18 @@ export default function Field() {
                             <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
                               {c.phone && (
                                 <div>
-                                  <div style={{ fontSize: '11px', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '3px' }}>Phone</div>
-                                  <a href={`tel:${c.phone}`} style={{ fontSize: '14px', color: '#2563eb', textDecoration: 'none' }}>{c.phone}</a>
+                                  <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '3px' }}>Phone</div>
+                                  <a href={`tel:${c.phone}`} style={{ fontSize: '14px', color: 'var(--nv-blue)', textDecoration: 'none' }}>{c.phone}</a>
                                 </div>
                               )}
                               {c.email && (
                                 <div>
-                                  <div style={{ fontSize: '11px', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '3px' }}>Email</div>
-                                  <a href={`mailto:${c.email}`} style={{ fontSize: '14px', color: '#2563eb', textDecoration: 'none' }}>{c.email}</a>
+                                  <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '3px' }}>Email</div>
+                                  <a href={`mailto:${c.email}`} style={{ fontSize: '14px', color: 'var(--nv-blue)', textDecoration: 'none' }}>{c.email}</a>
                                 </div>
                               )}
                             </div>
-                            {c.notes && <p style={{ margin: '8px 0 0', fontSize: '13px', color: '#666', lineHeight: '1.5' }}>{c.notes}</p>}
+                            {c.notes && <p style={{ margin: '8px 0 0', fontSize: '14px', color: 'var(--nv-text-secondary)', lineHeight: '1.5' }}>{c.notes}</p>}
                           </div>
                         ))}
                       </>
@@ -2319,23 +2316,23 @@ export default function Field() {
 
                     {subContacts.length > 0 && (
                       <>
-                        <div style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', margin: `${jobContacts.length > 0 ? '20px' : '0'} 0 10px`, paddingLeft: '2px' }}>Subcontractors</div>
+                        <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '2px', textTransform: 'uppercase', margin: `${jobContacts.length > 0 ? '20px' : '0'} 0 10px`, paddingLeft: '2px' }}>Subcontractors</div>
                         {subContacts.map(sub => (
                           <div key={sub.id} style={s.card}>
-                            <p style={{ margin: '0 0 3px', fontSize: '15px', fontWeight: '700', color: '#111827' }}>{sub.company_name}</p>
-                            {sub.contact_name && <p style={{ margin: '0 0 3px', fontSize: '13px', color: '#6b7280' }}>{sub.contact_name}</p>}
-                            {sub.trade && <p style={{ margin: '0 0 12px', fontSize: '11px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '1px' }}>{sub.trade}</p>}
+                            <p style={{ margin: '0 0 3px', fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{sub.company_name}</p>
+                            {sub.contact_name && <p style={{ margin: '0 0 3px', fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{sub.contact_name}</p>}
+                            {sub.trade && <p style={{ margin: '0 0 12px', fontSize: '12px', color: 'var(--nv-text-secondary)', textTransform: 'uppercase', letterSpacing: '1px' }}>{sub.trade}</p>}
                             <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
                               {sub.phone && (
                                 <div>
-                                  <div style={{ fontSize: '11px', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '3px' }}>Phone</div>
-                                  <a href={`tel:${sub.phone}`} style={{ fontSize: '14px', color: '#2563eb', textDecoration: 'none' }}>{sub.phone}</a>
+                                  <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '3px' }}>Phone</div>
+                                  <a href={`tel:${sub.phone}`} style={{ fontSize: '14px', color: 'var(--nv-blue)', textDecoration: 'none' }}>{sub.phone}</a>
                                 </div>
                               )}
                               {sub.email && (
                                 <div>
-                                  <div style={{ fontSize: '11px', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '3px' }}>Email</div>
-                                  <a href={`mailto:${sub.email}`} style={{ fontSize: '14px', color: '#2563eb', textDecoration: 'none' }}>{sub.email}</a>
+                                  <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '3px' }}>Email</div>
+                                  <a href={`mailto:${sub.email}`} style={{ fontSize: '14px', color: 'var(--nv-blue)', textDecoration: 'none' }}>{sub.email}</a>
                                 </div>
                               )}
                             </div>
@@ -2357,14 +2354,14 @@ export default function Field() {
                   <>
                     <div style={s.card}>
                       <p style={s.cardTitle}>Project Documents</p>
-                      <p style={{ fontSize: '13px', color: '#666', marginTop: '-0.75rem', marginBottom: '1.25rem' }}>
+                      <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', marginTop: '-0.75rem', marginBottom: '1.25rem' }}>
                         View and upload plans, geotech reports, permits, and other project documents.
                       </p>
                       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <select
                           value={docCategory}
                           onChange={e => setDocCategory(e.target.value)}
-                          style={{ padding: '9px 14px', background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '13px', color: '#111827', outline: 'none' }}
+                          style={{ padding: '9px 14px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '14px', color: 'var(--nv-text-primary)', outline: 'none' }}
                         >
                           <option value="plans">Plans</option>
                           <option value="geotech">Geotech / Soil Reports</option>
@@ -2372,7 +2369,7 @@ export default function Field() {
                           <option value="specs">Specifications</option>
                           <option value="other">Other</option>
                         </select>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 20px', background: uploadingDoc ? '#111' : '#2a1200', color: uploadingDoc ? '#555' : '#e8590c', border: '1px solid #fdba74', borderRadius: '8px', fontSize: '12px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', cursor: uploadingDoc ? 'not-allowed' : 'pointer' }}>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 20px', background: uploadingDoc ? 'var(--nv-surface-alt)' : '#fff7ed', color: uploadingDoc ? 'var(--nv-text-secondary)' : 'var(--nv-orange-text)', border: '1px solid #fdba74', borderRadius: '8px', fontSize: '13px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase', cursor: uploadingDoc ? 'not-allowed' : 'pointer' }}>
                           {uploadingDoc ? 'Uploading...' : '+ Upload Document'}
                           <input type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.dwg,.zip" style={{ display: 'none' }} disabled={uploadingDoc}
                             onChange={e => { if (e.target.files?.[0]) uploadJobDoc(e.target.files[0]); e.target.value = '' }} />
@@ -2387,7 +2384,7 @@ export default function Field() {
                           <select
                             value={filterDocCategory}
                             onChange={e => setFilterDocCategory(e.target.value)}
-                            style={{ padding: '7px 12px', background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '12px', color: '#4b5563', outline: 'none' }}
+                            style={{ padding: '7px 12px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '13px', color: 'var(--nv-text-secondary)', outline: 'none' }}
                           >
                             <option value="all">All categories</option>
                             <option value="plans">Plans</option>
@@ -2398,28 +2395,28 @@ export default function Field() {
                           </select>
                         </div>
                         {jobDocs.filter(d => filterDocCategory === 'all' || d.category === filterDocCategory).map(d => (
-                          <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid #f3f4f6' }}>
+                          <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--nv-border-dim)' }}>
                             <div>
-                              <span style={{ fontSize: '14px', color: '#111827' }}>{d.file_name}</span>
+                              <span style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{d.file_name}</span>
                               <div style={{ display: 'flex', gap: '8px', marginTop: '4px', alignItems: 'center' }}>
-                                <span style={{ padding: '2px 8px', background: '#fefce8', color: '#e8590c', border: '1px solid #3a2200', borderRadius: '4px', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase' }}>
+                                <span style={{ padding: '2px 8px', background: 'var(--nv-yellow-bg)', color: 'var(--nv-orange-text)', border: '1px solid #fdba74', borderRadius: '4px', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase' }}>
                                   {d.category === 'geotech' ? 'Geotech' : d.category === 'plans' ? 'Plans' : d.category === 'permits' ? 'Permits' : d.category === 'specs' ? 'Specs' : 'Other'}
                                 </span>
-                                <span style={{ fontSize: '12px', color: '#6b7280' }}>{new Date(d.uploaded_at).toLocaleDateString()}</span>
+                                <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{new Date(d.uploaded_at).toLocaleDateString()}</span>
                               </div>
                             </div>
                             <button style={s.btnSm('orange')} onClick={() => openJobDoc(d.storage_path)}>Open</button>
                           </div>
                         ))}
                         {jobDocs.filter(d => filterDocCategory === 'all' || d.category === filterDocCategory).length === 0 && (
-                          <p style={{ color: '#6b7280', fontSize: '13px', margin: 0 }}>No documents in this category.</p>
+                          <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', margin: 0 }}>No documents in this category.</p>
                         )}
                       </div>
                     )}
 
                     {jobDocs.length === 0 && (
                       <div style={{ ...s.card, textAlign: 'center', padding: '3rem' }}>
-                        <p style={{ color: '#6b7280', margin: 0 }}>No documents uploaded yet for this job.</p>
+                        <p style={{ color: 'var(--nv-text-secondary)', margin: 0 }}>No documents uploaded yet for this job.</p>
                       </div>
                     )}
                   </>
@@ -2429,7 +2426,7 @@ export default function Field() {
                 {activeTab === 'punch' && (
                   <>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                      <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>
+                      <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>
                         {punchItems.length} item{punchItems.length !== 1 ? 's' : ''}{punchItems.filter(p => p.status === 'open').length > 0 ? ` · ${punchItems.filter(p => p.status === 'open').length} open` : ''}
                       </p>
                       <button style={s.btnSm('orange')} onClick={() => setShowPunchForm(v => !v)}>
@@ -2482,21 +2479,21 @@ export default function Field() {
                     )}
 
                     {punchItems.map(item => (
-                      <div key={item.id} style={{ ...s.row, border: `1px solid ${item.status === 'approved' ? '#1a4a1a' : item.status === 'sub_complete' ? '#1a2a3a' : item.status === 'rejected' ? '#5a1a1a' : '#1e1e1e'}` }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: '#f9fafb', flexWrap: 'wrap', gap: '8px' }}>
+                      <div key={item.id} style={{ ...s.row, border: `1px solid ${item.status === 'approved' ? 'var(--nv-green-border)' : item.status === 'sub_complete' ? 'var(--nv-blue-border)' : item.status === 'rejected' ? 'var(--nv-red-border)' : 'var(--nv-border)'}` }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: 'var(--nv-surface-alt)', flexWrap: 'wrap', gap: '8px' }}>
                           <div style={{ flex: 1 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '3px', flexWrap: 'wrap' }}>
-                              <span style={{ fontSize: '14px', fontWeight: '700', color: item.status === 'approved' ? '#4ade80' : '#f1f1f1' }}>{item.title}</span>
+                              <span style={{ fontSize: '14px', fontWeight: '700', color: item.status === 'approved' ? 'var(--nv-green)' : 'var(--nv-text-primary)' }}>{item.title}</span>
                               <span style={s.badge(item.status === 'sub_complete' ? 'partial' : item.status)}>
                                 {item.status === 'sub_complete' ? 'ready to inspect' : item.status}
                               </span>
                             </div>
-                            <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                            <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                               {item.assigned_company && `${item.assigned_company} · `}
                               {item.due_date && `Due ${new Date(item.due_date + 'T12:00:00').toLocaleDateString()}`}
                               {item.completed_at && ` · Completed ${new Date(item.completed_at).toLocaleDateString()}`}
                             </div>
-                            {item.description && <div style={{ fontSize: '12px', color: '#666', marginTop: '2px' }}>{item.description}</div>}
+                            {item.description && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>{item.description}</div>}
                           </div>
                           <div style={{ display: 'flex', gap: '8px' }}>
                             {item.status === 'open' && (
@@ -2532,9 +2529,9 @@ export default function Field() {
                           </div>
                         </div>
                         {item.pm_notes && (
-                          <div style={{ background: '#eff6ff', borderTop: '1px solid #1a3a5a', padding: '10px 16px' }}>
-                            <p style={{ margin: '0 0 4px', fontSize: '11px', color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.8px', fontWeight: '700' }}>PM Notes</p>
-                            <p style={{ margin: 0, fontSize: '13px', color: '#4b5563', lineHeight: '1.5' }}>{item.pm_notes}</p>
+                          <div style={{ background: 'var(--nv-blue-bg)', borderTop: '1px solid var(--nv-blue-border)', padding: '10px 16px' }}>
+                            <p style={{ margin: '0 0 4px', fontSize: '12px', color: 'var(--nv-blue)', textTransform: 'uppercase', letterSpacing: '0.8px', fontWeight: '700' }}>PM Notes</p>
+                            <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)', lineHeight: '1.5' }}>{item.pm_notes}</p>
                           </div>
                         )}
                       </div>
@@ -2568,7 +2565,7 @@ export default function Field() {
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginBottom: '12px' }}>
                           {PHOTO_TAGS.map(t => (
                             <button key={t} type="button" onClick={() => setTagDraft(prev => prev === t ? '' : t)}
-                              style={{ padding: '4px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${tagDraft === t ? '#e8590c' : '#2a2a2a'}`, background: tagDraft === t ? '#2a1200' : '#0a0a0a', color: tagDraft === t ? '#e8590c' : '#555', transition: 'all 0.1s' }}>
+                              style={{ padding: '4px 10px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${tagDraft === t ? '#e8590c' : 'var(--nv-border-strong)'}`, background: tagDraft === t ? '#fff7ed' : 'var(--nv-surface-alt)', color: tagDraft === t ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)', transition: 'all 0.1s' }}>
                               {t}
                             </button>
                           ))}
@@ -2578,12 +2575,12 @@ export default function Field() {
                             <label style={s.label}>Caption (optional)</label>
                             <input style={s.input} value={captionDraft} onChange={e => setCaptionDraft(e.target.value)} placeholder="Notes about this photo..." />
                           </div>
-                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '11px 20px', background: uploadingGalleryPhoto ? '#111' : '#e8590c', color: '#fff', borderRadius: '8px', fontSize: '13px', fontWeight: '700', cursor: uploadingGalleryPhoto ? 'not-allowed' : 'pointer', letterSpacing: '1px', textTransform: 'uppercase', flexShrink: 0 }}>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '11px 20px', background: uploadingGalleryPhoto ? 'var(--nv-text-tertiary)' : '#e8590c', color: '#fff', borderRadius: '8px', fontSize: '14px', fontWeight: '700', cursor: uploadingGalleryPhoto ? 'not-allowed' : 'pointer', letterSpacing: '1px', textTransform: 'uppercase', flexShrink: 0 }}>
                             {uploadingGalleryPhoto ? 'Uploading...' : '+ Add Photo'}
                             <input type="file" accept="image/*" style={{ display: 'none' }} disabled={uploadingGalleryPhoto} multiple onChange={async e => { for (const f of Array.from(e.target.files || [])) await uploadGalleryPhoto(f, undefined, undefined); e.target.value = '' }} />
                           </label>
                         </div>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '10px', fontSize: '12px', color: '#4b5563', cursor: 'pointer' }} title="Internal only photos are hidden from the owner portal">
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '10px', fontSize: '13px', color: 'var(--nv-text-secondary)', cursor: 'pointer' }} title="Internal only photos are hidden from the owner portal">
                           <input type="checkbox" checked={internalOnlyDraft} onChange={e => setInternalOnlyDraft(e.target.checked)} />
                           Internal only (hide from owner)
                         </label>
@@ -2591,16 +2588,16 @@ export default function Field() {
 
                       {/* Migration banner / button */}
                       {migration ? (
-                        <div style={{ background: migration.done ? '#0a1a0a' : '#141414', border: `1px solid ${migration.done ? '#1a4a1a' : '#2a2a2a'}`, borderRadius: '12px', padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                        <div style={{ background: migration.done ? 'var(--nv-green-bg)' : 'var(--nv-surface-alt)', border: `1px solid ${migration.done ? 'var(--nv-green-border)' : 'var(--nv-border-strong)'}`, borderRadius: '12px', padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                           {migration.done ? (
                             <>
-                              <span style={{ color: '#16a34a', fontSize: '13px', fontWeight: '700', flex: 1 }}>All photos optimized — load times are now faster.</span>
+                              <span style={{ color: 'var(--nv-green)', fontSize: '14px', fontWeight: '700', flex: 1 }}>All photos optimized — load times are now faster.</span>
                               <button onClick={() => setMigration(null)} style={s.btnSm()}>Dismiss</button>
                             </>
                           ) : (
                             <>
-                              <span style={{ color: '#4b5563', fontSize: '13px', flex: 1 }}>Optimizing {migration.processed} / {migration.total} photos...</span>
-                              <div style={{ width: '100px', height: '4px', background: '#222', borderRadius: '2px', overflow: 'hidden', flexShrink: 0 }}>
+                              <span style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', flex: 1 }}>Optimizing {migration.processed} / {migration.total} photos...</span>
+                              <div style={{ width: '100px', height: '4px', background: 'var(--nv-surface-inset)', borderRadius: '2px', overflow: 'hidden', flexShrink: 0 }}>
                                 <div style={{ height: '100%', background: '#e8590c', width: `${migration.total ? (migration.processed / migration.total) * 100 : 0}%`, transition: 'width 0.3s ease' }} />
                               </div>
                             </>
@@ -2615,11 +2612,11 @@ export default function Field() {
                       {/* Tag filter pills */}
                       {usedTags.length > 0 && (
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '1.25rem' }}>
-                          <button onClick={() => setPhotoTagFilter('all')} style={{ padding: '5px 12px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${photoTagFilter === 'all' ? '#e8590c' : '#2a2a2a'}`, background: photoTagFilter === 'all' ? '#2a1200' : '#141414', color: photoTagFilter === 'all' ? '#e8590c' : '#555' }}>
+                          <button onClick={() => setPhotoTagFilter('all')} style={{ padding: '5px 12px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${photoTagFilter === 'all' ? '#e8590c' : 'var(--nv-border-strong)'}`, background: photoTagFilter === 'all' ? '#fff7ed' : 'var(--nv-surface-alt)', color: photoTagFilter === 'all' ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)' }}>
                             All ({allPhotos.length})
                           </button>
                           {usedTags.map(t => (
-                            <button key={t} onClick={() => setPhotoTagFilter(prev => prev === t ? 'all' : t)} style={{ padding: '5px 12px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${photoTagFilter === t ? '#e8590c' : '#2a2a2a'}`, background: photoTagFilter === t ? '#2a1200' : '#141414', color: photoTagFilter === t ? '#e8590c' : '#555' }}>
+                            <button key={t} onClick={() => setPhotoTagFilter(prev => prev === t ? 'all' : t)} style={{ padding: '5px 12px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${photoTagFilter === t ? '#e8590c' : 'var(--nv-border-strong)'}`, background: photoTagFilter === t ? '#fff7ed' : 'var(--nv-surface-alt)', color: photoTagFilter === t ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)' }}>
                               {t} ({allPhotos.filter(p => p.tag === t).length})
                             </button>
                           ))}
@@ -2635,36 +2632,36 @@ export default function Field() {
 
                       {dates.map(date => (
                         <div key={date} style={{ marginBottom: '1.5rem' }}>
-                          <p style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', margin: '0 0 10px' }}>
+                          <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '2px', textTransform: 'uppercase', margin: '0 0 10px' }}>
                             {new Date(date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-                            <span style={{ color: '#374151', marginLeft: '8px' }}>{byDate[date].length} photo{byDate[date].length !== 1 ? 's' : ''}</span>
+                            <span style={{ color: 'var(--nv-text-primary)', marginLeft: '8px' }}>{byDate[date].length} photo{byDate[date].length !== 1 ? 's' : ''}</span>
                           </p>
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4px' }}>
                             {byDate[date].map((p, i) => (
-                              <div key={i} style={{ aspectRatio: '1', background: '#f9fafb', overflow: 'hidden', borderRadius: '4px', position: 'relative', cursor: 'pointer' }} onClick={() => openLightbox(filtered, filtered.indexOf(p))}>
+                              <div key={i} style={{ aspectRatio: '1', background: 'var(--nv-surface-alt)', overflow: 'hidden', borderRadius: '4px', position: 'relative', cursor: 'pointer' }} onClick={() => openLightbox(filtered, filtered.indexOf(p))}>
                                 {(photoUrls[tp(p.path)] || photoUrls[p.path])
                                   ? <img src={photoUrls[tp(p.path)] || photoUrls[p.path]} loading="lazy" decoding="async" onError={e => { const full = photoUrls[p.path]; if (full && e.target.src !== full) e.target.src = full }} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} alt={p.name} />
-                                  : <div style={{ width: '100%', height: '100%', background: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#374151', fontSize: '10px' }}>...</div>
+                                  : <div style={{ width: '100%', height: '100%', background: 'var(--nv-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--nv-text-primary)', fontSize: '12px' }}>...</div>
                                 }
                                 {/* Tag badge */}
                                 {p.tag && (
-                                  <div style={{ position: 'absolute', top: '4px', left: '4px', background: 'rgba(232,89,12,0.85)', color: '#fff', fontSize: '8px', fontWeight: '800', letterSpacing: '0.5px', textTransform: 'uppercase', padding: '2px 5px', borderRadius: '3px', lineHeight: '1.3', maxWidth: '65%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', backdropFilter: 'blur(2px)' }}>
+                                  <div style={{ position: 'absolute', top: '4px', left: '4px', background: 'rgba(232,89,12,0.85)', color: '#fff', fontSize: '12px', fontWeight: '800', letterSpacing: '0.5px', textTransform: 'uppercase', padding: '2px 5px', borderRadius: '3px', lineHeight: '1.3', maxWidth: '65%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', backdropFilter: 'blur(2px)' }}>
                                     {p.tag}
                                   </div>
                                 )}
                                 {p.caption && (
-                                  <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'linear-gradient(transparent, rgba(0,0,0,0.8))', padding: '16px 6px 4px', fontSize: '11px', color: '#ddd', lineHeight: '1.3', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'linear-gradient(transparent, rgba(0,0,0,0.8))', padding: '16px 6px 4px', fontSize: '12px', color: 'var(--nv-text-tertiary)', lineHeight: '1.3', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                     {p.caption}
                                   </div>
                                 )}
                                 <button
                                   type="button"
                                   onClick={e => { e.stopPropagation(); deletePhoto(p) }}
-                                  style={{ position: 'absolute', top: '4px', right: '4px', width: '22px', height: '22px', background: 'rgba(0,0,0,0.75)', border: 'none', borderRadius: '50%', color: deletingPhoto === p.path ? '#888' : '#ff6b6b', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}
+                                  style={{ position: 'absolute', top: '4px', right: '4px', width: '22px', height: '22px', background: 'rgba(0,0,0,0.75)', border: 'none', borderRadius: '50%', color: deletingPhoto === p.path ? 'var(--nv-text-tertiary)' : 'var(--nv-red)', fontSize: '13px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}
                                 >
                                   {deletingPhoto === p.path ? '…' : '✕'}
                                 </button>
-                                {p.internal_only && <div title="Hidden from the owner portal" style={{ position: 'absolute', top: '30px', right: '4px', background: 'rgba(17,24,39,0.85)', color: '#fde68a', fontSize: '8px', fontWeight: '800', letterSpacing: '0.5px', textTransform: 'uppercase', padding: '2px 5px', borderRadius: '3px', lineHeight: '1.3' }}>Internal</div>}
+                                {p.internal_only && <div title="Hidden from the owner portal" style={{ position: 'absolute', top: '30px', right: '4px', background: 'rgba(17,24,39,0.85)', color: '#fde68a', fontSize: '12px', fontWeight: '800', letterSpacing: '0.5px', textTransform: 'uppercase', padding: '2px 5px', borderRadius: '3px', lineHeight: '1.3' }}>Internal</div>}
                               </div>
                             ))}
                           </div>
@@ -2681,8 +2678,8 @@ export default function Field() {
                   const needsFuel = vehicleLogForm.log_type === 'Fuel Fill-up'
                   return (
                     <>
-                      {vehicleLogMsg && <div style={{ background: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '12px 16px', marginBottom: '1rem', fontSize: '13px', color: '#16a34a' }}>{vehicleLogMsg}</div>}
-                      {vehicleLogError && <div style={{ background: '#1a0000', border: '1px solid #fecaca', borderRadius: '8px', padding: '12px 16px', marginBottom: '1rem', fontSize: '13px', color: '#dc2626' }}>{vehicleLogError}</div>}
+                      {vehicleLogMsg && <div style={{ background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '8px', padding: '12px 16px', marginBottom: '1rem', fontSize: '14px', color: 'var(--nv-green)' }}>{vehicleLogMsg}</div>}
+                      {vehicleLogError && <div style={{ background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '8px', padding: '12px 16px', marginBottom: '1rem', fontSize: '14px', color: 'var(--nv-red)' }}>{vehicleLogError}</div>}
 
                       {assignedVehicles.length === 0 && (
                         <div style={s.empty}>No vehicles assigned to you yet. Contact your PM.</div>
@@ -2694,19 +2691,19 @@ export default function Field() {
                         const showForm = showVehicleLogForm === v.id
                         const lastMileage = logs.find(l => l.mileage)?.mileage
                         const lastOilChange = logs.find(l => l.log_type === 'Oil Change')
-                        const logTypeBadgeColor = t => t === 'Oil Change' ? '#f59e0b' : t === 'Damage Report' ? '#ef4444' : t === 'Monthly Photo' ? '#3b82f6' : t === 'Fuel Fill-up' ? '#22c55e' : t === 'Inspection' ? '#a78bfa' : '#888'
+                        const logTypeBadgeColor = t => t === 'Oil Change' ? 'var(--nv-yellow)' : t === 'Damage Report' ? 'var(--nv-red)' : t === 'Monthly Photo' ? 'var(--nv-blue)' : t === 'Fuel Fill-up' ? 'var(--nv-green)' : t === 'Inspection' ? '#7c3aed' : 'var(--nv-text-secondary)'
                         return (
                           <div key={v.id} style={s.card}>
                             {/* Vehicle header */}
                             <div style={{ marginBottom: '1rem' }}>
                               <h2 style={{ ...s.cardTitle, marginBottom: '4px' }}>{v.name}</h2>
-                              <p style={{ margin: 0, fontSize: '12px', color: '#6b7280' }}>
+                              <p style={{ margin: 0, fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                                 {[v.year, v.make, v.model].filter(Boolean).join(' ')}
                                 {v.color && ` · ${v.color}`}
                                 {v.license_plate && ` · ${v.license_plate}`}
                               </p>
                               {(lastMileage || lastOilChange) && (
-                                <p style={{ margin: '6px 0 0', fontSize: '12px', color: '#6b7280' }}>
+                                <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                                   {lastMileage && <span>{Number(lastMileage).toLocaleString()} mi last logged</span>}
                                   {lastMileage && lastOilChange && ' · '}
                                   {lastOilChange && <span>Last oil change {new Date(lastOilChange.log_date + 'T12:00:00').toLocaleDateString()}</span>}
@@ -2716,7 +2713,7 @@ export default function Field() {
 
                             {/* Log form */}
                             {showForm ? (
-                              <form onSubmit={e => submitVehicleLog(e, v.id)} style={{ background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '10px', padding: '1rem', marginBottom: '1rem' }}>
+                              <form onSubmit={e => submitVehicleLog(e, v.id)} style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '10px', padding: '1rem', marginBottom: '1rem' }}>
                                 <div style={{ ...s.grid2, marginBottom: '12px' }}>
                                   <div>
                                     <label style={s.label}>Log Type *</label>
@@ -2771,16 +2768,16 @@ export default function Field() {
 
                             {isExpanded && (
                               <div>
-                                {logs.length === 0 && <p style={{ fontSize: '13px', color: '#6b7280', margin: 0 }}>No logs yet.</p>}
+                                {logs.length === 0 && <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: 0 }}>No logs yet.</p>}
                                 {logs.map(l => (
-                                  <div key={l.id} style={{ padding: '10px 0', borderTop: '1px solid #1a1a1a' }}>
+                                  <div key={l.id} style={{ padding: '10px 0', borderTop: '1px solid var(--nv-border)' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px', flexWrap: 'wrap' }}>
-                                      <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#f3f4f6', color: logTypeBadgeColor(l.log_type), border: '1px solid #d1d5db' }}>{vehicleLogLabel(l.log_type)}</span>
-                                      <span style={{ fontSize: '12px', color: '#6b7280' }}>{new Date(l.log_date + 'T12:00:00').toLocaleDateString()}</span>
-                                      {l.mileage && <span style={{ fontSize: '12px', color: '#6b7280' }}>{Number(l.mileage).toLocaleString()} mi</span>}
-                                      {l.fuel_gallons && <span style={{ fontSize: '12px', color: '#6b7280' }}>{l.fuel_gallons} gal · ${Number(l.fuel_cost || 0).toFixed(2)}</span>}
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: 'var(--nv-surface-inset)', color: logTypeBadgeColor(l.log_type), border: '1px solid var(--nv-border-strong)' }}>{vehicleLogLabel(l.log_type)}</span>
+                                      <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{new Date(l.log_date + 'T12:00:00').toLocaleDateString()}</span>
+                                      {l.mileage && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{Number(l.mileage).toLocaleString()} mi</span>}
+                                      {l.fuel_gallons && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{l.fuel_gallons} gal · ${Number(l.fuel_cost || 0).toFixed(2)}</span>}
                                     </div>
-                                    {l.notes && <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#777' }}>{l.notes}</p>}
+                                    {l.notes && <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>{l.notes}</p>}
                                     {l.photo_url && <button style={{ ...s.btnSm('gray'), marginTop: '6px' }} onClick={() => openVehiclePhoto(l.photo_url)}>View Photo</button>}
                                   </div>
                                 ))}
@@ -2796,16 +2793,16 @@ export default function Field() {
                 {/* TOOLS */}
                 {activeTab === 'tools' && (() => {
                   const LOG_TYPE_LABELS = { checkin: 'Check In', checkout: 'Checked Out', damage: 'Damage Report', lost: 'Report Lost', maintenance: 'Needs Maintenance', repair: 'Sent for Repair', found: 'Found / Recovered' }
-                  const TOOL_STATUS_PILL = { lost: { label: 'Lost', color: '#dc2626' }, repair: { label: 'In Repair', color: '#2563eb' } }
+                  const TOOL_STATUS_PILL = { lost: { label: 'Lost', color: 'var(--nv-red)' }, repair: { label: 'In Repair', color: 'var(--nv-blue)' } }
                   return (
                     <>
-                      {toolLogMsg && <div style={{ padding: '12px 16px', borderRadius: '8px', marginBottom: '1rem', fontSize: '13px', background: '#dcfce7', color: '#16a34a', border: '1px solid #bbf7d0' }}>{toolLogMsg}</div>}
-                      {toolLogError && <div style={{ padding: '12px 16px', borderRadius: '8px', marginBottom: '1rem', fontSize: '13px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}>{toolLogError}</div>}
-                      {purchaseToolMsg && <div style={{ padding: '12px 16px', borderRadius: '8px', marginBottom: '1rem', fontSize: '13px', background: '#dcfce7', color: '#16a34a', border: '1px solid #bbf7d0' }}>{purchaseToolMsg}</div>}
+                      {toolLogMsg && <div style={{ padding: '12px 16px', borderRadius: '8px', marginBottom: '1rem', fontSize: '14px', background: 'var(--nv-green-bg)', color: 'var(--nv-green)', border: '1px solid var(--nv-green-border)' }}>{toolLogMsg}</div>}
+                      {toolLogError && <div style={{ padding: '12px 16px', borderRadius: '8px', marginBottom: '1rem', fontSize: '14px', background: 'var(--nv-red-bg)', color: 'var(--nv-red)', border: '1px solid var(--nv-red-border)' }}>{toolLogError}</div>}
+                      {purchaseToolMsg && <div style={{ padding: '12px 16px', borderRadius: '8px', marginBottom: '1rem', fontSize: '14px', background: 'var(--nv-green-bg)', color: 'var(--nv-green)', border: '1px solid var(--nv-green-border)' }}>{purchaseToolMsg}</div>}
 
                       {/* Purchase tool */}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                        <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>{myTools.length} tool{myTools.length !== 1 ? 's' : ''} assigned to you</p>
+                        <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{myTools.length} tool{myTools.length !== 1 ? 's' : ''} assigned to you</p>
                         <button style={s.btnSm('orange')} onClick={() => setShowPurchaseToolForm(v => !v)}>{showPurchaseToolForm ? 'Cancel' : '+ Log Tool Purchase'}</button>
                       </div>
 
@@ -2899,7 +2896,7 @@ export default function Field() {
                       )}
 
                       {myTools.length === 0 && !showPurchaseToolForm && (
-                        <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '3rem', textAlign: 'center', color: '#6b7280', fontSize: '14px' }}>
+                        <div style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', padding: '3rem', textAlign: 'center', color: 'var(--nv-text-secondary)', fontSize: '14px' }}>
                           No tools checked out to you. Use the button above to log a tool you purchased.
                         </div>
                       )}
@@ -2909,16 +2906,16 @@ export default function Field() {
                         const logs = toolLogsField[tool.id] || []
                         const isLogging = showToolLogForm === tool.id
                         return (
-                          <div key={tool.id} style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', marginBottom: '10px', overflow: 'hidden' }}>
+                          <div key={tool.id} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', marginBottom: '10px', overflow: 'hidden' }}>
                             <div style={{ padding: '14px 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                               <div>
-                                <p style={{ margin: '0 0 4px', fontSize: '15px', fontWeight: '700', color: '#111827' }}>{tool.name}{TOOL_STATUS_PILL[tool.status] && <span style={{ marginLeft: '8px', fontSize: '11px', fontWeight: 700, color: TOOL_STATUS_PILL[tool.status].color }}>· {TOOL_STATUS_PILL[tool.status].label}</span>}</p>
-                                <p style={{ margin: 0, fontSize: '12px', color: '#6b7280' }}>
+                                <p style={{ margin: '0 0 4px', fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{tool.name}{TOOL_STATUS_PILL[tool.status] && <span style={{ marginLeft: '8px', fontSize: '12px', fontWeight: 700, color: TOOL_STATUS_PILL[tool.status].color }}>· {TOOL_STATUS_PILL[tool.status].label}</span>}</p>
+                                <p style={{ margin: 0, fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                                   {[tool.brand, tool.model].filter(Boolean).join(' ')}
                                   {tool.serial_number && ` · SN: ${tool.serial_number}`}
                                   {tool.job_site && ` · ${tool.job_site}`}
                                 </p>
-                                <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#6b7280' }}>{tool.category} · Condition: <span style={{ color: tool.condition === 'good' ? '#4ade80' : tool.condition === 'fair' ? '#f59e0b' : '#ef4444' }}>{tool.condition}</span></p>
+                                <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{tool.category} · Condition: <span style={{ color: tool.condition === 'good' ? 'var(--nv-green)' : tool.condition === 'fair' ? 'var(--nv-yellow)' : 'var(--nv-red)' }}>{tool.condition}</span></p>
                               </div>
                               <div style={{ display: 'flex', gap: '8px', flexShrink: 0, marginLeft: '12px' }}>
                                 <button style={s.btnSm('orange')} onClick={() => { setShowToolLogForm(isLogging ? null : tool.id); setExpandedToolFieldId(null) }}>Log</button>
@@ -2927,7 +2924,7 @@ export default function Field() {
                             </div>
 
                             {isLogging && (
-                              <div style={{ borderTop: '1px solid #1e1e1e', padding: '1rem 1.25rem', background: '#f9fafb' }}>
+                              <div style={{ borderTop: '1px solid var(--nv-border)', padding: '1rem 1.25rem', background: 'var(--nv-surface-alt)' }}>
                                 <form onSubmit={e => submitToolLog(e, tool)}>
                                   <div style={{ marginBottom: '12px' }}>
                                     <label style={s.label}>Action</label>
@@ -2955,13 +2952,13 @@ export default function Field() {
                             )}
 
                             {isExpanded && (
-                              <div style={{ borderTop: '1px solid #1e1e1e', padding: '1rem 1.25rem', background: '#f9fafb' }}>
-                                {logs.length === 0 ? <p style={{ color: '#6b7280', fontSize: '13px', margin: 0 }}>No history yet.</p> : logs.map(l => (
-                                  <div key={l.id} style={{ padding: '8px 0', borderBottom: '1px solid #f3f4f6' }}>
+                              <div style={{ borderTop: '1px solid var(--nv-border)', padding: '1rem 1.25rem', background: 'var(--nv-surface-alt)' }}>
+                                {logs.length === 0 ? <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', margin: 0 }}>No history yet.</p> : logs.map(l => (
+                                  <div key={l.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--nv-border-dim)' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                      <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: '#f3f4f6', color: l.log_type === 'checkin' ? '#4ade80' : l.log_type === 'checkout' ? '#f59e0b' : l.log_type === 'lost' ? '#ef4444' : '#888', border: '1px solid #d1d5db' }}>{LOG_TYPE_LABELS[l.log_type] || l.log_type}</span>
-                                      <span style={{ fontSize: '12px', color: '#6b7280' }}>{new Date(l.log_date + 'T12:00:00').toLocaleDateString()}</span>
-                                      {l.notes && <span style={{ fontSize: '12px', color: '#777' }}>· {l.notes}</span>}
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: 'var(--nv-surface-inset)', color: l.log_type === 'checkin' ? 'var(--nv-green)' : l.log_type === 'checkout' ? 'var(--nv-yellow)' : l.log_type === 'lost' ? 'var(--nv-red)' : 'var(--nv-text-tertiary)', border: '1px solid var(--nv-border-strong)' }}>{LOG_TYPE_LABELS[l.log_type] || l.log_type}</span>
+                                      <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{new Date(l.log_date + 'T12:00:00').toLocaleDateString()}</span>
+                                      {l.notes && <span style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>· {l.notes}</span>}
                                     </div>
                                   </div>
                                 ))}
@@ -2979,9 +2976,9 @@ export default function Field() {
                   const weekDays = lookaheadDays(lookaheadWeekStart)
                   const todayStr = localToday()
                   const fmtShort = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
-                  const smallBtn = { background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '5px', color: '#777', fontSize: '11px', cursor: 'pointer', padding: '3px 8px' }
+                  const smallBtn = { background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '5px', color: 'var(--nv-text-tertiary)', fontSize: '12px', cursor: 'pointer', padding: '3px 8px' }
                   const copyBtn = (
-                    <button onClick={copyLAFromLastWeek} disabled={copyingLA} style={{ padding: '7px 14px', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '8px', color: '#4b5563', fontSize: '13px', fontWeight: '700', cursor: copyingLA ? 'default' : 'pointer' }}>
+                    <button onClick={copyLAFromLastWeek} disabled={copyingLA} style={{ padding: '7px 14px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', color: 'var(--nv-text-secondary)', fontSize: '14px', fontWeight: '700', cursor: copyingLA ? 'default' : 'pointer' }}>
                       {copyingLA ? 'Copying...' : 'Copy from last week'}
                     </button>
                   )
@@ -2989,18 +2986,18 @@ export default function Field() {
                     <div>
                       {/* Week navigation */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                        <button onClick={() => shiftLookaheadWeek(-1)} style={{ padding: '7px 14px', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '8px', color: '#4b5563', fontSize: '13px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>{IC.arrowL} Prev</button>
-                        <span style={{ fontSize: '12px', fontWeight: '700', color: '#666', textAlign: 'center' }}>
+                        <button onClick={() => shiftLookaheadWeek(-1)} style={{ padding: '7px 14px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', color: 'var(--nv-text-secondary)', fontSize: '14px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>{IC.arrowL} Prev</button>
+                        <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-secondary)', textAlign: 'center' }}>
                           {fmtShort(weekDays[0])}
                           {' – '}
                           {new Date(weekDays[weekDays.length - 1] + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
                         </span>
-                        <button onClick={() => shiftLookaheadWeek(1)} style={{ padding: '7px 14px', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '8px', color: '#4b5563', fontSize: '13px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>Next {IC.arrowR}</button>
+                        <button onClick={() => shiftLookaheadWeek(1)} style={{ padding: '7px 14px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', color: 'var(--nv-text-secondary)', fontSize: '14px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>Next {IC.arrowR}</button>
                       </div>
 
                       {!lookahead ? (
                         <div style={s.card}>
-                          <p style={{ color: '#666', fontSize: '14px', marginBottom: '1rem', textAlign: 'center', margin: '0 0 1rem' }}>No lookahead created for this week yet.</p>
+                          <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', marginBottom: '1rem', textAlign: 'center', margin: '0 0 1rem' }}>No lookahead created for this week yet.</p>
                           <button onClick={createLookahead} style={{ ...s.btn, width: '100%', textAlign: 'center', marginBottom: '8px' }}>Start This Week's Lookahead</button>
                           <div style={{ display: 'flex', justifyContent: 'center' }}>{copyBtn}</div>
                         </div>
@@ -3009,13 +3006,13 @@ export default function Field() {
                           <div style={{ marginBottom: '1rem' }}>
                             <WorkflowBar lookahead={lookahead} />
                             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
-                              <button onClick={printLookahead} style={{ padding: '7px 14px', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '8px', color: '#4b5563', fontSize: '13px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>{IC.dnload} Download PDF</button>
+                              <button onClick={printLookahead} style={{ padding: '7px 14px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', color: 'var(--nv-text-secondary)', fontSize: '14px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>{IC.dnload} Download PDF</button>
                               {copyBtn}
                               <button
                                 onClick={submitLookaheadFromField}
                                 disabled={submittingLA || lookaheadActivities.length === 0 || (lookahead.status && lookahead.status !== 'draft')}
                                 title={lookahead.status === 'submitted' ? 'Waiting for PM review. Activities are locked until the PM approves it or sends it back.' : lookahead.status === 'approved' ? 'Reviewed by the PM. Ask the PM to send it back to change it.' : undefined}
-                                style={{ padding: '7px 16px', background: submittingLA || lookaheadActivities.length === 0 || (lookahead.status && lookahead.status !== 'draft') ? '#2a2a2a' : '#e8590c', border: 'none', borderRadius: '8px', color: submittingLA || lookaheadActivities.length === 0 || (lookahead.status && lookahead.status !== 'draft') ? '#555' : '#fff', fontSize: '13px', fontWeight: '700', cursor: submittingLA || lookaheadActivities.length === 0 || (lookahead.status && lookahead.status !== 'draft') ? 'default' : 'pointer' }}
+                                style={{ padding: '7px 16px', background: submittingLA || lookaheadActivities.length === 0 || (lookahead.status && lookahead.status !== 'draft') ? 'var(--nv-surface-inset)' : '#e8590c', border: 'none', borderRadius: '8px', color: submittingLA || lookaheadActivities.length === 0 || (lookahead.status && lookahead.status !== 'draft') ? 'var(--nv-text-secondary)' : '#fff', fontSize: '14px', fontWeight: '700', cursor: submittingLA || lookaheadActivities.length === 0 || (lookahead.status && lookahead.status !== 'draft') ? 'default' : 'pointer' }}
                               >
                                 {submittingLA ? 'Submitting...' : lookahead.status === 'submitted' ? 'Submitted — waiting for PM' : lookahead.status === 'approved' ? 'Reviewed by PM' : lookahead.returned_at ? 'Re-submit to PM' : 'Submit to PM'}
                               </button>
@@ -3030,12 +3027,12 @@ export default function Field() {
                             const wkConstraints = wkActs.filter(hasOpenConstraint).length
                             return (
                             <div key={w} style={{ marginBottom: '1.25rem' }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', paddingBottom: '6px', borderBottom: '1px solid #f3f4f6' }}>
-                                <span style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Week {w + 1} — {fmtShort(wkDays[0])} – {fmtShort(wkDays[wkDays.length - 1])}</span>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', paddingBottom: '6px', borderBottom: '1px solid var(--nv-border-dim)' }}>
+                                <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Week {w + 1} — {fmtShort(wkDays[0])} – {fmtShort(wkDays[wkDays.length - 1])}</span>
                                 <span style={{ display: 'flex', gap: '10px' }}>
-                                  {wkManpower > 0 && <span style={{ fontSize: '11px', color: '#6b7280' }}>{wkManpower} workers</span>}
-                                  {wkInspections > 0 && <span style={{ fontSize: '11px', color: '#f59e0b' }}>⚠ {wkInspections} inspection{wkInspections > 1 ? 's' : ''}</span>}
-                                  {wkConstraints > 0 && <span style={{ fontSize: '11px', color: '#b91c1c' }}>{wkConstraints} open constraint{wkConstraints > 1 ? 's' : ''}</span>}
+                                  {wkManpower > 0 && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{wkManpower} workers</span>}
+                                  {wkInspections > 0 && <span style={{ fontSize: '12px', color: 'var(--nv-yellow)' }}>⚠ {wkInspections} inspection{wkInspections > 1 ? 's' : ''}</span>}
+                                  {wkConstraints > 0 && <span style={{ fontSize: '12px', color: 'var(--nv-red)' }}>{wkConstraints} open constraint{wkConstraints > 1 ? 's' : ''}</span>}
                                 </span>
                               </div>
                               <div style={{ overflowX: 'auto', marginBottom: '0.5rem' }}>
@@ -3046,49 +3043,49 @@ export default function Field() {
                                     const weekend = !isToday && isWeekend(dateStr)
                                     const wx = laForecast[dateStr]
                                     return (
-                                      <div key={dateStr} style={{ background: weekend ? '#f3f4f6' : '#ffffff', border: `1px solid ${isToday ? '#fdba74' : '#e5e7eb'}`, borderRadius: '10px', padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                      <div key={dateStr} style={{ background: weekend ? 'var(--nv-surface-inset)' : 'var(--nv-surface)', border: `1px solid ${isToday ? '#fdba74' : 'var(--nv-border)'}`, borderRadius: '10px', padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                                         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '4px', gap: '4px' }}>
                                           <div>
-                                            <div style={{ fontSize: '12px', fontWeight: '700', color: isToday ? '#e8590c' : '#374151' }}>
+                                            <div style={{ fontSize: '13px', fontWeight: '700', color: isToday ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)' }}>
                                               {new Date(dateStr + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}
-                                              {' '}<span style={{ fontWeight: '400', color: '#9ca3af' }}>{fmtShort(dateStr)}</span>
+                                              {' '}<span style={{ fontWeight: '400', color: 'var(--nv-text-tertiary)' }}>{fmtShort(dateStr)}</span>
                                             </div>
-                                            {isToday && <div style={{ fontSize: '9px', fontWeight: '700', color: '#e8590c', letterSpacing: '0.5px', textTransform: 'uppercase' }}>Today</div>}
+                                            {isToday && <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-orange-text)', letterSpacing: '0.5px', textTransform: 'uppercase' }}>Today</div>}
                                             <DayWeather day={wx} align="flex-start" />
                                           </div>
-                                          <button onClick={() => openAddLAActivity(dateStr)} style={{ background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '5px', color: '#6b7280', fontSize: '11px', fontWeight: '700', cursor: 'pointer', padding: '3px 7px', flexShrink: 0 }}>+</button>
+                                          <button onClick={() => openAddLAActivity(dateStr)} style={{ background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '5px', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '700', cursor: 'pointer', padding: '3px 7px', flexShrink: 0 }}>+</button>
                                         </div>
-                                        {dayActs.length === 0 && <div style={{ fontSize: '11px', color: '#d1d5db', textAlign: 'center', padding: '8px 0' }}>—</div>}
+                                        {dayActs.length === 0 && <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', textAlign: 'center', padding: '8px 0' }}>—</div>}
                                         {dayActs.map(act => {
-                                          const tc = act.responsible_type === 'sub' ? { bg: '#eff6ff', fg: '#1d4ed8', bd: '#bfdbfe' } : act.responsible_type === 'other' ? { bg: '#fff7ed', fg: '#c2410c', bd: '#fed7aa' } : { bg: '#f0fdf4', fg: '#15803d', bd: '#bbf7d0' }
+                                          const tc = act.responsible_type === 'sub' ? { bg: 'var(--nv-blue-bg)', fg: 'var(--nv-blue)', bd: 'var(--nv-blue-border)' } : act.responsible_type === 'other' ? { bg: '#fff7ed', fg: 'var(--nv-orange-text)', bd: '#fed7aa' } : { bg: 'var(--nv-green-bg)', fg: 'var(--nv-green)', bd: 'var(--nv-green-border)' }
                                           const rain = rainFlagged(act, wx)
                                           const cold = coldFlagged(act, wx)
                                           const span = dayOfRange(act, dateStr)
                                           return (
-                                            <div key={act.id} style={{ background: tc.bg, border: `1px solid ${rain ? '#fca5a5' : cold ? '#93c5fd' : tc.bd}`, borderRadius: '8px', padding: '8px', opacity: act.status === 'done' ? 0.65 : 1 }}>
+                                            <div key={act.id} style={{ background: tc.bg, border: `1px solid ${rain ? 'var(--nv-red-border)' : cold ? 'var(--nv-blue-border)' : tc.bd}`, borderRadius: '8px', padding: '8px', opacity: act.status === 'done' ? 0.65 : 1 }}>
                                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '4px' }}>
                                                 <div style={{ flex: 1, minWidth: 0 }}>
-                                                  <div style={{ fontSize: '12px', fontWeight: '700', color: '#111827', marginBottom: '4px', textDecoration: act.status === 'done' ? 'line-through' : 'none', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{act.description}</div>
-                                                  {act.location && <div style={{ fontSize: '10px', color: '#6b7280', marginBottom: '4px' }}>{act.location}</div>}
+                                                  <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--nv-text-primary)', marginBottom: '4px', textDecoration: act.status === 'done' ? 'line-through' : 'none', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{act.description}</div>
+                                                  {act.location && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginBottom: '4px' }}>{act.location}</div>}
                                                   <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
                                                     <StatusChip status={act.status} onChange={status => patchLAActivity(act, { status })} />
-                                                    {span && <span style={{ fontSize: '10px', color: '#4b5563', padding: '1px 6px', borderRadius: '99px', background: '#ffffff', border: '1px solid #d1d5db' }}>{span}</span>}
+                                                    {span && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', padding: '1px 6px', borderRadius: '99px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)' }}>{span}</span>}
                                                     {rain && <RainTag />}
                                                     {cold && <ColdTag low={wx?.low} />}
-                                                    <span style={{ fontSize: '10px', fontWeight: '700', padding: '1px 6px', borderRadius: '99px', background: tc.bg, color: tc.fg, border: `1px solid ${tc.bd}` }}>
+                                                    <span style={{ fontSize: '12px', fontWeight: '700', padding: '1px 6px', borderRadius: '99px', background: tc.bg, color: tc.fg, border: `1px solid ${tc.bd}` }}>
                                                       {responsibleLabel(act, lookaheadContracts)}
                                                     </span>
-                                                    {act.manpower > 0 && <span style={{ fontSize: '10px', color: '#4b5563', padding: '1px 6px', borderRadius: '99px', background: '#ffffff', border: '1px solid #d1d5db' }}>{act.manpower} ppl</span>}
-                                                    {act.inspection_required && <span style={{ fontSize: '10px', color: '#b45309', padding: '1px 6px', borderRadius: '99px', background: '#fffbeb', border: '1px solid #fde68a' }}>Insp</span>}
-                                                    {act.committed && <span style={{ fontSize: '10px', color: '#15803d', padding: '1px 6px', borderRadius: '99px', background: '#f0fdf4', border: '1px solid #bbf7d0' }}>✓</span>}
-                                                    {(act.additional_companies || []).length > 0 && <span style={{ fontSize: '10px', color: '#7e22ce', padding: '1px 6px', borderRadius: '99px', background: '#faf5ff', border: '1px solid #e9d5ff' }}>+{act.additional_companies.length}</span>}
+                                                    {act.manpower > 0 && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', padding: '1px 6px', borderRadius: '99px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)' }}>{act.manpower} ppl</span>}
+                                                    {act.inspection_required && <span style={{ fontSize: '12px', color: 'var(--nv-yellow)', padding: '1px 6px', borderRadius: '99px', background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)' }}>Insp</span>}
+                                                    {act.committed && <span style={{ fontSize: '12px', color: 'var(--nv-green)', padding: '1px 6px', borderRadius: '99px', background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)' }}>✓</span>}
+                                                    {(act.additional_companies || []).length > 0 && <span style={{ fontSize: '12px', color: '#7e22ce', padding: '1px 6px', borderRadius: '99px', background: '#faf5ff', border: '1px solid #e9d5ff' }}>+{act.additional_companies.length}</span>}
                                                   </div>
-                                                  {act.constraints && <div style={{ fontSize: '10px', color: hasOpenConstraint(act) ? '#b91c1c' : '#6b7280', marginTop: '4px' }}>⚠ {act.constraints}</div>}
-                                                  {act.constraints_notes && <div style={{ fontSize: '10px', color: '#4b5563', marginTop: '4px', fontStyle: 'italic' }}>{act.constraints_notes}</div>}
+                                                  {act.constraints && <div style={{ fontSize: '12px', color: hasOpenConstraint(act) ? 'var(--nv-red)' : 'var(--nv-text-secondary)', marginTop: '4px' }}>⚠ {act.constraints}</div>}
+                                                  {act.constraints_notes && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '4px', fontStyle: 'italic' }}>{act.constraints_notes}</div>}
                                                 </div>
                                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', flexShrink: 0 }}>
                                                   <button onClick={() => openEditLAActivity(act)} style={smallBtn}>Edit</button>
-                                                  <button onClick={() => deleteLAActivity(act.id)} style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '4px', color: '#dc2626', fontSize: '10px', cursor: 'pointer', padding: '2px 5px' }}>✕</button>
+                                                  <button className="nv-del" onClick={() => deleteLAActivity(act.id)} style={{ background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '4px', color: 'var(--nv-red)', fontSize: '12px', cursor: 'pointer', padding: '2px 5px' }}>✕</button>
                                                   <button onClick={() => duplicateLAActivity(act)} style={smallBtn}>Copy</button>
                                                 </div>
                                               </div>
@@ -3111,10 +3108,10 @@ export default function Field() {
                 {/* LOOKAHEAD ACTIVITY MODAL */}
                 {showLAModal && (
                   <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.82)', zIndex: 9000, display: 'flex', alignItems: 'flex-end' }} onClick={e => { if (e.target === e.currentTarget) setShowLAModal(false) }}>
-                    <div style={{ background: '#ffffff', border: '1px solid #d1d5db', borderRadius: '20px 20px 0 0', width: '100%', maxWidth: '760px', margin: '0 auto', padding: '1.75rem', maxHeight: '85vh', overflowY: 'auto' }}>
+                    <div style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '20px 20px 0 0', width: '100%', maxWidth: '760px', margin: '0 auto', padding: '1.75rem', maxHeight: '85vh', overflowY: 'auto' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                        <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#111827' }}>{editingLAActivity ? 'Edit Activity' : 'Add Activity'}</h3>
-                        <button onClick={() => setShowLAModal(false)} style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '20px', cursor: 'pointer', padding: '4px 8px', lineHeight: 1 }}>✕</button>
+                        <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>{editingLAActivity ? 'Edit Activity' : 'Add Activity'}</h3>
+                        <button onClick={() => setShowLAModal(false)} style={{ background: 'none', border: 'none', color: 'var(--nv-text-secondary)', fontSize: '20px', cursor: 'pointer', padding: '4px 8px', lineHeight: 1 }}>✕</button>
                       </div>
 
                       <div style={{ marginBottom: '1rem' }}>
@@ -3166,8 +3163,8 @@ export default function Field() {
                         <label style={s.label}>Additional Companies on Site</label>
                         {(laForm.additional_companies || []).map((co, idx) => (
                           <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                            <span style={{ flex: 1, fontSize: '13px', color: '#374151', background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: '7px', padding: '7px 10px' }}>{co.name}{co.manpower ? ` — ${co.manpower} people` : ''}</span>
-                            <button onClick={() => setLaForm(f => ({ ...f, additional_companies: f.additional_companies.filter((_, i) => i !== idx) }))} style={{ background: 'none', border: 'none', color: '#6b7280', cursor: 'pointer', fontSize: '16px', lineHeight: 1, padding: '4px' }}>✕</button>
+                            <span style={{ flex: 1, fontSize: '14px', color: 'var(--nv-text-primary)', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '7px', padding: '7px 10px' }}>{co.name}{co.manpower ? ` — ${co.manpower} people` : ''}</span>
+                            <button onClick={() => setLaForm(f => ({ ...f, additional_companies: f.additional_companies.filter((_, i) => i !== idx) }))} style={{ background: 'none', border: 'none', color: 'var(--nv-text-secondary)', cursor: 'pointer', fontSize: '16px', lineHeight: 1, padding: '4px' }}>✕</button>
                           </div>
                         ))}
                         <div style={{ display: 'flex', gap: '6px' }}>
@@ -3175,7 +3172,7 @@ export default function Field() {
                           <input type="number" value={newLACoManpower} onChange={e => setNewLACoManpower(e.target.value)} style={{ ...s.input, flex: 1 }} placeholder="Manpower (# people)" min="0" />
                           <button
                             onClick={() => { if (!newLACoName.trim()) return; setLaForm(f => ({ ...f, additional_companies: [...(f.additional_companies || []), { name: newLACoName.trim(), manpower: newLACoManpower ? parseInt(newLACoManpower) : null }] })); setNewLACoName(''); setNewLACoManpower('') }}
-                            style={{ background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '8px', color: '#4b5563', fontSize: '12px', fontWeight: '700', cursor: 'pointer', padding: '0 12px', whiteSpace: 'nowrap', flexShrink: 0 }}
+                            style={{ background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', color: 'var(--nv-text-secondary)', fontSize: '13px', fontWeight: '700', cursor: 'pointer', padding: '0 12px', whiteSpace: 'nowrap', flexShrink: 0 }}
                           >+ Add</button>
                         </div>
                       </div>
@@ -3190,9 +3187,9 @@ export default function Field() {
                           <div key={key}>
                             <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
                               <input type="checkbox" checked={!!laForm[key]} onChange={e => setLaForm(f => ({ ...f, [key]: e.target.checked }))} style={{ accentColor: '#e8590c', width: '16px', height: '16px', flexShrink: 0 }} />
-                              <span style={{ fontSize: '13px', color: '#4b5563' }}>{label}</span>
+                              <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{label}</span>
                             </label>
-                            {help && <div style={{ fontSize: '11px', color: '#6b7280', margin: '2px 0 0 26px', lineHeight: 1.4 }}>{help}</div>}
+                            {help && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', margin: '2px 0 0 26px', lineHeight: 1.4 }}>{help}</div>}
                           </div>
                         ))}
                       </div>
@@ -3207,17 +3204,17 @@ export default function Field() {
                       </div>
 
                       {laError && (
-                        <div style={{ marginBottom: '1rem', padding: '10px 12px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '8px', color: '#b91c1c', fontSize: '13px' }}>
+                        <div style={{ marginBottom: '1rem', padding: '10px 12px', background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '8px', color: 'var(--nv-red)', fontSize: '14px' }}>
                           Could not save: {laError}
                         </div>
                       )}
 
                       <div style={{ display: 'flex', gap: '8px' }}>
-                        <button onClick={() => setShowLAModal(false)} style={{ flex: 1, padding: '12px', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '10px', color: '#6b7280', fontSize: '14px', fontWeight: '700', cursor: 'pointer' }}>Cancel</button>
+                        <button onClick={() => setShowLAModal(false)} style={{ flex: 1, padding: '12px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border-strong)', borderRadius: '10px', color: 'var(--nv-text-secondary)', fontSize: '14px', fontWeight: '700', cursor: 'pointer' }}>Cancel</button>
                         <button
                           onClick={saveLAActivity}
                           disabled={savingLA || !!activityProblem(laForm)}
-                          style={{ flex: 2, padding: '12px', background: savingLA || activityProblem(laForm) ? '#2a2a2a' : '#e8590c', border: 'none', borderRadius: '10px', color: savingLA || activityProblem(laForm) ? '#555' : '#fff', fontSize: '14px', fontWeight: '700', cursor: savingLA || activityProblem(laForm) ? 'default' : 'pointer' }}
+                          style={{ flex: 2, padding: '12px', background: savingLA || activityProblem(laForm) ? 'var(--nv-surface-inset)' : '#e8590c', border: 'none', borderRadius: '10px', color: savingLA || activityProblem(laForm) ? 'var(--nv-text-secondary)' : '#fff', fontSize: '14px', fontWeight: '700', cursor: savingLA || activityProblem(laForm) ? 'default' : 'pointer' }}
                         >
                           {savingLA ? 'Saving...' : editingLAActivity ? 'Update Activity' : 'Add Activity'}
                         </button>
@@ -3229,11 +3226,11 @@ export default function Field() {
 
                 {activeTab === 'maintenance' && profile?.full_name?.toLowerCase() === 'landon moore' && (
                   <div style={{ padding: '0 0 2rem' }}>
-                    <form onSubmit={submitMaintenanceReport} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '20px', marginBottom: '24px' }}>
-                      <div style={{ fontSize: '13px', fontWeight: '800', color: '#111827', marginBottom: '16px', letterSpacing: '-0.2px' }}>New Maintenance Report</div>
+                    <form onSubmit={submitMaintenanceReport} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', padding: '20px', marginBottom: '24px' }}>
+                      <div style={{ fontSize: '14px', fontWeight: '800', color: 'var(--nv-text-primary)', marginBottom: '16px', letterSpacing: '-0.2px' }}>New Maintenance Report</div>
                       <div style={{ ...s.grid2, marginBottom: '14px' }} className="rx-grid-2">
                         <div>
-                          <label style={s.label}>Date <span style={{ color: '#dc2626' }}>*</span></label>
+                          <label style={s.label}>Date <span style={{ color: 'var(--nv-red)' }}>*</span></label>
                           <input type="date" style={s.input} value={maintenanceForm.report_date} onChange={e => setMaintenanceForm(f => ({ ...f, report_date: e.target.value }))} required />
                         </div>
                         <div>
@@ -3242,7 +3239,7 @@ export default function Field() {
                         </div>
                       </div>
                       <div style={{ marginBottom: '14px' }}>
-                        <label style={s.label}>Equipment <span style={{ color: '#dc2626' }}>*</span></label>
+                        <label style={s.label}>Equipment <span style={{ color: 'var(--nv-red)' }}>*</span></label>
                         <select style={s.input} value={maintenanceForm.equipment_name} onChange={e => setMaintenanceForm(f => ({ ...f, equipment_name: e.target.value }))} required>
                           <option value="">Select equipment…</option>
                           <option>Cat Mini Excavator 2025 Model 304-07 Serial AN405295</option>
@@ -3252,22 +3249,22 @@ export default function Field() {
                         </select>
                       </div>
                       <div style={{ marginBottom: '14px' }}>
-                        <label style={s.label}>Work Performed <span style={{ color: '#dc2626' }}>*</span></label>
+                        <label style={s.label}>Work Performed <span style={{ color: 'var(--nv-red)' }}>*</span></label>
                         <textarea style={{ ...s.input, minHeight: '110px', resize: 'vertical' }} value={maintenanceForm.description} onChange={e => setMaintenanceForm(f => ({ ...f, description: e.target.value }))} placeholder="Oil change, filter replacement, greased fittings, inspected tracks…" required />
                       </div>
                       <div style={{ marginBottom: '16px' }}>
                         <label style={s.label}>Photos</label>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 16px', background: uploadingMxPhoto ? '#f3f4f6' : '#fff', color: uploadingMxPhoto ? '#9ca3af' : '#374151', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: uploadingMxPhoto ? 'not-allowed' : 'pointer', letterSpacing: '1px', textTransform: 'uppercase' }}>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 16px', background: uploadingMxPhoto ? 'var(--nv-surface-inset)' : 'var(--nv-surface)', color: uploadingMxPhoto ? 'var(--nv-text-tertiary)' : 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '13px', fontWeight: '700', cursor: uploadingMxPhoto ? 'not-allowed' : 'pointer', letterSpacing: '1px', textTransform: 'uppercase' }}>
                           {uploadingMxPhoto ? 'Uploading...' : '+ Add Photos'}
                           <input type="file" accept="image/*" multiple style={{ display: 'none' }} disabled={uploadingMxPhoto} onChange={e => { const files = Array.from(e.target.files || []); e.target.value = ''; uploadMaintenancePhotos(files) }} />
                         </label>
                         {maintenancePhotos.length > 0 && (
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
                             {maintenancePhotos.map((p, i) => (
-                              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '6px 10px', fontSize: '12px', color: '#4b5563' }}>
+                              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '6px 10px', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                                 {mxPhotoUrls[p.path] && <img src={mxPhotoUrls[p.path]} alt="" style={{ width: '36px', height: '36px', objectFit: 'cover', borderRadius: '4px' }} />}
                                 <span>{p.name}</span>
-                                <button type="button" onClick={() => setMaintenancePhotos(l => l.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '14px', padding: 0, lineHeight: 1 }}>×</button>
+                                <button className="nv-del" type="button" onClick={() => setMaintenancePhotos(l => l.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: 'var(--nv-red)', cursor: 'pointer', fontSize: '14px', padding: 0, lineHeight: 1 }}>×</button>
                               </div>
                             ))}
                           </div>
@@ -3278,35 +3275,35 @@ export default function Field() {
                       </button>
                     </form>
 
-                    <div style={{ fontSize: '12px', fontWeight: '800', color: '#6b7280', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '12px' }}>
+                    <div style={{ fontSize: '13px', fontWeight: '800', color: 'var(--nv-text-secondary)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '12px' }}>
                       Past Reports ({maintenanceReports.length})
                     </div>
                     {maintenanceReports.length === 0 && (
-                      <div style={{ color: '#9ca3af', fontSize: '13px', textAlign: 'center', padding: '32px 0' }}>No reports yet.</div>
+                      <div style={{ color: 'var(--nv-text-tertiary)', fontSize: '14px', textAlign: 'center', padding: '32px 0' }}>No reports yet.</div>
                     )}
                     {maintenanceReports.map(r => (
-                      <div key={r.id} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '16px 18px', marginBottom: '12px' }}>
+                      <div key={r.id} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', padding: '16px 18px', marginBottom: '12px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
                           <div>
-                            <div style={{ fontWeight: '800', fontSize: '15px', color: '#111827' }}>{r.equipment_name}</div>
-                            <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>
+                            <div style={{ fontWeight: '800', fontSize: '15px', color: 'var(--nv-text-primary)' }}>{r.equipment_name}</div>
+                            <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>
                               {new Date(r.report_date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
-                              {r.current_hours != null && <span style={{ marginLeft: '10px', background: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: '99px', padding: '1px 8px', fontSize: '11px', fontWeight: '700' }}>{Number(r.current_hours).toLocaleString()} hrs</span>}
+                              {r.current_hours != null && <span style={{ marginLeft: '10px', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border)', borderRadius: '99px', padding: '1px 8px', fontSize: '12px', fontWeight: '700' }}>{Number(r.current_hours).toLocaleString()} hrs</span>}
                             </div>
                           </div>
                           <div style={{ display: 'flex', gap: '8px' }}>
-                            <button onClick={() => printMaintenanceReport(r)} style={{ ...s.btnSm('orange'), fontSize: '11px' }}>Export PDF</button>
-                            <button onClick={() => sendMaintenanceReport(r)} disabled={!!sendingMxReport} style={{ ...s.btnSm('gray'), fontSize: '11px', opacity: sendingMxReport ? 0.6 : 1 }}>{sendingMxReport === r.id ? 'Sending…' : 'Send Report'}</button>
-                            <button onClick={() => deleteMxReport(r.id)} style={{ background: 'none', border: '1px solid #fecaca', color: '#dc2626', borderRadius: '6px', padding: '5px 10px', fontSize: '11px', cursor: 'pointer', fontWeight: '700' }}>Delete</button>
+                            <button onClick={() => printMaintenanceReport(r)} style={{ ...s.btnSm('orange'), fontSize: '12px' }}>Export PDF</button>
+                            <button onClick={() => sendMaintenanceReport(r)} disabled={!!sendingMxReport} style={{ ...s.btnSm('gray'), fontSize: '12px', opacity: sendingMxReport ? 0.6 : 1 }}>{sendingMxReport === r.id ? 'Sending…' : 'Send Report'}</button>
+                            <button onClick={() => deleteMxReport(r.id)} style={{ background: 'none', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', borderRadius: '6px', padding: '5px 10px', fontSize: '12px', cursor: 'pointer', fontWeight: '700' }}>Delete</button>
                           </div>
                         </div>
-                        <div style={{ fontSize: '13px', color: '#374151', lineHeight: 1.6, whiteSpace: 'pre-wrap', background: '#f9fafb', borderRadius: '6px', padding: '10px 12px', marginBottom: r.photos?.length ? '10px' : 0 }}>{r.description}</div>
+                        <div style={{ fontSize: '14px', color: 'var(--nv-text-primary)', lineHeight: 1.6, whiteSpace: 'pre-wrap', background: 'var(--nv-surface-alt)', borderRadius: '6px', padding: '10px 12px', marginBottom: r.photos?.length ? '10px' : 0 }}>{r.description}</div>
                         {(r.photos || []).length > 0 && (
                           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
                             {(r.photos || []).map((p, i) => {
                               const path = p.path || p
                               const url = mxPhotoUrls[path]
-                              return url ? <img key={i} src={url} alt="" style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #e5e7eb', cursor: 'pointer' }} onClick={() => window.open(url, '_blank')} /> : null
+                              return url ? <img key={i} src={url} alt="" style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '6px', border: '1px solid var(--nv-border)', cursor: 'pointer' }} onClick={() => window.open(url, '_blank')} /> : null
                             })}
                           </div>
                         )}
@@ -3324,22 +3321,22 @@ export default function Field() {
       {selectedJobId && !lightbox && (
         <div style={{ position: 'fixed', bottom: 'calc(24px + env(safe-area-inset-bottom))', right: '20px', zIndex: 1000, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '10px' }}>
           {fabOpen && (
-            <div style={{ background: '#1c1c1c', border: '1px solid #d1d5db', borderRadius: '14px', padding: '14px', width: '280px', boxShadow: '0 8px 40px rgba(0,0,0,0.7)' }}>
+            <div style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '14px', padding: '14px', width: '280px', boxShadow: '0 8px 40px rgba(0,0,0,0.7)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                <label style={{ fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Tag</label>
-                {fabCount > 0 && <span style={{ fontSize: '11px', fontWeight: '700', color: '#16a34a', background: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '99px', padding: '2px 8px' }}>{fabCount} saved</span>}
+                <label style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1.5px', textTransform: 'uppercase' }}>Tag</label>
+                {fabCount > 0 && <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-green)', background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '99px', padding: '2px 8px' }}>{fabCount} saved</span>}
               </div>
               {/* Tag pill picker */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginBottom: '10px' }}>
                 {PHOTO_TAGS.map(t => (
                   <button key={t} type="button" onClick={() => setFabTag(prev => prev === t ? '' : t)}
-                    style={{ padding: '4px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${fabTag === t ? '#e8590c' : '#2a2a2a'}`, background: fabTag === t ? '#2a1200' : '#141414', color: fabTag === t ? '#e8590c' : '#555', transition: 'all 0.1s' }}>
+                    style={{ padding: '4px 10px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: `1px solid ${fabTag === t ? '#e8590c' : 'var(--nv-border-strong)'}`, background: fabTag === t ? '#fff7ed' : 'var(--nv-surface-alt)', color: fabTag === t ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)', transition: 'all 0.1s' }}>
                     {t}
                   </button>
                 ))}
               </div>
               <input value={fabCaption} onChange={e => setFabCaption(e.target.value)} placeholder="Caption (optional)" style={{ ...s.input, marginBottom: '10px' }} />
-              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px', background: uploadingGalleryPhoto ? '#333' : '#e8590c', color: '#fff', borderRadius: '10px', fontSize: '14px', fontWeight: '700', cursor: uploadingGalleryPhoto ? 'default' : 'pointer', letterSpacing: '0.5px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px', background: uploadingGalleryPhoto ? 'var(--nv-text-tertiary)' : '#e8590c', color: '#fff', borderRadius: '10px', fontSize: '14px', fontWeight: '700', cursor: uploadingGalleryPhoto ? 'default' : 'pointer', letterSpacing: '0.5px' }}>
                 {uploadingGalleryPhoto ? 'Saving...' : fabCount > 0 ? 'Take Another' : 'Take / Choose Photo'}
                 <input
                   ref={fabInputRef}
@@ -3358,13 +3355,13 @@ export default function Field() {
                 />
               </label>
               {fabCount > 0 && (
-                <p style={{ margin: '8px 0 0', fontSize: '11px', color: '#6b7280', textAlign: 'center' }}>Tap ✕ when done</p>
+                <p style={{ margin: '8px 0 0', fontSize: '12px', color: 'var(--nv-text-secondary)', textAlign: 'center' }}>Tap ✕ when done</p>
               )}
             </div>
           )}
           <button
             onClick={() => { setFabOpen(o => { if (o) { setFabCount(0); setFabTag('') } return !o }); setFabCaption('') }}
-            style={{ width: '58px', height: '58px', borderRadius: '50%', background: fabOpen ? '#333' : '#e8590c', border: 'none', color: '#fff', fontSize: '24px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 24px rgba(232,89,12,0.45)', transition: 'background 0.15s' }}
+            style={{ width: '58px', height: '58px', borderRadius: '50%', background: fabOpen ? 'var(--nv-text-primary)' : '#e8590c', border: 'none', color: '#fff', fontSize: '24px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 24px rgba(232,89,12,0.45)', transition: 'background 0.15s' }}
           >
             {fabOpen ? '✕' : IC.camera}
           </button>
@@ -3378,16 +3375,16 @@ export default function Field() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', background: 'rgba(0,0,0,0.6)', flexShrink: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               {lightbox.photos[lightbox.index]?.tag && (
-                <span style={{ background: 'rgba(232,89,12,0.85)', color: '#fff', fontSize: '10px', fontWeight: '800', letterSpacing: '1px', textTransform: 'uppercase', padding: '3px 8px', borderRadius: '4px' }}>
+                <span style={{ background: 'rgba(232,89,12,0.85)', color: '#fff', fontSize: '12px', fontWeight: '800', letterSpacing: '1px', textTransform: 'uppercase', padding: '3px 8px', borderRadius: '4px' }}>
                   {lightbox.photos[lightbox.index].tag}
                 </span>
               )}
-              {lightbox.photos[lightbox.index]?.caption && <span style={{ color: '#111827', fontWeight: '700', fontSize: '14px' }}>{lightbox.photos[lightbox.index].caption}</span>}
-              {lightbox.photos[lightbox.index]?.date && <span style={{ color: '#6b7280', fontSize: '12px' }}>{new Date(lightbox.photos[lightbox.index].date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>}
+              {lightbox.photos[lightbox.index]?.caption && <span style={{ color: 'var(--nv-text-primary)', fontWeight: '700', fontSize: '14px' }}>{lightbox.photos[lightbox.index].caption}</span>}
+              {lightbox.photos[lightbox.index]?.date && <span style={{ color: 'var(--nv-text-secondary)', fontSize: '13px' }}>{new Date(lightbox.photos[lightbox.index].date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <span style={{ color: '#6b7280', fontSize: '12px' }}>{lightbox.index + 1} / {lightbox.photos.length}</span>
-              <button onClick={() => setLightbox(null)} style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '22px', cursor: 'pointer', padding: '4px 8px', lineHeight: 1 }}>✕</button>
+              <span style={{ color: 'var(--nv-text-secondary)', fontSize: '13px' }}>{lightbox.index + 1} / {lightbox.photos.length}</span>
+              <button onClick={() => setLightbox(null)} style={{ background: 'none', border: 'none', color: 'var(--nv-text-secondary)', fontSize: '22px', cursor: 'pointer', padding: '4px 8px', lineHeight: 1 }}>✕</button>
             </div>
           </div>
 
@@ -3395,7 +3392,7 @@ export default function Field() {
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden', padding: '0 60px' }}>
             {photoUrls[lightbox.photos[lightbox.index]?.path]
               ? <img src={photoUrls[lightbox.photos[lightbox.index].path]} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: '4px', userSelect: 'none' }} alt="" />
-              : <div style={{ color: '#6b7280', fontSize: '13px' }}>Loading...</div>
+              : <div style={{ color: 'var(--nv-text-secondary)', fontSize: '14px' }}>Loading...</div>
             }
             {lightbox.photos.length > 1 && <>
               <button onClick={() => setLightbox(l => ({ ...l, index: (l.index - 1 + l.photos.length) % l.photos.length }))} style={{ position: 'absolute', left: '8px', background: 'rgba(255,255,255,0.1)', border: 'none', color: '#fff', fontSize: '28px', width: '44px', height: '44px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>‹</button>
@@ -3407,10 +3404,10 @@ export default function Field() {
           {lightbox.photos.length > 1 && (
             <div style={{ display: 'flex', gap: '4px', padding: '10px 14px', background: 'rgba(0,0,0,0.8)', overflowX: 'auto', flexShrink: 0 }}>
               {lightbox.photos.map((p, i) => (
-                <button key={i} onClick={() => setLightbox(l => ({ ...l, index: i }))} style={{ flexShrink: 0, width: '52px', height: '52px', borderRadius: '6px', border: i === lightbox.index ? '2px solid #e8590c' : '2px solid transparent', overflow: 'hidden', cursor: 'pointer', padding: 0, background: '#f9fafb' }}>
+                <button key={i} onClick={() => setLightbox(l => ({ ...l, index: i }))} style={{ flexShrink: 0, width: '52px', height: '52px', borderRadius: '6px', border: i === lightbox.index ? '2px solid #e8590c' : '2px solid transparent', overflow: 'hidden', cursor: 'pointer', padding: 0, background: 'var(--nv-surface-alt)' }}>
                   {(photoUrls[tp(p.path)] || photoUrls[p.path])
                     ? <img src={photoUrls[tp(p.path)] || photoUrls[p.path]} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} alt="" />
-                    : <div style={{ width: '100%', height: '100%', background: '#f3f4f6' }} />
+                    : <div style={{ width: '100%', height: '100%', background: 'var(--nv-surface-inset)' }} />
                   }
                 </button>
               ))}

@@ -84,7 +84,7 @@ describe('commercial job page shows the DC budget line', () => {
     expect(row).toContain('dcLineChip(c')
     expect(row).toContain('undrawDirectCost(c.id)')
     expect(row).toContain('drawDirectCost(c.id, activeAia.id)')
-    expect(row).toContain('#2a1a3a')
+    expect(row).toContain("'1px solid var(--nv-border-dim)'") // Prompt 127: the dark #2a1a3a divider became the warm border-dim token
     // PO rows above still use their own copy
     expect(jd).toContain('No budget line — pick one')
   })
@@ -136,7 +136,8 @@ describe('admin costs table Budget line cell', () => {
   test('unlined shows "No budget line" (muted) instead of an em dash', () => {
     const cell = admin.split('\n').find(l => l.includes('{c.budget_items ?'))
     expect(cell).toBeTruthy()
-    expect(cell).toContain("<span style={{ color: '#6b7280' }}>No budget line</span>")
+    // Prompt 127 B3: same neutral chip as the job pages (pillStyle('neutral'), 12px).
+    expect(cell).toContain("<span style={{ ...pillStyle('neutral'), padding: '1px 7px', whiteSpace: 'nowrap' }}>No budget line</span>")
     expect(cell).not.toContain('>—</span>')
     expect(cell).toContain('{c.budget_items.cost_code} · ')
   })

@@ -8,94 +8,87 @@ import { authFetch } from '../../lib/client-fetch'
 import { ownerResBilling } from '../../lib/owner-res-draws'
 import { aiaPeriodLabel } from '../../lib/aia-period'
 import MobileTopBar from '../components/MobileTopBar'
+import { statusTone, pillStyle, pillClassName } from '../components/statusTones'
 
 const s = {
-  root: { display: 'flex', minHeight: '100vh', background: '#f4f6f8', fontFamily: 'system-ui,-apple-system,sans-serif' },
+  root: { display: 'flex', minHeight: '100vh', background: 'var(--nv-page)', fontFamily: 'var(--nv-font)' },
 
   // ── Sidebar — dark charcoal ──
   sidebar: { width: '240px', flexShrink: 0, background: '#1a2332', borderRight: '1px solid rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', padding: '0 0 1.5rem', position: 'sticky', top: 0, height: '100vh', overflowY: 'auto' },
-  devBanner: { background: 'rgba(124,58,237,0.15)', borderBottom: '1px solid rgba(124,58,237,0.3)', color: '#7c3aed', fontSize: '10px', fontWeight: '700', letterSpacing: '1px', textAlign: 'center', padding: '6px', textTransform: 'uppercase' },
+  devBanner: { background: 'rgba(124,58,237,0.15)', borderBottom: '1px solid rgba(124,58,237,0.3)', color: '#7c3aed', fontSize: '12px', fontWeight: '700', letterSpacing: '1px', textAlign: 'center', padding: '6px', textTransform: 'uppercase' },
   logoWrap: { padding: '1.25rem 1rem 1rem', borderBottom: '1px solid rgba(255,255,255,0.06)' },
-  sidebarLabel: { fontSize: '11px', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.55)', padding: '1.25rem 1rem 0.5rem' },
+  sidebarLabel: { fontSize: '12px', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.55)', padding: '1.25rem 1rem 0.5rem' },
   jobBtn: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px', width: '100%', padding: '9px 1rem', background: 'transparent', border: 'none', borderLeft: '3px solid transparent', cursor: 'pointer', textAlign: 'left' },
   jobBtnActive: { background: 'rgba(232,89,12,0.12)', borderLeftColor: '#e8590c' },
-  jobBtnName: { fontSize: '13px', fontWeight: '600', color: 'rgba(255,255,255,0.85)', lineHeight: 1.3 },
-  jobBtnNum: { fontSize: '11px', color: 'rgba(255,255,255,0.65)' },
-  noJobs: { fontSize: '13px', color: 'rgba(255,255,255,0.65)', padding: '1rem', fontStyle: 'italic' },
-  logoutBtn: { margin: '0 1rem', padding: '7px 0', background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', color: 'rgba(255,255,255,0.65)', fontSize: '12px', fontWeight: '500', cursor: 'pointer' },
+  jobBtnName: { fontSize: '14px', fontWeight: '600', color: 'rgba(255,255,255,0.85)', lineHeight: 1.3 },
+  jobBtnNum: { fontSize: '12px', color: 'rgba(255,255,255,0.65)' },
+  noJobs: { fontSize: '14px', color: 'rgba(255,255,255,0.65)', padding: '1rem', fontStyle: 'italic' },
+  logoutBtn: { margin: '0 1rem', padding: '7px 0', background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', color: 'rgba(255,255,255,0.65)', fontSize: '13px', fontWeight: '500', cursor: 'pointer' },
 
   // ── Main content ──
   main: { flex: 1, minWidth: 0, padding: '2rem 2rem 4rem' },
   jobHeader: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', marginBottom: '1.5rem', flexWrap: 'wrap' },
-  jobTitle: { fontSize: '1.25rem', fontWeight: '700', margin: 0, color: '#111827' },
-  jobMeta: { fontSize: '13px', color: '#6b7280', marginTop: '4px' },
-  tabNav: { display: 'flex', gap: 0, borderBottom: '1px solid #e5e7eb', marginBottom: '1.5rem', overflowX: 'auto' },
-  tabBtn: { padding: '9px 16px', background: 'transparent', border: 'none', borderBottom: '2px solid transparent', color: '#6b7280', fontSize: '13px', fontWeight: '500', cursor: 'pointer', whiteSpace: 'nowrap' },
-  tabBtnActive: { color: '#111827', borderBottomColor: '#e8590c', fontWeight: '600' },
+  jobTitle: { fontSize: '20px', fontWeight: '700', margin: 0, color: 'var(--nv-text-primary)' },
+  jobMeta: { fontSize: '14px', color: 'var(--nv-text-secondary)', marginTop: '4px' },
+  tabNav: { display: 'flex', gap: 0, borderBottom: '1px solid var(--nv-border)', marginBottom: '1.5rem', overflowX: 'auto' },
+  tabBtn: { padding: '9px 16px', background: 'transparent', border: 'none', borderBottom: '2px solid transparent', color: 'var(--nv-text-secondary)', fontSize: '14px', fontWeight: '500', cursor: 'pointer', whiteSpace: 'nowrap' },
+  tabBtnActive: { color: 'var(--nv-text-primary)', borderBottomColor: '#e8590c', fontWeight: '600' },
 
   // ── Cards ──
-  card: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.25rem 1.5rem', marginBottom: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' },
-  cardTitle: { fontSize: '11px', fontWeight: '600', letterSpacing: '0.5px', textTransform: 'uppercase', color: '#6b7280', marginBottom: '1rem' },
+  card: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '20px 22px', marginBottom: '24px', boxShadow: 'var(--nv-shadow-panel)' },
+  cardTitle: { fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)', marginBottom: '1rem' },
 
   // ── Stats ──
   statGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1.25rem' },
-  statCard: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1rem 1.25rem', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' },
-  statLabel: { fontSize: '11px', fontWeight: '600', letterSpacing: '0.5px', textTransform: 'uppercase', color: '#6b7280', marginBottom: '4px' },
-  statValue: { fontSize: '1.25rem', fontWeight: '700', color: '#111827', fontVariantNumeric: 'tabular-nums' },
-  statSub: { fontSize: '11px', color: '#6b7280', marginTop: '3px' },
+  statCard: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '1rem 1.25rem', boxShadow: 'var(--nv-shadow-panel)' },
+  statLabel: { fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', marginBottom: '4px' },
+  statValue: { fontSize: '20px', fontWeight: '700', color: 'var(--nv-text-primary)', fontVariantNumeric: 'tabular-nums' },
+  statSub: { fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '3px' },
 
   // ── Detail grid ──
   detailGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' },
-  detailLabel: { fontSize: '11px', fontWeight: '600', letterSpacing: '0.5px', textTransform: 'uppercase', color: '#6b7280', marginBottom: '4px' },
-  detailValue: { fontSize: '13px', color: '#111827' },
+  detailLabel: { fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', marginBottom: '4px' },
+  detailValue: { fontSize: '14px', color: 'var(--nv-text-primary)' },
 
   // ── Budget rows ──
-  budgetRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f3f4f6', fontSize: '14px', fontVariantNumeric: 'tabular-nums', color: '#374151' },
-  budgetRowTotal: { fontWeight: '700', fontSize: '15px', color: '#111827', borderBottom: 'none', borderTop: '1px solid #e5e7eb', paddingTop: '12px', marginTop: '4px' },
-  progressBarWrap: { height: '5px', background: '#f3f4f6', borderRadius: '99px', overflow: 'hidden', marginTop: '1rem' },
+  budgetRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid var(--nv-border-dim)', fontSize: '14px', fontVariantNumeric: 'tabular-nums', color: 'var(--nv-text-primary)' },
+  budgetRowTotal: { fontWeight: '700', fontSize: '15px', color: 'var(--nv-text-primary)', borderBottom: 'none', borderTop: '1px solid var(--nv-border)', paddingTop: '12px', marginTop: '4px' },
+  progressBarWrap: { height: '5px', background: 'var(--nv-surface-inset)', borderRadius: '99px', overflow: 'hidden', marginTop: '1rem' },
   progressBar: { height: '100%', background: '#e8590c', borderRadius: '99px' },
 
   // ── Tables ──
-  table: { width: '100%', borderCollapse: 'collapse', fontSize: '13px' },
-  th: { textAlign: 'left', padding: '8px 12px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.5px', textTransform: 'uppercase', color: '#6b7280', borderBottom: '1px solid #e5e7eb', background: '#f9fafb' },
-  td: { padding: '10px 12px', borderBottom: '1px solid #f3f4f6', color: '#374151', verticalAlign: 'middle' },
+  table: { width: '100%', borderCollapse: 'collapse', fontSize: '14px' },
+  th: { textAlign: 'left', padding: '8px 12px', fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', borderBottom: '1px solid var(--nv-border)', background: 'var(--nv-surface-alt)' },
+  td: { padding: '10px 12px', borderBottom: '1px solid var(--nv-border-dim)', color: 'var(--nv-text-primary)', verticalAlign: 'middle' },
 
   // ── Empty states ──
-  emptyMsg: { fontSize: '13px', color: '#6b7280', padding: '2rem 0', textAlign: 'center' },
-  emptyState: { display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', color: '#6b7280', fontSize: '14px' },
+  emptyMsg: { fontSize: '14px', color: 'var(--nv-text-secondary)', padding: '2rem 0', textAlign: 'center' },
+  emptyState: { display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', color: 'var(--nv-text-secondary)', fontSize: '14px' },
 
   // ── RFI rows ──
-  rfiRow: { borderBottom: '1px solid #f3f4f6' },
+  rfiRow: { borderBottom: '1px solid var(--nv-border-dim)' },
   rfiHeader: { display: 'flex', alignItems: 'center', gap: '10px', padding: '11px 14px', cursor: 'pointer', userSelect: 'none' },
-  rfiBody: { padding: '0 14px 14px', borderTop: '1px solid #e5e7eb' },
+  rfiBody: { padding: '0 14px 14px', borderTop: '1px solid var(--nv-border)' },
 
   // ── Comments ──
-  commentBubble: { background: '#f9fafb', border: '1px solid #f3f4f6', borderRadius: '6px', padding: '8px 12px', marginTop: '6px' },
+  commentBubble: { background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-dim)', borderRadius: '6px', padding: '8px 12px', marginTop: '6px' },
   commentMeta: { display: 'flex', gap: '8px', marginBottom: '4px', alignItems: 'baseline' },
-  commentAuthor: { fontSize: '11px', fontWeight: '700', color: '#e8590c', textTransform: 'uppercase', letterSpacing: '.04em' },
-  commentDate: { fontSize: '11px', color: '#6b7280' },
-  commentText: { fontSize: '13px', color: '#374151', lineHeight: 1.5 },
-  textarea: { width: '100%', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', color: '#111827', padding: '8px 10px', fontSize: '13px', resize: 'vertical', minHeight: '70px', outline: 'none', marginTop: '6px', boxSizing: 'border-box' },
-  btn: { padding: '7px 16px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
+  commentAuthor: { fontSize: '12px', fontWeight: '700', color: 'var(--nv-orange-text)', textTransform: 'uppercase', letterSpacing: '.04em' },
+  commentDate: { fontSize: '12px', color: 'var(--nv-text-secondary)' },
+  commentText: { fontSize: '14px', color: 'var(--nv-text-primary)', lineHeight: 1.5 },
+  textarea: { width: '100%', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', color: 'var(--nv-text-primary)', padding: '8px 10px', fontSize: '14px', resize: 'vertical', minHeight: '70px', outline: 'none', marginTop: '6px', boxSizing: 'border-box' },
+  btn: { padding: '7px 16px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
   btnDisabled: { opacity: 0.45, cursor: 'not-allowed' },
 }
 
+// Prompt 127: the shared pill map (funded = blue, paid = solid green + CSS check, approved = green,
+// pending / submitted = amber, rejected = red, draft = gray; RFI answered = approved, open / on-hold = pending).
+function ownerTone(status) {
+  const k = String(status || '').toLowerCase()
+  return statusTone(k === 'answered' ? 'approved' : k === 'open' || k === 'on-hold' ? 'pending' : k)
+}
 function statusBadge(status) {
-  const map = {
-    active:    { background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' },
-    complete:  { background: '#f9fafb', color: '#6b7280', border: '1px solid #e5e7eb' },
-    'on-hold': { background: '#fefce8', color: '#a16207', border: '1px solid #fde68a' },
-    open:      { background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' },
-    closed:    { background: '#f9fafb', color: '#6b7280', border: '1px solid #e5e7eb' },
-    approved:  { background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' },
-    pending:   { background: '#fefce8', color: '#a16207', border: '1px solid #fde68a' },
-    rejected:  { background: '#fee2e2', color: '#dc2626', border: '1px solid #fecaca' },
-    submitted: { background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' },
-    funded:    { background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' },
-    answered:  { background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' },
-  }
-  const style = map[status?.toLowerCase()] || { background: '#f9fafb', color: '#6b7280', border: '1px solid #e5e7eb' }
-  return { ...style, fontSize: '12px', fontWeight: '600', letterSpacing: '.06em', textTransform: 'uppercase', padding: '3px 7px', borderRadius: '4px', whiteSpace: 'nowrap' }
+  return { ...pillStyle(ownerTone(status)), fontSize: '13px', fontWeight: '600', letterSpacing: '.06em', textTransform: 'uppercase', padding: '3px 7px', whiteSpace: 'nowrap' }
 }
 
 function fmt(n) {
@@ -363,7 +356,7 @@ export default function OwnerPortal() {
 
   if (loading) return (
     <div style={{ ...s.root, alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ color: '#6b7280', fontSize: '14px' }}>Loading...</div>
+      <div style={{ color: 'var(--nv-text-secondary)', fontSize: '14px' }}>Loading...</div>
     </div>
   )
 
@@ -414,11 +407,11 @@ export default function OwnerPortal() {
                 <h1 style={s.jobTitle}>{job.project_name}</h1>
                 <div style={s.jobMeta}>{[job.location, job.job_number ? `Job #${job.job_number}` : null].filter(Boolean).join(' · ')}</div>
               </div>
-              <span style={statusBadge(job.status)}>{(job.status || 'active').toUpperCase()}</span>
+              <span style={statusBadge(job.status)} className={pillClassName(ownerTone(job.status))}>{(job.status || 'active').toUpperCase()}</span>
             </div>
 
             {/* Tabs */}
-            <nav style={s.tabNav}>
+            <nav className="nv-tabrow" style={s.tabNav}>
               {TABS.map(t => (
                 <button
                   key={t.id}
@@ -429,7 +422,7 @@ export default function OwnerPortal() {
             </nav>
 
             {loadingJob ? (
-              <div style={{ color: '#6b7280', fontSize: '13px', padding: '2rem 0' }}>Loading project data...</div>
+              <div style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', padding: '2rem 0' }}>Loading project data...</div>
             ) : (
               <div>
 
@@ -461,12 +454,12 @@ export default function OwnerPortal() {
                       )}
                       <div style={s.statCard}>
                         <div style={s.statLabel}>Open RFIs</div>
-                        <div style={{ ...s.statValue, color: openRfis > 0 ? '#fbbf24' : '#4ade80' }}>{openRfis}</div>
+                        <div style={{ ...s.statValue, color: openRfis > 0 ? 'var(--nv-yellow)' : 'var(--nv-green)' }}>{openRfis}</div>
                         <div style={s.statSub}>{rfis.length} total</div>
                       </div>
                       <div style={s.statCard}>
                         <div style={s.statLabel}>Next Milestone</div>
-                        <div style={{ ...s.statValue, fontSize: '1rem', lineHeight: 1.3 }}>{nextMilestone?.title || nextMilestone?.name || '—'}</div>
+                        <div style={{ ...s.statValue, fontSize: '16px', lineHeight: 1.3 }}>{nextMilestone?.title || nextMilestone?.name || '—'}</div>
                         {nextMilestone?.due_date && <div style={s.statSub}>Due {fmtDate(nextMilestone.due_date)}</div>}
                       </div>
                     </div>
@@ -496,29 +489,29 @@ export default function OwnerPortal() {
                 {activeTab === 'budget' && (
                   <div style={s.card}>
                     <div style={s.cardTitle}>Budget Summary</div>
-                    <div style={s.budgetRow}><span style={{ color: '#6b7280' }}>Original Contract Value</span><span>{fmt(baseContract)}</span></div>
+                    <div style={s.budgetRow}><span style={{ color: 'var(--nv-text-secondary)' }}>Original Contract Value</span><span>{fmt(baseContract)}</span></div>
                     <div style={s.budgetRow}>
-                      <span style={{ color: '#6b7280' }}>Approved Modifications ({changeOrders.filter(c => c.status === 'approved').length})</span>
-                      <span style={{ color: approvedCOs >= 0 ? '#4ade80' : '#f87171' }}>{approvedCOs >= 0 ? '+' : ''}{fmt(approvedCOs)}</span>
+                      <span style={{ color: 'var(--nv-text-secondary)' }}>Approved Modifications ({changeOrders.filter(c => c.status === 'approved').length})</span>
+                      <span style={{ color: approvedCOs >= 0 ? 'var(--nv-green)' : 'var(--nv-red)' }}>{approvedCOs >= 0 ? '+' : ''}{fmt(approvedCOs)}</span>
                     </div>
                     <div style={{ ...s.budgetRow, ...s.budgetRowTotal }}><span>Revised Contract Total</span><span>{fmt(revised)}</span></div>
-                    {isRes ? (resDraws.error ? <div style={{ ...s.emptyMsg, color: '#dc2626' }}>Couldn&apos;t load draws: {resDraws.error}</div> : <>
-                      <div style={{ ...s.budgetRow, marginTop: '1.5rem' }}><span style={{ color: '#6b7280' }}>Requested to Date (draws)</span><span>{fmt(resBill.requested)}</span></div>
-                      <div style={s.budgetRow}><span style={{ color: '#6b7280' }}>Received to Date</span><span>{resBill.received === null ? `${fmt(resBill.received_known)} recorded · ${resBill.unknown_received_count} funded draw${resBill.unknown_received_count !== 1 ? 's' : ''} not recorded` : fmt(resBill.received)}</span></div>
-                      <div style={s.budgetRow}><span style={{ color: '#6b7280' }}>Remaining to Request</span><span style={{ color: '#16a34a' }}>{fmt(Math.max(0, revised - resBill.requested))}</span></div>
+                    {isRes ? (resDraws.error ? <div style={{ ...s.emptyMsg, color: 'var(--nv-red)' }}>Couldn&apos;t load draws: {resDraws.error}</div> : <>
+                      <div style={{ ...s.budgetRow, marginTop: '1.5rem' }}><span style={{ color: 'var(--nv-text-secondary)' }}>Requested to Date (draws)</span><span>{fmt(resBill.requested)}</span></div>
+                      <div style={s.budgetRow}><span style={{ color: 'var(--nv-text-secondary)' }}>Received to Date</span><span>{resBill.received === null ? `${fmt(resBill.received_known)} recorded · ${resBill.unknown_received_count} funded draw${resBill.unknown_received_count !== 1 ? 's' : ''} not recorded` : fmt(resBill.received)}</span></div>
+                      <div style={s.budgetRow}><span style={{ color: 'var(--nv-text-secondary)' }}>Remaining to Request</span><span style={{ color: 'var(--nv-green)' }}>{fmt(Math.max(0, revised - resBill.requested))}</span></div>
                       <div style={s.progressBarWrap}>
                         <div style={{ ...s.progressBar, width: `${resBill.pct_requested ?? 0}%` }} />
                       </div>
-                      <div style={{ fontSize: '12px', color: '#6b7280', textAlign: 'right', marginTop: '6px' }}>
+                      <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', textAlign: 'right', marginTop: '6px' }}>
                         {resBill.pct_requested ?? 0}% requested{resBill.pct_received !== null ? ` · ${resBill.pct_received}% received` : ' · received not fully recorded'}
                       </div>
                     </>) : <>
-                    <div style={{ ...s.budgetRow, marginTop: '1.5rem' }}><span style={{ color: '#6b7280' }}>Amount Billed to Date</span><span>{fmt(totalBilled)}</span></div>
-                    <div style={s.budgetRow}><span style={{ color: '#6b7280' }}>Remaining Balance</span><span style={{ color: '#16a34a' }}>{fmt(Math.max(0, revised - totalBilled))}</span></div>
+                    <div style={{ ...s.budgetRow, marginTop: '1.5rem' }}><span style={{ color: 'var(--nv-text-secondary)' }}>Amount Billed to Date</span><span>{fmt(totalBilled)}</span></div>
+                    <div style={s.budgetRow}><span style={{ color: 'var(--nv-text-secondary)' }}>Remaining Balance</span><span style={{ color: 'var(--nv-green)' }}>{fmt(Math.max(0, revised - totalBilled))}</span></div>
                     <div style={s.progressBarWrap}>
                       <div style={{ ...s.progressBar, width: `${pct}%` }} />
                     </div>
-                    <div style={{ fontSize: '12px', color: '#6b7280', textAlign: 'right', marginTop: '6px' }}>{pct}% billed</div>
+                    <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', textAlign: 'right', marginTop: '6px' }}>{pct}% billed</div>
                     </>}
                   </div>
                 )}
@@ -527,7 +520,7 @@ export default function OwnerPortal() {
                 {activeTab === 'payapps' && !isRes && (
                   <div style={s.card}>
                     <div style={s.cardTitle}>Pay Applications ({aiaApps.length})</div>
-                    {payAppsInfo.error ? <div style={{ ...s.emptyMsg, color: '#dc2626' }}>Couldn&apos;t load pay applications: {payAppsInfo.error}</div> : aiaApps.length === 0 ? <div style={s.emptyMsg}>No pay applications submitted yet.</div> : (
+                    {payAppsInfo.error ? <div style={{ ...s.emptyMsg, color: 'var(--nv-red)' }}>Couldn&apos;t load pay applications: {payAppsInfo.error}</div> : aiaApps.length === 0 ? <div style={s.emptyMsg}>No pay applications submitted yet.</div> : (
                       <div className="rx-table-scroll" style={{ overflowX: 'auto' }}>
                         <table style={s.table}>
                           <thead>
@@ -545,7 +538,7 @@ export default function OwnerPortal() {
                                 <td style={s.td}>{a.app_number ?? '—'}</td>
                                 <td style={s.td}>{aiaPeriodLabel(a)}</td>
                                 <td style={{ ...s.td, fontVariantNumeric: 'tabular-nums' }}>{fmt(a.current_payment_due)}</td>
-                                <td style={s.td}><span style={statusBadge(a.status)}>{a.status}</span></td>
+                                <td style={s.td}><span style={statusBadge(a.status)} className={pillClassName(ownerTone(a.status))}>{a.status}</span></td>
                                 <td style={s.td}>{fmtDate(a.submitted_at)}</td>
                               </tr>
                             ))}
@@ -560,7 +553,7 @@ export default function OwnerPortal() {
                 {activeTab === 'resdraws' && isRes && (
                   <div style={s.card}>
                     <div style={s.cardTitle}>Draws ({resDraws.draws.length})</div>
-                    {resDraws.error ? <div style={{ ...s.emptyMsg, color: '#dc2626' }}>Couldn&apos;t load draws: {resDraws.error}</div> : resDraws.draws.length === 0 ? <div style={s.emptyMsg}>No draws submitted yet.</div> : (
+                    {resDraws.error ? <div style={{ ...s.emptyMsg, color: 'var(--nv-red)' }}>Couldn&apos;t load draws: {resDraws.error}</div> : resDraws.draws.length === 0 ? <div style={s.emptyMsg}>No draws submitted yet.</div> : (
                       <div className="rx-table-scroll" style={{ overflowX: 'auto' }}>
                         <table style={s.table}>
                           <thead>
@@ -580,7 +573,7 @@ export default function OwnerPortal() {
                                 <td style={s.td}>{d.period_start || d.period_end ? `${fmtDate(d.period_start)} – ${fmtDate(d.period_end)}` : '—'}</td>
                                 <td style={{ ...s.td, fontVariantNumeric: 'tabular-nums' }}>{fmt(d.amount_requested)}</td>
                                 <td style={{ ...s.td, fontVariantNumeric: 'tabular-nums' }}>{d.status !== 'funded' ? '—' : d.received_unknown ? 'Funded — amount not recorded' : `${fmt(d.amount_received)}${d.funded_date ? ' · ' + fmtDate(d.funded_date) : ''}`}</td>
-                                <td style={s.td}><span style={statusBadge(d.status)}>{d.status}</span></td>
+                                <td style={s.td}><span style={statusBadge(d.status)} className={pillClassName(ownerTone(d.status))}>{d.status}</span></td>
                                 <td style={s.td}>{fmtDate(d.submitted_date)}</td>
                               </tr>
                             ))}
@@ -613,7 +606,7 @@ export default function OwnerPortal() {
                                 <td style={s.td}>{String(d.draw_number || '').padStart(3, '0')}</td>
                                 <td style={s.td}>{d.title || '—'}</td>
                                 <td style={{ ...s.td, fontVariantNumeric: 'tabular-nums' }}>{d.total_amount || d.amount ? fmt(d.total_amount || d.amount) : '—'}</td>
-                                <td style={s.td}><span style={statusBadge(d.status)}>{d.status || 'open'}</span></td>
+                                <td style={s.td}><span style={statusBadge(d.status)} className={pillClassName(ownerTone(d.status))}>{d.status || 'open'}</span></td>
                                 <td style={s.td}>{fmtDate(d.created_at)}</td>
                               </tr>
                             ))}
@@ -646,10 +639,10 @@ export default function OwnerPortal() {
                                 <tr key={co.id}>
                                   <td style={s.td}>{coNumberLabel(co, 'prime')}</td>
                                   <td style={s.td}>{co.description || co.title || '—'}</td>
-                                  <td style={{ ...s.td, fontVariantNumeric: 'tabular-nums', color: Number(co.amount) >= 0 ? '#4ade80' : '#f87171' }}>
+                                  <td style={{ ...s.td, fontVariantNumeric: 'tabular-nums', color: Number(co.amount) >= 0 ? 'var(--nv-green)' : 'var(--nv-red)' }}>
                                     {Number(co.amount) >= 0 ? '+' : ''}{fmt(co.amount)}
                                   </td>
-                                  <td style={s.td}><span style={statusBadge(co.status)}>{co.status || 'pending'}</span></td>
+                                  <td style={s.td}><span style={statusBadge(co.status)} className={pillClassName(ownerTone(co.status))}>{co.status || 'pending'}</span></td>
                                   <td style={s.td}>{fmtDate(co.created_at)}</td>
                                 </tr>
                               ))}
@@ -660,8 +653,8 @@ export default function OwnerPortal() {
                     </div>
                     <div style={s.card}>
                       <div style={s.cardTitle}>Contract Summary</div>
-                      <div style={s.budgetRow}><span style={{ color: '#6b7280' }}>Original Contract</span><span>{fmt(baseContract)}</span></div>
-                      <div style={s.budgetRow}><span style={{ color: '#6b7280' }}>Total Approved Modifications</span><span style={{ color: approvedCOs >= 0 ? '#4ade80' : '#f87171' }}>{approvedCOs >= 0 ? '+' : ''}{fmt(approvedCOs)}</span></div>
+                      <div style={s.budgetRow}><span style={{ color: 'var(--nv-text-secondary)' }}>Original Contract</span><span>{fmt(baseContract)}</span></div>
+                      <div style={s.budgetRow}><span style={{ color: 'var(--nv-text-secondary)' }}>Total Approved Modifications</span><span style={{ color: approvedCOs >= 0 ? 'var(--nv-green)' : 'var(--nv-red)' }}>{approvedCOs >= 0 ? '+' : ''}{fmt(approvedCOs)}</span></div>
                       <div style={{ ...s.budgetRow, ...s.budgetRowTotal }}><span>Revised Contract</span><span>{fmt(revised)}</span></div>
                     </div>
                   </div>
@@ -672,25 +665,25 @@ export default function OwnerPortal() {
                   <div style={s.card}>
                     <div style={s.cardTitle}>RFIs ({rfis.length})</div>
                     {rfis.length === 0 ? <div style={s.emptyMsg}>No RFIs on this project.</div> : (
-                      <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid #e5e7eb' }}>
+                      <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--nv-border)' }}>
                         {rfis.map((rfi, i) => {
                           const comments = rfiComments[rfi.id] || []
                           const isOpen = expandedRfi === rfi.id
                           const draft = commentDrafts[rfi.id] || ''
                           return (
-                            <div key={rfi.id} style={{ borderBottom: i < rfis.length - 1 ? '1px solid #e5e7eb' : 'none', background: '#1a2332' }}>
+                            <div key={rfi.id} style={{ borderBottom: i < rfis.length - 1 ? '1px solid var(--nv-border)' : 'none', background: 'var(--nv-surface)' }}>
                               <div style={s.rfiHeader} onClick={() => setExpandedRfi(isOpen ? null : rfi.id)}>
-                                <span style={statusBadge(rfi.status || 'open')}>{rfi.status || 'open'}</span>
-                                <span style={{ fontSize: '13px', fontWeight: '600', flex: 1, color: '#111827' }}>
+                                <span style={statusBadge(rfi.status || 'open')} className={pillClassName(ownerTone(rfi.status || 'open'))}>{rfi.status || 'open'}</span>
+                                <span style={{ fontSize: '14px', fontWeight: '600', flex: 1, color: 'var(--nv-text-primary)' }}>
                                   RFI #{rfi.number ?? '—'} — {rfi.title || 'Untitled'}
                                 </span>
-                                {comments.length > 0 && <span style={{ fontSize: '11px', color: '#6b7280' }}>{comments.length} comment{comments.length !== 1 ? 's' : ''}</span>}
-                                <span style={{ color: '#6b7280', fontSize: '11px', marginLeft: '4px' }}>{isOpen ? '▲' : '▼'}</span>
+                                {comments.length > 0 && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{comments.length} comment{comments.length !== 1 ? 's' : ''}</span>}
+                                <span style={{ color: 'var(--nv-text-secondary)', fontSize: '12px', marginLeft: '4px' }}>{isOpen ? '▲' : '▼'}</span>
                               </div>
                               {isOpen && (
                                 <div style={s.rfiBody}>
-                                  {rfi.description && <div style={{ marginBottom: '10px' }}><div style={s.detailLabel}>Question</div><div style={{ fontSize: '13px', color: '#374151', marginTop: '4px', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{rfi.description}</div></div>}
-                                  {rfi.response && <div style={{ marginBottom: '12px', background: '#ffffff', borderRadius: '6px', padding: '10px 12px', borderLeft: '3px solid #4ade80' }}><div style={{ ...s.detailLabel, color: '#16a34a', marginBottom: '4px' }}>Response{rfi.responded_at ? ` · ${fmtDate(rfi.responded_at)}` : ''}</div><div style={{ fontSize: '13px', color: '#374151', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{rfi.response}</div></div>}
+                                  {rfi.description && <div style={{ marginBottom: '10px' }}><div style={s.detailLabel}>Question</div><div style={{ fontSize: '14px', color: 'var(--nv-text-primary)', marginTop: '4px', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{rfi.description}</div></div>}
+                                  {rfi.response && <div style={{ marginBottom: '12px', background: 'var(--nv-surface)', borderRadius: '6px', padding: '10px 12px', borderLeft: '3px solid var(--nv-green)' }}><div style={{ ...s.detailLabel, color: 'var(--nv-green)', marginBottom: '4px' }}>Response{rfi.responded_at ? ` · ${fmtDate(rfi.responded_at)}` : ''}</div><div style={{ fontSize: '14px', color: 'var(--nv-text-primary)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{rfi.response}</div></div>}
                                   {rfi.submitted_by && <div style={{ ...s.detailLabel, marginBottom: '12px' }}>Submitted by {rfi.submitted_by} · {fmtDate(rfi.created_at)}</div>}
 
                                   {comments.length > 0 && (
@@ -716,8 +709,8 @@ export default function OwnerPortal() {
                                       onChange={e => setCommentDrafts(d => ({ ...d, [rfi.id]: e.target.value }))}
                                       placeholder="Type your comment or question for the PM..."
                                     />
-                                    {commentErrors[rfi.id] && <div role="alert" style={{ marginTop: '6px', fontSize: '12px', color: '#dc2626' }}>{commentErrors[rfi.id]}</div>}
-                                    {isDevPreview && <div style={{ marginTop: '6px', fontSize: '12px', color: '#6b7280' }}>Preview is read-only — comments can't be sent.</div>}
+                                    {commentErrors[rfi.id] && <div role="alert" style={{ marginTop: '6px', fontSize: '13px', color: 'var(--nv-red)' }}>{commentErrors[rfi.id]}</div>}
+                                    {isDevPreview && <div style={{ marginTop: '6px', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Preview is read-only — comments can't be sent.</div>}
                                     <button
                                       style={{ ...s.btn, marginTop: '8px', ...(isDevPreview || submittingComment === rfi.id || !draft.trim() ? s.btnDisabled : {}) }}
                                       disabled={isDevPreview || submittingComment === rfi.id || !draft.trim()}
@@ -740,19 +733,19 @@ export default function OwnerPortal() {
                 {activeTab === 'photos' && (
                   <div style={s.card}>
                     <div style={s.cardTitle}>Progress Photos ({photosError ? 0 : Math.max(photosPage.total, photos.length)})</div>
-                    {photosError ? <div style={{ ...s.emptyMsg, color: '#dc2626' }}>Couldn&apos;t load photos. Please try again later.</div>
+                    {photosError ? <div style={{ ...s.emptyMsg, color: 'var(--nv-red)' }}>Couldn&apos;t load photos. Please try again later.</div>
                     : photos.length === 0 ? <div style={s.emptyMsg}>No photos uploaded for this project yet.</div> : (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '8px' }}>
                         {photos.map(p => (
-                          <a key={p.path} href={p.url} target="_blank" rel="noopener noreferrer" style={{ display: 'block', borderRadius: '6px', overflow: 'hidden', border: '1px solid #e5e7eb', textDecoration: 'none', color: 'inherit' }}>
+                          <a key={p.path} href={p.url} target="_blank" rel="noopener noreferrer" style={{ display: 'block', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--nv-border)', textDecoration: 'none', color: 'inherit' }}>
                             <div style={{ aspectRatio: '4/3' }}>
                               <img src={p.thumb_url || p.url} alt={p.caption || p.name || 'Progress photo'} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                             </div>
                             {(p.caption || p.date || p.revised) && (
-                              <div style={{ padding: '6px 8px', fontSize: '11px', color: '#374151', lineHeight: 1.35 }}>
+                              <div style={{ padding: '6px 8px', fontSize: '12px', color: 'var(--nv-text-primary)', lineHeight: 1.35 }}>
                                 {p.caption && <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.caption}</div>}
-                                {p.date && <div style={{ color: '#6b7280' }}>{fmtDate(p.date)}</div>}
-                                {p.revised && <div style={{ color: '#6b7280', fontSize: '11px' }}>{p.revised}</div>}
+                                {p.date && <div style={{ color: 'var(--nv-text-secondary)' }}>{fmtDate(p.date)}</div>}
+                                {p.revised && <div style={{ color: 'var(--nv-text-secondary)', fontSize: '12px' }}>{p.revised}</div>}
                               </div>
                             )}
                           </a>
@@ -760,14 +753,14 @@ export default function OwnerPortal() {
                       </div>
                     )}
                     {!photosError && photos.length > 0 && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '12px', fontSize: '12px', color: '#6b7280', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '12px', fontSize: '13px', color: 'var(--nv-text-secondary)', flexWrap: 'wrap' }}>
                         <span>Showing {photos.length} of {Math.max(photosPage.total, photos.length)}</span>
                         {photosPage.has_more && (
                           <button type="button" onClick={loadMorePhotos} disabled={photosPage.loadingMore} style={{ ...s.btn, ...(photosPage.loadingMore ? s.btnDisabled : {}) }}>
                             {photosPage.loadingMore ? 'Loading…' : 'Load more'}
                           </button>
                         )}
-                        {photosPage.moreError && <span style={{ color: '#dc2626' }}>Couldn&apos;t load more photos. Please try again.</span>}
+                        {photosPage.moreError && <span style={{ color: 'var(--nv-red)' }}>Couldn&apos;t load more photos. Please try again.</span>}
                       </div>
                     )}
                   </div>
@@ -782,18 +775,18 @@ export default function OwnerPortal() {
                         {milestones.map(m => {
                           const done = !!(m.completed_at || m.status === 'complete')
                           return (
-                            <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '12px 4px', borderBottom: '1px solid #e5e7eb' }}>
-                              <div style={{ width: '18px', height: '18px', borderRadius: '50%', flexShrink: 0, background: done ? '#4ade80' : 'transparent', border: `2px solid ${done ? '#4ade80' : '#64748b'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                {done && <span style={{ color: '#f4f6f8', fontSize: '10px', fontWeight: '900' }}>✓</span>}
+                            <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '12px 4px', borderBottom: '1px solid var(--nv-border)' }}>
+                              <div style={{ width: '18px', height: '18px', borderRadius: '50%', flexShrink: 0, background: done ? 'var(--nv-green)' : 'transparent', border: `2px solid ${done ? 'var(--nv-green)' : 'var(--nv-border-strong)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                {done && <span style={{ color: '#fff', fontSize: '12px', fontWeight: '900' }}>✓</span>}
                               </div>
                               <div style={{ flex: 1 }}>
-                                <div style={{ fontSize: '13px', fontWeight: '600', color: done ? '#6b7280' : '#e6e8f0', textDecoration: done ? 'line-through' : 'none' }}>{m.title || m.name}</div>
-                                {m.due_date && <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '2px' }}>Due {fmtDate(m.due_date)}</div>}
+                                <div style={{ fontSize: '14px', fontWeight: '600', color: done ? 'var(--nv-text-secondary)' : 'var(--nv-text-primary)', textDecoration: done ? 'line-through' : 'none' }}>{m.title || m.name}</div>
+                                {m.due_date && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>Due {fmtDate(m.due_date)}</div>}
                               </div>
                               {done ? (
-                                <span style={{ fontSize: '11px', fontWeight: '700', color: '#16a34a' }}>COMPLETE</span>
+                                <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-green)' }}>COMPLETE</span>
                               ) : isBeforeTodayCentral(m.due_date) ? (
-                                <span style={{ fontSize: '11px', fontWeight: '700', color: '#dc2626' }}>OVERDUE</span>
+                                <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-red)' }}>OVERDUE</span>
                               ) : null}
                             </div>
                           )

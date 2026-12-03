@@ -26,14 +26,14 @@ const STAGE_OPTS = [
 const PROJECT_TYPES = ['Office TI','Retail TI','Restaurant','Medical','Industrial','Warehouse','Multifamily','Ground-up','Renovation','Other']
 
 const STAGE_MAP = {
-  lead:        { label: 'Lead',        color: '#374151', bg: '#f3f4f6', border: '#e5e7eb' },
-  estimating:  { label: 'Estimating',  color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
-  bid_out:     { label: 'Bid Out',     color: '#c2410c', bg: '#fff7ed', border: '#fdba74' },
-  sent:        { label: 'Bid Out',     color: '#c2410c', bg: '#fff7ed', border: '#fdba74' },
-  negotiating: { label: 'Negotiating', color: '#854d0e', bg: '#fefce8', border: '#fef08a' },
-  draft:       { label: 'Estimating',  color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
-  won:         { label: 'Won',         color: '#15803d', bg: '#dcfce7', border: '#bbf7d0' },
-  lost:        { label: 'Lost',        color: '#dc2626', bg: '#fee2e2', border: '#fecaca' },
+  lead:        { label: 'Lead',        color: 'var(--nv-text-primary)', bg: 'var(--nv-surface-inset)', border: 'var(--nv-border)' },
+  estimating:  { label: 'Estimating',  color: 'var(--nv-blue)', bg: 'var(--nv-blue-bg)', border: 'var(--nv-blue-border)' },
+  bid_out:     { label: 'Bid Out',     color: 'var(--nv-orange-text)', bg: '#fff7ed', border: '#fdba74' },
+  sent:        { label: 'Bid Out',     color: 'var(--nv-orange-text)', bg: '#fff7ed', border: '#fdba74' },
+  negotiating: { label: 'Negotiating', color: 'var(--nv-yellow)', bg: 'var(--nv-tint-amber)', border: 'var(--nv-yellow-border)' },
+  draft:       { label: 'Estimating',  color: 'var(--nv-blue)', bg: 'var(--nv-blue-bg)', border: 'var(--nv-blue-border)' },
+  won:         { label: 'Won',         color: 'var(--nv-green)', bg: 'var(--nv-green-bg)', border: 'var(--nv-green-border)' },
+  lost:        { label: 'Lost',        color: 'var(--nv-red)', bg: 'var(--nv-red-bg)', border: 'var(--nv-red-border)' },
 }
 
 function fmt$(n, d = 2) {
@@ -45,48 +45,48 @@ function fmt$(n, d = 2) {
 const s = {
   page: { display: 'flex', flexDirection: 'column', minHeight: '100%' },
 
-  header:   { background: '#fff', borderBottom: '1px solid #e5e7eb', padding: '0.75rem 1.5rem', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', position: 'sticky', top: 0, zIndex: 10 },
-  backBtn:  { background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', color: '#6b7280', display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 0', fontWeight: '500' },
-  hdivider: { width: '1px', height: '20px', background: '#e5e7eb', flexShrink: 0 },
-  htitle:   { fontSize: '15px', fontWeight: '700', color: '#111827', margin: 0 },
-  hmeta:    { fontSize: '12px', color: '#6b7280', margin: '2px 0 0' },
+  header:   { background: 'var(--nv-surface)', borderBottom: '1px solid var(--nv-border)', padding: '0.75rem 1.5rem', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', position: 'sticky', top: 0, zIndex: 10 },
+  backBtn:  { background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', color: 'var(--nv-text-secondary)', display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 0', fontWeight: '500' },
+  hdivider: { width: '1px', height: '20px', background: 'var(--nv-surface-inset)', flexShrink: 0 },
+  htitle:   { fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)', margin: 0 },
+  hmeta:    { fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '2px 0 0' },
   hright:   { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' },
   sbadge:   (st) => {
-    const c = STAGE_MAP[st] || { color: '#374151', bg: '#f3f4f6', border: '#e5e7eb' }
-    return { padding: '3px 10px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase', background: c.bg, color: c.color, border: `1px solid ${c.border}` }
+    const c = STAGE_MAP[st] || { color: 'var(--nv-text-primary)', bg: 'var(--nv-surface-inset)', border: 'var(--nv-border)' }
+    return { padding: '3px 10px', borderRadius: '4px', fontSize: '12px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase', background: c.bg, color: c.color, border: `1px solid ${c.border}` }
   },
 
-  tabNav: { display: 'flex', borderBottom: '1px solid #e5e7eb', background: '#fff', padding: '0 1.5rem' },
-  tab:    (a) => ({ padding: '10px 16px', borderBottom: a ? '2px solid #e8590c' : '2px solid transparent', color: a ? '#e8590c' : '#6b7280', fontSize: '13px', fontWeight: a ? '600' : '400', background: 'none', border: 'none', borderBottom: a ? '2px solid #e8590c' : '2px solid transparent', cursor: 'pointer', whiteSpace: 'nowrap' }),
+  tabNav: { display: 'flex', borderBottom: '1px solid var(--nv-border)', background: 'var(--nv-surface)', padding: '0 1.5rem' },
+  tab:    (a) => ({ padding: '10px 16px', borderBottom: a ? '2px solid #e8590c' : '2px solid transparent', color: a ? 'var(--nv-orange-text)' : 'var(--nv-text-secondary)', fontSize: '14px', fontWeight: a ? '600' : '400', background: 'none', border: 'none', borderBottom: a ? '2px solid #e8590c' : '2px solid transparent', cursor: 'pointer', whiteSpace: 'nowrap' }),
 
   body: { flex: 1, padding: '1.5rem' },
-  box:  { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.25rem' },
-  sec:  { fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '0.8px', textTransform: 'uppercase', margin: '0 0 0.875rem' },
+  box:  { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.25rem' },
+  sec:  { fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '0.8px', textTransform: 'uppercase', margin: '0 0 0.875rem' },
   g2:   { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' },
-  lbl:  { display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', marginBottom: '4px' },
-  inp:  { width: '100%', padding: '8px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px', color: '#111827', boxSizing: 'border-box', outline: 'none' },
-  sel:  { width: '100%', padding: '8px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px', color: '#111827', boxSizing: 'border-box', outline: 'none' },
-  ta:   { width: '100%', padding: '8px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px', color: '#111827', boxSizing: 'border-box', outline: 'none', minHeight: '80px', resize: 'vertical' },
+  lbl:  { display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--nv-text-primary)', marginBottom: '4px' },
+  inp:  { width: '100%', padding: '8px 12px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', boxSizing: 'border-box', outline: 'none' },
+  sel:  { width: '100%', padding: '8px 12px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', boxSizing: 'border-box', outline: 'none' },
+  ta:   { width: '100%', padding: '8px 12px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', boxSizing: 'border-box', outline: 'none', minHeight: '80px', resize: 'vertical' },
 
-  btn:    { padding: '8px 18px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
-  btnGr:  { padding: '8px 18px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' },
+  btn:    { padding: '8px 18px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
+  btnGr:  { padding: '8px 18px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', fontWeight: '500', cursor: 'pointer' },
   btnSm:  (c) => ({
-    padding: '5px 12px', borderRadius: '5px', fontSize: '12px', fontWeight: '500', cursor: 'pointer',
-    background: c === 'red' ? '#fef2f2' : c === 'green' ? '#f0fdf4' : '#f9fafb',
-    color:      c === 'red' ? '#dc2626' : c === 'green' ? '#16a34a' : '#374151',
-    border:     `1px solid ${c === 'red' ? '#fecaca' : c === 'green' ? '#bbf7d0' : '#e5e7eb'}`,
+    padding: '5px 12px', borderRadius: '5px', fontSize: '13px', fontWeight: '500', cursor: 'pointer',
+    background: c === 'red' ? 'var(--nv-red-bg)' : c === 'green' ? 'var(--nv-green-bg)' : 'var(--nv-surface-alt)',
+    color:      c === 'red' ? 'var(--nv-red)' : c === 'green' ? 'var(--nv-green)' : 'var(--nv-text-primary)',
+    border:     `1px solid ${c === 'red' ? 'var(--nv-red-border)' : c === 'green' ? 'var(--nv-green-border)' : 'var(--nv-border)'}`,
   }),
 
-  sovHdr: { display: 'grid', gridTemplateColumns: '1fr 130px 90px 90px 36px', padding: '8px 12px', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase', background: '#f9fafb', borderBottom: '1px solid #e5e7eb' },
-  sovRow: { borderBottom: '1px solid #f3f4f6' },
+  sovHdr: { display: 'grid', gridTemplateColumns: '1fr 130px 90px 90px 36px', padding: '8px 12px', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', background: 'var(--nv-surface-alt)', borderBottom: '1px solid var(--nv-border)' },
+  sovRow: { borderBottom: '1px solid var(--nv-border-dim)' },
 
-  totals: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.25rem', position: 'sticky', top: '58px' },
-  tRow:   (bold) => ({ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 0', fontSize: '13px', color: bold ? '#111827' : '#6b7280', fontWeight: bold ? '700' : '400' }),
-  tDiv:   { borderBottom: '1px solid #e5e7eb', margin: '6px 0' },
-  tGrand: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: '#111827', borderRadius: '6px', color: '#fff', marginTop: '10px' },
+  totals: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.25rem', position: 'sticky', top: '58px' },
+  tRow:   (bold) => ({ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 0', fontSize: '14px', color: bold ? 'var(--nv-text-primary)' : 'var(--nv-text-secondary)', fontWeight: bold ? '700' : '400' }),
+  tDiv:   { borderBottom: '1px solid var(--nv-border)', margin: '6px 0' },
+  tGrand: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: 'var(--nv-text-primary)', borderRadius: '6px', color: '#fff', marginTop: '10px' },
 
-  docRow:  { display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 0', borderBottom: '1px solid #f3f4f6' },
-  empty:   { textAlign: 'center', color: '#9ca3af', fontSize: '13px', padding: '2.5rem 0' },
+  docRow:  { display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 0', borderBottom: '1px solid var(--nv-border-dim)' },
+  empty:   { textAlign: 'center', color: 'var(--nv-text-tertiary)', fontSize: '14px', padding: '2.5rem 0' },
 }
 
 export default function EstimateWorkspace({ estimate, profile, generatePDF, onBack, onUpdated, onDeleted, backLabel = '← Estimates' }) {
@@ -460,7 +460,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
   const altTotals  = acceptedAlternateTotals(alternates)
   const validThrough = addDaysIso(form.proposal_date || '', validDaysOf(form))
 
-  const stageCfg = STAGE_MAP[form.status] || { label: form.status, color: '#374151', bg: '#f3f4f6', border: '#e5e7eb' }
+  const stageCfg = STAGE_MAP[form.status] || { label: form.status, color: 'var(--nv-text-primary)', bg: 'var(--nv-surface-inset)', border: 'var(--nv-border)' }
   const isArchived = ['won','lost','accepted','declined'].includes(form.status)
 
   // Auto-save to DB 30s after the last real edit (resets on each keystroke).
@@ -497,25 +497,25 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
 
       {/* ── Stale / conflict banner ── */}
       {conflict && (
-        <div role="alert" style={{ background: '#fef2f2', borderBottom: '1px solid #fca5a5', padding: '10px 1.5rem', display: 'flex', alignItems: 'center', gap: '12px', fontSize: '13px', color: '#991b1b' }}>
+        <div role="alert" style={{ background: 'var(--nv-red-bg)', borderBottom: '1px solid var(--nv-red-border)', padding: '10px 1.5rem', display: 'flex', alignItems: 'center', gap: '12px', fontSize: '14px', color: 'var(--nv-red)' }}>
           <span style={{ flex: 1, fontWeight: '500' }}>{STALE_MESSAGE}</span>
-          <button onClick={() => window.location.reload()} style={{ padding: '5px 14px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: '5px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>Reload</button>
+          <button onClick={() => window.location.reload()} style={{ padding: '5px 14px', background: 'var(--nv-red)', color: '#fff', border: 'none', borderRadius: '5px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>Reload</button>
         </div>
       )}
 
       {/* ── Draft restored notice ── */}
       {restoredMsg && !conflict && (
-        <div style={{ background: '#fffbeb', borderBottom: '1px solid #fcd34d', padding: '10px 1.5rem', fontSize: '13px', color: '#92400e' }}>
+        <div style={{ background: 'var(--nv-tint-amber)', borderBottom: '1px solid var(--nv-st-pending-bd)', padding: '10px 1.5rem', fontSize: '14px', color: 'var(--nv-yellow)' }}>
           Draft restored. It is not saved yet. Click Save to keep it.
         </div>
       )}
 
       {/* ── Draft restore banner ── */}
       {hasDraft && !conflict && (
-        <div style={{ background: '#fffbeb', borderBottom: '1px solid #fcd34d', padding: '10px 1.5rem', display: 'flex', alignItems: 'center', gap: '12px', fontSize: '13px', color: '#92400e' }}>
+        <div style={{ background: 'var(--nv-tint-amber)', borderBottom: '1px solid var(--nv-st-pending-bd)', padding: '10px 1.5rem', display: 'flex', alignItems: 'center', gap: '12px', fontSize: '14px', color: 'var(--nv-yellow)' }}>
           <span style={{ flex: 1 }}>A locally-saved draft from your last session was found. Restore it to pick up where you left off.</span>
-          <button onClick={restoreDraft} style={{ padding: '5px 14px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '5px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>Restore draft</button>
-          <button onClick={dismissDraft} style={{ padding: '5px 12px', background: 'none', border: '1px solid #d97706', color: '#92400e', borderRadius: '5px', fontSize: '12px', cursor: 'pointer' }}>Discard</button>
+          <button onClick={restoreDraft} style={{ padding: '5px 14px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '5px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>Restore draft</button>
+          <button onClick={dismissDraft} style={{ padding: '5px 12px', background: 'none', border: '1px solid var(--nv-st-pending-bd)', color: 'var(--nv-yellow)', borderRadius: '5px', fontSize: '13px', cursor: 'pointer' }}>Discard</button>
         </div>
       )}
 
@@ -533,12 +533,12 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
         </div>
         <div style={s.hright}>
           <span style={s.sbadge(form.status)}>{stageCfg.label}</span>
-          {saving   && <span style={{ fontSize: '12px', color: '#6b7280' }}>Saving…</span>}
-          {saveMsg  && !saving && <span style={{ fontSize: '12px', color: saveMsg.startsWith('Error') ? '#dc2626' : '#16a34a', fontWeight: '500' }}>{saveMsg}</span>}
-          {draftMsg && !saving && !saveMsg && <span style={{ fontSize: '12px', color: '#6b7280' }}>{draftMsg}</span>}
-          {dirty    && !saving && !saveMsg && !draftMsg && <span style={{ fontSize: '12px', color: '#9ca3af' }}>Unsaved changes</span>}
+          {saving   && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Saving…</span>}
+          {saveMsg  && !saving && <span style={{ fontSize: '13px', color: saveMsg.startsWith('Error') ? 'var(--nv-red)' : 'var(--nv-green)', fontWeight: '500' }}>{saveMsg}</span>}
+          {draftMsg && !saving && !saveMsg && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{draftMsg}</span>}
+          {dirty    && !saving && !saveMsg && !draftMsg && <span style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>Unsaved changes</span>}
           {canEdit && !isArchived && (
-            <button style={{ ...s.btn, padding: '6px 14px', fontSize: '13px' }} onClick={() => save()} disabled={saving || conflict}>
+            <button style={{ ...s.btn, padding: '6px 14px', fontSize: '14px' }} onClick={() => save()} disabled={saving || conflict}>
               {saving ? 'Saving…' : 'Save'}
             </button>
           )}
@@ -546,7 +546,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
       </div>
 
       {/* ── Tab nav ── */}
-      <div style={s.tabNav}>
+      <div className="nv-tabrow" style={s.tabNav}>
         <button style={s.tab(tab === 'pricing')}  onClick={() => setTab('pricing')}>Scope &amp; Pricing</button>
         <button style={s.tab(tab === 'docs')}     onClick={() => setTab('docs')}>Documents</button>
         <button style={s.tab(tab === 'proposal')} onClick={() => setTab('proposal')}>Proposal &amp; Export</button>
@@ -613,7 +613,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
                   {canEditDefaults && !editDefaults && <button style={s.btnSm()} onClick={openDefaultsEditor}>Edit default exclusions</button>}
                 </div>
                 {editDefaults && (
-                  <div style={{ border: '1px solid #e5e7eb', borderRadius: '6px', padding: '10px', marginBottom: '12px', background: '#fafafa' }}>
+                  <div style={{ border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '10px', marginBottom: '12px', background: 'var(--nv-surface-alt)' }}>
                     <label style={s.lbl}>Default exclusions (one per line)</label>
                     <textarea style={s.ta} value={editDefaults.default_exclusions} onChange={e => setEditDefaults(d => ({ ...d, default_exclusions: e.target.value }))} />
                     <label style={{ ...s.lbl, marginTop: '8px' }}>Default clarifications (one per line)</label>
@@ -624,7 +624,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
                     </div>
                   </div>
                 )}
-                {defaultsMsg && <p style={{ fontSize: '12px', color: defaultsMsg === 'Default list saved.' ? '#16a34a' : '#92400e', margin: '0 0 8px' }}>{defaultsMsg}</p>}
+                {defaultsMsg && <p style={{ fontSize: '13px', color: defaultsMsg === 'Default list saved.' ? 'var(--nv-green)' : 'var(--nv-yellow)', margin: '0 0 8px' }}>{defaultsMsg}</p>}
                 <div style={s.g2} className="rx-grid-2">
                   <div>
                     <label style={s.lbl}>Proposal date</label>
@@ -635,7 +635,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
                     <input type="number" min="1" max="365" step="1" style={s.inp} value={form.valid_days ?? 30} onChange={e => editForm({ valid_days: e.target.value })} disabled={!canEdit || isArchived} />
                   </div>
                 </div>
-                <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 12px' }}>
+                <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0 0 12px' }}>
                   {form.proposal_date ? `Valid through ${validThrough || '—'}` : 'Date is set to today on the first export.'} · Revision {Number(form.revision || 0)}{form.proposal_exported_at ? `, last exported ${new Date(form.proposal_exported_at).toLocaleDateString('en-US', { timeZone: 'America/Chicago' })}` : ''}
                 </p>
                 {[['exclusions', 'Exclusions'], ['clarifications', 'Clarifications']].map(([key, label]) => (
@@ -659,7 +659,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
                     <button style={s.btnSm('green')} onClick={() => editAlternates(a => [...a, { description: '', kind: 'add', amount: '', accepted: false }])}>+ Add alternate</button>
                   )}
                 </div>
-                {alternates.length === 0 && <div style={{ fontSize: '13px', color: '#9ca3af' }}>No alternates.</div>}
+                {alternates.length === 0 && <div style={{ fontSize: '14px', color: 'var(--nv-text-tertiary)' }}>No alternates.</div>}
                 {alternates.map((alt, idx) => (
                   <div key={alt.id || idx} style={{ display: 'grid', gridTemplateColumns: '1fr 100px 110px auto 30px', gap: '6px', alignItems: 'center', marginBottom: '6px' }}>
                     <input style={s.inp} value={alt.description || ''} placeholder="Description" onChange={e => editAlternates(a => a.map((x, i) => (i === idx ? { ...x, description: e.target.value } : x)))} disabled={!canEdit || isArchived} />
@@ -668,17 +668,17 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
                       <option value="deduct">Deduct</option>
                     </select>
                     <input type="number" min="0" step="0.01" style={{ ...s.inp, textAlign: 'right' }} value={alt.amount ?? ''} placeholder="0.00" onChange={e => editAlternates(a => a.map((x, i) => (i === idx ? { ...x, amount: e.target.value } : x)))} disabled={!canEdit || isArchived} />
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: '#374151' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px', color: 'var(--nv-text-primary)' }}>
                       <input type="checkbox" checked={!!alt.accepted} onChange={e => editAlternates(a => a.map((x, i) => (i === idx ? { ...x, accepted: e.target.checked } : x)))} disabled={!canEdit || isArchived} />
                       Accepted
                     </label>
                     {canEdit && !isArchived
-                      ? <button style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', fontSize: '18px', padding: 0 }} onClick={() => editAlternates(a => a.filter((_, i) => i !== idx))}>×</button>
+                      ? <button style={{ background: 'none', border: 'none', color: 'var(--nv-text-tertiary)', cursor: 'pointer', fontSize: '18px', padding: 0 }} onClick={() => editAlternates(a => a.filter((_, i) => i !== idx))}>×</button>
                       : <div />}
                   </div>
                 ))}
                 {alternates.length > 0 && (
-                  <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '8px' }}>
+                  <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '8px' }}>
                     Accepted alternates: +{fmt$(altTotals.add)} / −{fmt$(altTotals.deduct)} — not included in the Total. Accepted alternates are added to the job budget and contract on Convert to Job.
                   </div>
                 )}
@@ -696,7 +696,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
                 )}
               </div>
 
-              <div style={{ border: '1px solid #e5e7eb', borderRadius: '6px', overflow: 'hidden' }}>
+              <div style={{ border: '1px solid var(--nv-border)', borderRadius: '6px', overflow: 'hidden' }}>
                 <div style={s.sovHdr}>
                   <div>Description</div>
                   <div style={{ textAlign: 'right' }}>Cost</div>
@@ -709,7 +709,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
                   <div key={idx} style={s.sovRow}>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 130px 90px 90px 36px', alignItems: 'center' }}>
                       <input
-                        style={{ ...s.inp, border: 'none', borderRadius: 0, borderRight: '1px solid #f3f4f6', background: 'transparent', padding: '9px 12px' }}
+                        style={{ ...s.inp, border: 'none', borderRadius: 0, borderRight: '1px solid var(--nv-border-dim)', background: 'transparent', padding: '9px 12px' }}
                         value={line.description}
                         onChange={e => updateLine(idx, 'description', e.target.value)}
                         placeholder={`Line ${idx + 1}`}
@@ -717,7 +717,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
                       />
                       <input
                         type="number" step="0.01"
-                        style={{ ...s.inp, border: 'none', borderRadius: 0, textAlign: 'right', borderRight: '1px solid #f3f4f6', background: 'transparent', padding: '9px 10px' }}
+                        style={{ ...s.inp, border: 'none', borderRadius: 0, textAlign: 'right', borderRight: '1px solid var(--nv-border-dim)', background: 'transparent', padding: '9px 10px' }}
                         value={line.amount ?? ''}
                         onChange={e => updateLine(idx, 'amount', e.target.value)}
                         placeholder="0.00"
@@ -725,7 +725,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
                       />
                       <input
                         type="number" step="0.1" min="0"
-                        style={{ ...s.inp, border: 'none', borderRadius: 0, textAlign: 'right', borderRight: '1px solid #f3f4f6', background: 'transparent', fontSize: '12px', padding: '9px 8px' }}
+                        style={{ ...s.inp, border: 'none', borderRadius: 0, textAlign: 'right', borderRight: '1px solid var(--nv-border-dim)', background: 'transparent', fontSize: '13px', padding: '9px 8px' }}
                         value={line.markup_pct ?? ''}
                         onChange={e => updateLine(idx, 'markup_pct', e.target.value)}
                         placeholder={`${globalPct || 0}%`}
@@ -733,14 +733,14 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
                       />
                       <input
                         type="number" step="1" min="0"
-                        style={{ ...s.inp, border: 'none', borderRadius: 0, textAlign: 'right', borderRight: '1px solid #f3f4f6', background: 'transparent', fontSize: '12px', padding: '9px 8px' }}
+                        style={{ ...s.inp, border: 'none', borderRadius: 0, textAlign: 'right', borderRight: '1px solid var(--nv-border-dim)', background: 'transparent', fontSize: '13px', padding: '9px 8px' }}
                         value={line.markup_flat ?? ''}
                         onChange={e => updateLine(idx, 'markup_flat', e.target.value)}
                         placeholder="$0"
                         disabled={!canEdit || isArchived}
                       />
                       {canEdit && !isArchived
-                        ? <button style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', fontSize: '18px', padding: 0, width: '36px', textAlign: 'center' }} onClick={() => editLines(l => l.filter((_, i) => i !== idx))}>×</button>
+                        ? <button style={{ background: 'none', border: 'none', color: 'var(--nv-text-tertiary)', cursor: 'pointer', fontSize: '18px', padding: 0, width: '36px', textAlign: 'center' }} onClick={() => editLines(l => l.filter((_, i) => i !== idx))}>×</button>
                         : <div />
                       }
                     </div>
@@ -751,12 +751,12 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
                         onChange={e => { updateLine(idx, 'scope', e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px' }}
                         placeholder="Scope notes (optional)"
                         disabled={!canEdit || isArchived}
-                        style={{ display: 'block', width: '100%', padding: '5px 12px', background: '#fafafa', border: 'none', borderTop: '1px solid #f3f4f6', color: '#6b7280', fontSize: '12px', resize: 'none', outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit', lineHeight: 1.5, minHeight: '28px', overflow: 'hidden' }}
+                        style={{ display: 'block', width: '100%', padding: '5px 12px', background: 'var(--nv-surface-alt)', border: 'none', borderTop: '1px solid var(--nv-border-dim)', color: 'var(--nv-text-secondary)', fontSize: '13px', resize: 'none', outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit', lineHeight: 1.5, minHeight: '28px', overflow: 'hidden' }}
                       />
                     )}
                   </div>
                 ))}
-                {lines.length === 0 && <div style={{ padding: '1.5rem', textAlign: 'center', color: '#9ca3af', fontSize: '13px' }}>No line items yet. Add a line to start pricing.</div>}
+                {lines.length === 0 && <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--nv-text-tertiary)', fontSize: '14px' }}>No line items yet. Add a line to start pricing.</div>}
               </div>
 
               {/* Global markup controls */}
@@ -765,23 +765,23 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <label style={{ ...s.lbl, marginBottom: 0, whiteSpace: 'nowrap' }}>Global markup %</label>
                     <input type="number" step="0.1" min="0" style={{ ...s.inp, width: '75px' }} value={form.markup_pct ?? ''} onChange={e => editForm({ markup_pct: e.target.value })} placeholder="0" />
-                    <span style={{ fontSize: '11px', color: '#9ca3af' }}>default for lines without a per-line %</span>
+                    <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>default for lines without a per-line %</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <label style={{ ...s.lbl, marginBottom: 0, whiteSpace: 'nowrap' }}>Global markup $</label>
                     <input type="number" step="1" min="0" style={{ ...s.inp, width: '95px' }} value={form.markup_flat ?? ''} onChange={e => editForm({ markup_flat: e.target.value })} placeholder="0" />
-                    <span style={{ fontSize: '11px', color: '#9ca3af' }}>added to total</span>
+                    <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>added to total</span>
                   </div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer', fontSize: '12px', color: '#374151' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer', fontSize: '13px', color: 'var(--nv-text-primary)' }}>
                     <input type="checkbox" checked={!!form.taxable} onChange={e => editForm({ taxable: e.target.checked })} />
                     Sales tax on raw cost (not marked up)
                   </label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <label style={{ ...s.lbl, marginBottom: 0, whiteSpace: 'nowrap' }}>Tax rate %</label>
-                    <input type="number" step="0.001" min="0" max={MAX_TAX_RATE} inputMode="decimal" style={{ ...s.inp, width: '85px', ...(taxInvalid ? { borderColor: '#dc2626' } : {}) }} value={form.tax_rate ?? DEFAULT_TAX_RATE} onChange={e => editForm({ tax_rate: e.target.value })} placeholder={String(DEFAULT_TAX_RATE)} aria-invalid={taxInvalid} />
+                    <input type="number" step="0.001" min="0" max={MAX_TAX_RATE} inputMode="decimal" style={{ ...s.inp, width: '85px', ...(taxInvalid ? { borderColor: 'var(--nv-red)' } : {}) }} value={form.tax_rate ?? DEFAULT_TAX_RATE} onChange={e => editForm({ tax_rate: e.target.value })} placeholder={String(DEFAULT_TAX_RATE)} aria-invalid={taxInvalid} />
                     {taxInvalid
-                      ? <span style={{ fontSize: '11px', color: '#dc2626' }}>{validateTaxRate(form.tax_rate).error}</span>
-                      : <span style={{ fontSize: '11px', color: '#9ca3af' }}>e.g. 9.125 Conway, 9 Russellville</span>}
+                      ? <span style={{ fontSize: '12px', color: 'var(--nv-red)' }}>{validateTaxRate(form.tax_rate).error}</span>
+                      : <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>e.g. 9.125 Conway, 9 Russellville</span>}
                   </div>
                 </div>
               )}
@@ -812,7 +812,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
               {markupAmt !== 0 && (
                 <div style={s.tRow(false)}>
                   <span>Markup</span>
-                  <span style={{ color: '#e8590c' }}>{fmt$(markupAmt)}</span>
+                  <span style={{ color: 'var(--nv-orange-text)' }}>{fmt$(markupAmt)}</span>
                 </div>
               )}
               {taxAmt > 0 && (
@@ -823,18 +823,18 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
               )}
               <div style={s.tDiv} />
               <div style={s.tGrand}>
-                <span style={{ fontSize: '11px', fontWeight: '600', letterSpacing: '0.5px', textTransform: 'uppercase', color: '#e8590c' }}>Total</span>
+                <span style={{ fontSize: '12px', fontWeight: '600', letterSpacing: '0.5px', textTransform: 'uppercase', color: 'var(--nv-orange-text)' }}>Total</span>
                 <span style={{ fontSize: '17px', fontWeight: '700' }}>{fmt$(grandTotal)}</span>
               </div>
               {sqftRate != null && (
-                <div style={{ marginTop: '8px', fontSize: '12px', color: '#9ca3af', textAlign: 'right' }}>
+                <div style={{ marginTop: '8px', fontSize: '13px', color: 'var(--nv-text-tertiary)', textAlign: 'right' }}>
                   {fmt$(sqftRate)} / sq ft
                 </div>
               )}
               {has065 && alternates.length > 0 && (
-                <div style={{ marginTop: '10px', fontSize: '12px', color: '#6b7280' }}>
+                <div style={{ marginTop: '10px', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>
                   Accepted alternates: +{fmt$(altTotals.add)} / −{fmt$(altTotals.deduct)}
-                  <div style={{ fontSize: '11px', color: '#9ca3af' }}>Not included in the Total.</div>
+                  <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>Not included in the Total.</div>
                 </div>
               )}
             </div>
@@ -860,7 +860,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
             {docs.map(doc => (
               <div key={doc.id} style={s.docRow}>
                 <svg width="14" height="14" fill="none" stroke="#9ca3af" strokeWidth="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                <span style={{ flex: 1, fontSize: '13px', color: '#374151' }}>{doc.file_name}</span>
+                <span style={{ flex: 1, fontSize: '14px', color: 'var(--nv-text-primary)' }}>{doc.file_name}</span>
                 <button style={s.btnSm()} onClick={() => openDoc(doc.storage_path)}>Open ↗</button>
                 {canEdit && <button style={s.btnSm('red')} onClick={() => deleteDoc(doc)}>Delete</button>}
               </div>
@@ -875,12 +875,12 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
 
           <div style={s.box}>
             <p style={s.sec}>Export Proposal</p>
-            <p style={{ fontSize: '13px', color: '#6b7280', margin: '0 0 1rem' }}>
+            <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 1rem' }}>
               Generates a formatted Cost Proposal PDF for {form.owner_name || form.owner_company || 'the client'}, including the schedule of values, markup, and signature block.
             </p>
-            {dirty && canEdit && !isArchived && <p style={{ fontSize: '12px', color: '#92400e', margin: '0 0 0.75rem' }}>You have unsaved changes. Export PDF saves them first, then exports the saved estimate.</p>}
+            {dirty && canEdit && !isArchived && <p style={{ fontSize: '13px', color: 'var(--nv-yellow)', margin: '0 0 0.75rem' }}>You have unsaved changes. Export PDF saves them first, then exports the saved estimate.</p>}
             {has065 && (
-              <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 0.75rem' }}>
+              <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0 0 0.75rem' }}>
                 Revision {Number(form.revision || 0)}{form.proposal_exported_at ? `, last exported ${new Date(form.proposal_exported_at).toLocaleDateString('en-US', { timeZone: 'America/Chicago' })}` : ', not exported yet'}
               </p>
             )}
@@ -892,7 +892,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
           {form.job_id && (
             <div style={s.box}>
               <p style={s.sec}>Job</p>
-              <p style={{ fontSize: '13px', color: '#6b7280', margin: '0 0 0.875rem' }}>
+              <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 0.875rem' }}>
                 This estimate is linked to a job. Later edits here do not change the job&apos;s budget.
               </p>
               <a href={`/jobdetail?id=${form.job_id}&tab=budget`} style={{ ...s.btnSm(), textDecoration: 'none' }}>Open job budget →</a>
@@ -904,7 +904,7 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
           {canLink && !form.job_id && (!isArchived || form.status === 'won') && (
             <div style={s.box}>
               <p style={s.sec}>Convert to Job</p>
-              <p style={{ fontSize: '13px', color: '#6b7280', margin: '0 0 0.875rem' }}>
+              <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 0.875rem' }}>
                 Creates a commercial job from this estimate (or links it to an existing job), copies line items into the job budget
                 (cost as budget, price with markup as owner amount), sets the contract value, and marks the estimate as Won.
                 Later edits to this estimate won&apos;t flow to the job.
@@ -941,8 +941,8 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
                       {converting ? 'Creating…' : 'Create job'}
                     </button>
                     <button style={s.btnGr} onClick={() => setShowConvert(false)} disabled={converting}>Cancel</button>
-                    {dirty && <p style={{ flexBasis: '100%', fontSize: '12px', color: '#92400e', margin: 0 }}>Save your changes first. Convert uses the saved estimate.</p>}
-                    {cvtErr && <p role="alert" style={{ flexBasis: '100%', fontSize: '12px', color: '#dc2626', margin: 0 }}>{cvtErr}</p>}
+                    {dirty && <p style={{ flexBasis: '100%', fontSize: '13px', color: 'var(--nv-yellow)', margin: 0 }}>Save your changes first. Convert uses the saved estimate.</p>}
+                    {cvtErr && <p role="alert" style={{ flexBasis: '100%', fontSize: '13px', color: 'var(--nv-red)', margin: 0 }}>{cvtErr}</p>}
                   </div>
                 )
               }
@@ -968,8 +968,8 @@ export default function EstimateWorkspace({ estimate, profile, generatePDF, onBa
 
           {isPM && (
             <div style={s.box}>
-              <p style={{ ...s.sec, color: '#dc2626' }}>Delete Estimate</p>
-              <p style={{ fontSize: '13px', color: '#6b7280', margin: '0 0 0.875rem' }}>
+              <p style={{ ...s.sec, color: 'var(--nv-red)' }}>Delete Estimate</p>
+              <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 0.875rem' }}>
                 Permanently removes this estimate and all line items. This cannot be undone.
               </p>
               <button style={s.btnSm('red')} onClick={async () => {

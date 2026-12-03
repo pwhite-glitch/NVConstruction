@@ -5,12 +5,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { formatCents } from '../../lib/mb-commission'
 
-const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.25rem' }
-const inp = { padding: '7px 10px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', background: '#fff' }
-const btn = { padding: '8px 14px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }
-const th = { textAlign: 'left', padding: '8px 10px', fontSize: '11px', color: '#6b7280', textTransform: 'uppercase', borderBottom: '1px solid #e5e7eb', whiteSpace: 'nowrap' }
-const td = { padding: '8px 10px', fontSize: '13px', borderBottom: '1px solid #f3f4f6', whiteSpace: 'nowrap' }
-const lbl = { fontSize: '11px', color: '#6b7280', display: 'block', marginBottom: '3px' }
+const card = { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.25rem' }
+const inp = { padding: '7px 10px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', background: 'var(--nv-surface)' }
+const btn = { padding: '8px 14px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' }
+const th = { textAlign: 'left', padding: '8px 10px', fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', background: 'var(--nv-surface-alt)', borderBottom: '1px solid var(--nv-border)', whiteSpace: 'nowrap' }
+const td = { padding: '8px 10px', fontSize: '14px', borderBottom: '1px solid var(--nv-border-dim)', whiteSpace: 'nowrap' }
+const lbl = { fontSize: '12px', color: 'var(--nv-text-secondary)', display: 'block', marginBottom: '3px' }
 
 export function MbCommissionReport({ authHeader, isOwner, staffList }) {
   const router = useRouter()
@@ -39,7 +39,7 @@ export function MbCommissionReport({ authHeader, isOwner, staffList }) {
 
   return (
     <>
-      <div style={{ ...card, fontSize: '12px', color: '#92400e', background: '#fffbeb', borderColor: '#fcd34d' }}>
+      <div style={{ ...card, fontSize: '13px', color: 'var(--nv-yellow)', background: 'var(--nv-tint-amber)', borderColor: 'var(--nv-st-pending-bd)' }}>
         Metal buildings only. Commission base = deposit (counted once, only after it is recorded received) + concrete net (charge − cost, once both are entered). Split 40% salesman / 40% Nv / 20% marketing; the salesman 40% is divided by each order's sales-credit shares. {isOwner ? '' : 'You see only your own commission.'}
       </div>
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '1rem' }}>
@@ -67,24 +67,24 @@ export function MbCommissionReport({ authHeader, isOwner, staffList }) {
             <option value="">All</option><option value="received">Received</option><option value="not_received">Not received</option>
           </select></div>
       </div>
-      {err && <p style={{ color: '#dc2626', fontSize: '13px' }}>{err}</p>}
-      {loading && <p style={{ color: '#6b7280', fontSize: '13px' }}>Loading…</p>}
+      {err && <p style={{ color: 'var(--nv-red)', fontSize: '14px' }}>{err}</p>}
+      {loading && <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px' }}>Loading…</p>}
       {data && (
         <>
-          <div style={{ ...card, display: 'flex', gap: '24px', flexWrap: 'wrap', fontSize: '13px' }}>
+          <div style={{ ...card, display: 'flex', gap: '24px', flexWrap: 'wrap', fontSize: '14px' }}>
             <div>Orders<br /><strong>{data.totals.orders}</strong></div>
             {owner ? (<>
               <div>Base<br /><strong>{formatCents(data.totals.base_cents)}</strong></div>
               <div>Salesman 40%<br /><strong>{formatCents(data.totals.salesman_pool_cents)}</strong></div>
               <div>Nv 40%<br /><strong>{formatCents(data.totals.nv_cents)}</strong></div>
               <div>Marketing 20%<br /><strong>{formatCents(data.totals.marketing_cents)}</strong></div>
-              {data.totals.unassigned_pool_cents ? <div>Salesman pool held<br /><strong style={{ color: '#b45309' }}>{formatCents(data.totals.unassigned_pool_cents)}</strong></div> : null}
+              {data.totals.unassigned_pool_cents ? <div>Salesman pool held<br /><strong style={{ color: 'var(--nv-yellow)' }}>{formatCents(data.totals.unassigned_pool_cents)}</strong></div> : null}
               {data.totals.rep_cents != null && <div>Selected rep<br /><strong>{formatCents(data.totals.rep_cents)}</strong></div>}
-              {data.totals.flagged_orders ? <div>Need review<br /><strong style={{ color: '#b45309' }}>{data.totals.flagged_orders}</strong></div> : null}
+              {data.totals.flagged_orders ? <div>Need review<br /><strong style={{ color: 'var(--nv-yellow)' }}>{data.totals.flagged_orders}</strong></div> : null}
             </>) : <div>Your commission<br /><strong>{formatCents(data.totals.my_commission_cents)}</strong></div>}
-            <div style={{ color: '#6b7280' }}>Dates by: {data.date_basis_label}</div>
+            <div style={{ color: 'var(--nv-text-secondary)' }}>Dates by: {data.date_basis_label}</div>
           </div>
-          <div className="rx-table-scroll" style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', overflowX: 'auto' }}>
+          <div className="rx-table-scroll" style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead><tr>
                 <th style={th}>Order</th><th style={th}>Customer</th><th style={th}>Stage</th><th style={th}>Deposit</th>
@@ -102,10 +102,10 @@ export function MbCommissionReport({ authHeader, isOwner, staffList }) {
                       <td style={td}>{formatCents(r.nv_cents)}</td><td style={td}>{formatCents(r.marketing_cents)}</td>
                       <td style={td}>{r.reps.map(x => `${x.salesperson_name || '?'} ${formatCents(x.cents)}`).join(', ') || '—'}</td>
                       {data.totals.rep_cents != null && <td style={td}>{formatCents(r.rep_cents)}</td>}
-                      <td style={{ ...td, color: '#b45309' }}>{(r.flags || []).filter(x => x !== 'deposit_not_received').join(', ')}</td>
+                      <td style={{ ...td, color: 'var(--nv-yellow)' }}>{(r.flags || []).filter(x => x !== 'deposit_not_received').join(', ')}</td>
                     </>) : (<>
                       <td style={td}>{formatCents(r.my_commission_cents)}</td>
-                      <td style={{ ...td, color: '#b45309' }}>{(r.pending || []).join(', ')}</td>
+                      <td style={{ ...td, color: 'var(--nv-yellow)' }}>{(r.pending || []).join(', ')}</td>
                     </>)}
                   </tr>
                 ))}
@@ -114,7 +114,7 @@ export function MbCommissionReport({ authHeader, isOwner, staffList }) {
             </table>
           </div>
           {pages > 1 && (
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '10px', fontSize: '13px' }}>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '10px', fontSize: '14px' }}>
               <button style={inp} disabled={page <= 1} onClick={() => setPage(p => p - 1)}>← Prev</button>
               <span>Page {page} of {pages} ({data.total_rows} orders; totals cover all pages)</span>
               <button style={inp} disabled={page >= pages} onClick={() => setPage(p => p + 1)}>Next →</button>
@@ -156,13 +156,13 @@ export function MbPaymentSettings({ authHeader }) {
   return (
     <div style={card}>
       <p style={{ margin: '0 0 6px', fontWeight: '700', fontSize: '14px' }}>Deposit payment instructions (Owner only)</p>
-      <p style={{ margin: '0 0 10px', fontSize: '12px', color: '#6b7280' }}>Included in the automatic deposit-request email a metal-building customer gets after signing their order form. Enter how to pay: check payee and mailing address, ACH details, etc. Only the Owner can see or edit this text.</p>
+      <p style={{ margin: '0 0 10px', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Included in the automatic deposit-request email a metal-building customer gets after signing their order form. Enter how to pay: check payee and mailing address, ACH details, etc. Only the Owner can see or edit this text.</p>
       <textarea style={{ ...inp, width: '100%', minHeight: '160px', boxSizing: 'border-box', fontFamily: 'inherit' }} value={text} maxLength={4000} onChange={e => setText(e.target.value)} />
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '8px' }}>
         <button style={{ ...btn, opacity: saving ? 0.6 : 1 }} disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save'}</button>
-        {meta?.updated_at && <span style={{ fontSize: '12px', color: '#6b7280' }}>Last saved {new Date(meta.updated_at).toLocaleString()}{meta.updated_by_name ? ` by ${meta.updated_by_name}` : ''}</span>}
-        {msg && <span style={{ fontSize: '12px', color: '#16a34a' }}>{msg}</span>}
-        {err && <span style={{ fontSize: '12px', color: '#dc2626' }}>{err}</span>}
+        {meta?.updated_at && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Last saved {new Date(meta.updated_at).toLocaleString()}{meta.updated_by_name ? ` by ${meta.updated_by_name}` : ''}</span>}
+        {msg && <span style={{ fontSize: '13px', color: 'var(--nv-green)' }}>{msg}</span>}
+        {err && <span style={{ fontSize: '13px', color: 'var(--nv-red)' }}>{err}</span>}
       </div>
     </div>
   )

@@ -6,19 +6,19 @@ import { authFetch } from '../../lib/client-fetch'
 // /api/admin/bot-keys checks the same list on the server.
 
 const st = {
-  card: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1rem 1.25rem', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' },
-  name: { fontSize: '14px', fontWeight: '700', color: '#111827', margin: 0 },
-  sub: { fontSize: '12px', color: '#6b7280', margin: '2px 0 0' },
-  mono: { fontFamily: 'monospace', fontSize: '13px', color: '#111827' },
-  btn: { padding: '7px 14px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
-  btnGray: { padding: '7px 14px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '12px', fontWeight: '500', cursor: 'pointer' },
-  btnRed: { padding: '7px 14px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
-  pill: (on) => ({ padding: '2px 9px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', textTransform: 'uppercase', background: on ? '#dcfce7' : '#f3f4f6', color: on ? '#15803d' : '#6b7280', border: `1px solid ${on ? '#bbf7d0' : '#e5e7eb'}` }),
+  card: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1rem 1.25rem', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' },
+  name: { fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)', margin: 0 },
+  sub: { fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '2px 0 0' },
+  mono: { fontFamily: 'monospace', fontSize: '14px', color: 'var(--nv-text-primary)' },
+  btn: { padding: '7px 14px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
+  btnGray: { padding: '7px 14px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' },
+  btnRed: { padding: '7px 14px', background: 'var(--nv-red-bg)', color: 'var(--nv-red)', border: '1px solid var(--nv-red-border)', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
+  pill: (on) => ({ padding: '2px 9px', borderRadius: '4px', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', background: on ? 'var(--nv-green-bg)' : 'var(--nv-surface-inset)', color: on ? 'var(--nv-green)' : 'var(--nv-text-secondary)', border: `1px solid ${on ? 'var(--nv-green-border)' : 'var(--nv-border)'}` }),
   overlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '16px' },
-  modal: { background: '#fff', borderRadius: '10px', padding: '1.5rem', width: '100%', maxWidth: '560px', boxShadow: '0 10px 40px rgba(0,0,0,0.2)' },
-  warn: { background: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412', borderRadius: '6px', padding: '10px 12px', fontSize: '13px', margin: '12px 0' },
-  keyBox: { fontFamily: 'monospace', fontSize: '13px', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '10px 12px', wordBreak: 'break-all', userSelect: 'all' },
-  err: { background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '10px 12px', borderRadius: '6px', fontSize: '13px', marginBottom: '1rem' },
+  modal: { background: 'var(--nv-surface)', borderRadius: '10px', padding: '1.5rem', width: '100%', maxWidth: '560px', boxShadow: '0 10px 40px rgba(0,0,0,0.2)' },
+  warn: { background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', color: 'var(--nv-yellow)', borderRadius: '6px', padding: '10px 12px', fontSize: '14px', margin: '12px 0' },
+  keyBox: { fontFamily: 'monospace', fontSize: '14px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '10px 12px', wordBreak: 'break-all', userSelect: 'all' },
+  err: { background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', padding: '10px 12px', borderRadius: '6px', fontSize: '14px', marginBottom: '1rem' },
 }
 
 const fmtWhen = (ts) => ts ? new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Never'
@@ -82,14 +82,14 @@ export default function BotAccessPanel() {
   return (
     <div>
       <div style={{ marginBottom: '1.5rem' }}>
-        <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: '#111827' }}>Bot Access</h2>
-        <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#6b7280' }}>
+        <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Bot Access</h2>
+        <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--nv-text-secondary)' }}>
           API keys for the portal bots (docs/bot-api.md). Each bot's changes show in history under its own name. Partners only.
         </p>
       </div>
       {error && <div style={st.err}>{error}</div>}
-      {loading ? <p style={{ color: '#9ca3af', fontSize: '14px' }}>Loading...</p>
-        : bots.length === 0 ? <p style={{ color: '#9ca3af', fontSize: '14px' }}>No bot users yet. Run scripts/create-bot-users.js.</p>
+      {loading ? <p style={{ color: 'var(--nv-text-tertiary)', fontSize: '14px' }}>Loading...</p>
+        : bots.length === 0 ? <p style={{ color: 'var(--nv-text-tertiary)', fontSize: '14px' }}>No bot users yet. Run scripts/create-bot-users.js.</p>
         : bots.map(bot => (
           <div key={bot.id} style={st.card}>
             <div style={{ flex: '1 1 220px', minWidth: 0 }}>
@@ -122,7 +122,7 @@ export default function BotAccessPanel() {
       {newKey && (
         <div style={st.overlay}>
           <div style={st.modal}>
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#111827' }}>New key for {newKey.botName}</h3>
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>New key for {newKey.botName}</h3>
             <div style={st.warn}>
               Copy this key now. It is shown only once and can't be recovered. Anyone with it can act as this bot, so store it in a secret manager and never paste it into chat or code.
             </div>

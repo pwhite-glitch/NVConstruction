@@ -110,14 +110,14 @@ export default function DevRoleSwitcher() {
   }
 
   const panelBg = { background: '#111', border: '1px solid #333', borderRadius: '12px', padding: '12px', marginBottom: '8px', minWidth: '220px', boxShadow: '0 8px 32px rgba(0,0,0,0.6)' }
-  const labelStyle = { margin: '0 0 8px', fontSize: '10px', fontWeight: '700', color: '#555', letterSpacing: '1.5px', textTransform: 'uppercase' }
-  const tabBtn = (active) => ({ padding: '4px 10px', borderRadius: '5px', border: 'none', background: active ? '#1e1e1e' : 'transparent', color: active ? '#fff' : '#666', cursor: 'pointer', fontSize: '11px', fontWeight: '600' })
+  const labelStyle = { margin: '0 0 8px', fontSize: '12px', fontWeight: '700', color: '#a3a3a3', letterSpacing: '1.5px', textTransform: 'uppercase' }
+  const tabBtn = (active) => ({ padding: '4px 10px', borderRadius: '5px', border: 'none', background: active ? '#1e1e1e' : 'transparent', color: active ? '#fff' : '#a3a3a3', cursor: 'pointer', fontSize: '12px', fontWeight: '600' })
   const selectStyle = { width: '100%', padding: '6px 8px', borderRadius: '6px', background: '#1e1e1e', border: '1px solid #333', color: '#ccc', fontSize: '12px', marginBottom: '6px', cursor: 'pointer' }
 
   return (
     // Bottom-LEFT: the job pages' Ask AI button sits bottom-right. On phones the
     // nv-dev-badge class lifts it above the dashboard's bottom nav (globals.css).
-    <div className="nv-dev-badge" style={{ position: 'fixed', bottom: 'calc(16px + env(safe-area-inset-bottom))', left: '16px', zIndex: 9999, fontFamily: 'system-ui, sans-serif', maxWidth: 'calc(100vw - 32px)' }}>
+    <div className="nv-dev-badge" style={{ position: 'fixed', bottom: 'calc(16px + env(safe-area-inset-bottom))', left: '16px', zIndex: 9999, fontFamily: 'var(--nv-font)', maxWidth: 'calc(100vw - 32px)' }}>
       {open && (
         <div style={panelBg}>
           {/* Tab strip */}
@@ -143,7 +143,7 @@ export default function DevRoleSwitcher() {
                 >
                   <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: role.color, flexShrink: 0 }} />
                   {role.label}
-                  {(devRole || 'principal') === role.value && <span style={{ marginLeft: 'auto', fontSize: '10px', color: '#555' }}>active</span>}
+                  {(devRole || 'principal') === role.value && <span style={{ marginLeft: 'auto', fontSize: '12px', color: '#a3a3a3' }}>active</span>}
                 </button>
               ))}
             </>
@@ -152,25 +152,25 @@ export default function DevRoleSwitcher() {
           {tab === 'server' && (
             <>
               <p style={labelStyle}>Server-enforced preview</p>
-              <p style={{ fontSize: '11px', color: '#666', margin: '0 0 10px', lineHeight: '1.4' }}>
+              <p style={{ fontSize: '12px', color: '#a3a3a3', margin: '0 0 10px', lineHeight: '1.4' }}>
                 Sets a signed HttpOnly cookie. Mutations are blocked across all API routes until you exit.
               </p>
 
-              <label style={{ fontSize: '11px', color: '#888', display: 'block', marginBottom: '3px' }}>Preview role</label>
+              <label style={{ fontSize: '12px', color: '#888', display: 'block', marginBottom: '3px' }}>Preview role</label>
               <select style={selectStyle} value={spRole} onChange={e => setSpRole(e.target.value)}>
                 {ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
               </select>
 
               {SUB_ROLES.has(spRole) && (
                 <>
-                  <label style={{ fontSize: '11px', color: '#888', display: 'block', marginBottom: '3px' }}>Preview company</label>
+                  <label style={{ fontSize: '12px', color: '#888', display: 'block', marginBottom: '3px' }}>Preview company</label>
                   <select style={selectStyle} value={spCompany} onChange={e => setSpCompany(e.target.value)}>
                     {PREVIEW_COMPANIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </>
               )}
 
-              {spError && <p style={{ fontSize: '11px', color: '#f87171', margin: '0 0 6px' }}>{spError}</p>}
+              {spError && <p style={{ fontSize: '12px', color: '#f87171', margin: '0 0 6px' }}>{spError}</p>}
 
               <button
                 onClick={startServerPreview}
@@ -184,7 +184,7 @@ export default function DevRoleSwitcher() {
                 {starting ? 'Starting…' : 'Start Preview'}
               </button>
 
-              <p style={{ fontSize: '10px', color: '#444', margin: '8px 0 0', lineHeight: '1.4' }}>
+              <p style={{ fontSize: '12px', color: '#a3a3a3', margin: '8px 0 0', lineHeight: '1.4' }}>
                 Run <code style={{ color: '#888' }}>GET /api/preview-tests</code> to verify staging data boundaries.
               </p>
             </>
@@ -198,7 +198,7 @@ export default function DevRoleSwitcher() {
           display: 'flex', alignItems: 'center', gap: '6px',
           padding: '7px 12px', borderRadius: '99px', border: `1px solid ${current.color}40`,
           background: '#111', color: current.color, cursor: 'pointer',
-          fontSize: '11px', fontWeight: '800', letterSpacing: '1px', textTransform: 'uppercase',
+          fontSize: '12px', fontWeight: '800', letterSpacing: '1px', textTransform: 'uppercase',
           boxShadow: '0 2px 12px rgba(0,0,0,0.5)',
         }}
       >

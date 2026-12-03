@@ -45,8 +45,8 @@ export default function LevelingMatrix({ bidPackageId, scopeItems = [], submissi
 
   const subs = levelingSubs(submissions)
   const map = entryMap(entries)
-  if (scopeItems.length === 0) return <p style={{ fontSize: '13px', color: '#6b7280' }}>Add scope items to start leveling.</p>
-  if (subs.length === 0) return <p style={{ fontSize: '13px', color: '#6b7280' }}>No active bids to level.</p>
+  if (scopeItems.length === 0) return <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>Add scope items to start leveling.</p>
+  if (subs.length === 0) return <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>No active bids to level.</p>
 
   const gaps = gapItems(scopeItems, subs, map)
   const groups = groupByTrade(scopeItems)
@@ -77,25 +77,25 @@ export default function LevelingMatrix({ bidPackageId, scopeItems = [], submissi
     if (!p.error) liveMap[k] = { ...(map[k] || { included: true }), amount: p.amount }
   }
 
-  const th = { padding: '8px 10px', fontSize: '10px', fontWeight: 800, color: '#6b7280', letterSpacing: '1.2px', textTransform: 'uppercase' }
+  const th = { padding: '8px 10px', fontSize: '13px', fontWeight: 600, color: 'var(--nv-text-secondary)' }
   return (
     <div style={{ marginTop: '8px' }}>
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', minHeight: '18px', marginBottom: '6px' }}>
-        {!canEdit && <span style={{ fontSize: '11px', color: '#6b7280' }}>View only</span>}
-        {anySaving && <span style={{ fontSize: '11px', color: '#6b7280' }}>Saving…</span>}
-        {anyError && <span style={{ fontSize: '11px', color: '#dc2626' }}>⚠ {anyError}</span>}
+        {!canEdit && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>View only</span>}
+        {anySaving && <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>Saving…</span>}
+        {anyError && <span style={{ fontSize: '12px', color: 'var(--nv-red)' }}>⚠ {anyError}</span>}
       </div>
-      {gaps.length > 0 && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', padding: '8px 14px', marginBottom: '10px', fontSize: '12px', color: '#dc2626' }}>⚠ {gaps.length} scope item{gaps.length !== 1 ? 's' : ''} excluded by all subs — potential gap in coverage</div>}
+      {gaps.length > 0 && <div style={{ background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '6px', padding: '8px 14px', marginBottom: '10px', fontSize: '13px', color: 'var(--nv-red)' }}>⚠ {gaps.length} scope item{gaps.length !== 1 ? 's' : ''} excluded by all subs — potential gap in coverage</div>}
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: `${300 + subs.length * 120}px` }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: `${300 + subs.length * 120}px` }}>
           <thead>
-            <tr style={{ borderBottom: '2px solid #e5e7eb' }}>
+            <tr style={{ borderBottom: '2px solid var(--nv-border)' }}>
               <th style={{ ...th, textAlign: 'left', minWidth: '200px' }}>Scope Item</th>
               <th style={{ ...th, textAlign: 'right', width: '90px' }}>Budget</th>
               {subs.map(sub => (
                 <th key={sub.id} style={{ padding: '8px 10px', textAlign: 'center', width: '120px' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: sub.status === 'awarded' ? '#16a34a' : '#111827' }}>{sub.company_name || sub.sub_email || 'Bidder'}</div>
-                  <div style={{ fontSize: '10px', color: '#6b7280', fontWeight: 500, marginTop: '2px' }}>{sub.amount != null && sub.amount !== '' ? `${money(sub.amount)} bid` : 'no quote'}{sub.trade ? ` · ${sub.trade}` : ''}</div>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: sub.status === 'awarded' ? 'var(--nv-green)' : 'var(--nv-text-primary)' }}>{sub.company_name || sub.sub_email || 'Bidder'}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', fontWeight: 500, marginTop: '2px' }}>{sub.amount != null && sub.amount !== '' ? `${money(sub.amount)} bid` : 'no quote'}{sub.trade ? ` · ${sub.trade}` : ''}</div>
                 </th>
               ))}
             </tr>
@@ -105,36 +105,36 @@ export default function LevelingMatrix({ bidPackageId, scopeItems = [], submissi
               const shown = new Set((filterByTrade ? subsForTrade(subs, trade) : subs).map(s => s.id))
               return [
                 <tr key={`hdr-${trade}`}>
-                  <td colSpan={2 + subs.length} style={{ padding: '8px 10px 3px', fontSize: '9px', fontWeight: 800, color: '#e8590c', letterSpacing: '2px', textTransform: 'uppercase', background: '#f3f4f6', borderTop: '1px solid #e5e7eb' }}>{trade}</td>
+                  <td colSpan={2 + subs.length} style={{ padding: '8px 10px 3px', fontSize: '12px', fontWeight: 800, color: 'var(--nv-orange-text)', letterSpacing: '2px', textTransform: 'uppercase', background: 'var(--nv-surface-inset)', borderTop: '1px solid var(--nv-border)' }}>{trade}</td>
                 </tr>,
                 ...tradeItems.map(item => {
                   const isGap = gaps.includes(item)
                   return (
-                    <tr key={item.id} style={{ borderBottom: '1px solid #f3f4f6', background: isGap ? '#fff5f5' : 'transparent' }}>
-                      <td style={{ padding: '8px 10px', color: isGap ? '#dc2626' : '#374151' }}>{isGap && <span style={{ marginRight: '5px' }}>⚠</span>}{item.description || '—'}</td>
-                      <td style={{ padding: '8px 10px', textAlign: 'right', color: '#6b7280', fontVariantNumeric: 'tabular-nums' }}>{Number(item.budget_amount) > 0 ? money(item.budget_amount) : '—'}</td>
+                    <tr key={item.id} style={{ borderBottom: '1px solid var(--nv-border-dim)', background: isGap ? 'var(--nv-red-bg)' : 'transparent' }}>
+                      <td style={{ padding: '8px 10px', color: isGap ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>{isGap && <span style={{ marginRight: '5px' }}>⚠</span>}{item.description || '—'}</td>
+                      <td style={{ padding: '8px 10px', textAlign: 'right', color: 'var(--nv-text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{Number(item.budget_amount) > 0 ? money(item.budget_amount) : '—'}</td>
                       {subs.map(sub => {
-                        if (!shown.has(sub.id)) return <td key={sub.id} style={{ padding: '6px 8px', textAlign: 'center', color: '#d1d5db' }} title="Did not bid this trade">n/a</td>
+                        if (!shown.has(sub.id)) return <td key={sub.id} style={{ padding: '6px 8px', textAlign: 'center', color: 'var(--nv-text-tertiary)' }} title="Did not bid this trade">n/a</td>
                         const k = levelingKey(sub.id, item.id)
                         const entry = map[k]
                         const excluded = isExcluded(entry)
                         const hasEntry = !!entry
                         const value = k in drafts ? drafts[k] : (entry?.amount ?? '')
                         return (
-                          <td key={sub.id} style={{ padding: '6px 8px', textAlign: 'center', background: excluded ? '#fef2f2' : hasEntry ? '#f0fdf4' : 'transparent' }}>
+                          <td key={sub.id} style={{ padding: '6px 8px', textAlign: 'center', background: excluded ? 'var(--nv-red-bg)' : hasEntry ? 'var(--nv-green-bg)' : 'transparent' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
                               <button type="button" disabled={!canEdit || !!saving[k]}
                                 onClick={() => commit(sub, item, { included: nextIncluded(entry) })}
                                 title={!canEdit ? (excluded ? 'Excluded' : hasEntry ? 'Included' : 'Not marked') : excluded ? 'Click to mark included' : hasEntry ? 'Click to mark excluded' : 'Click to mark included'}
                                 aria-label={excluded ? 'Excluded' : hasEntry ? 'Included' : 'Not marked'}
-                                style={{ width: '30px', height: '24px', border: `1px solid ${excluded ? '#fecaca' : hasEntry ? '#bbf7d0' : '#d1d5db'}`, borderRadius: '4px', background: excluded ? '#fee2e2' : hasEntry ? '#dcfce7' : '#fff', color: excluded ? '#dc2626' : hasEntry ? '#16a34a' : '#9ca3af', fontSize: '14px', cursor: canEdit ? 'pointer' : 'default', padding: 0 }}>
+                                style={{ width: '30px', height: '24px', border: `1px solid ${excluded ? 'var(--nv-red-border)' : hasEntry ? 'var(--nv-green-border)' : 'var(--nv-border-strong)'}`, borderRadius: '4px', background: excluded ? 'var(--nv-red-bg)' : hasEntry ? 'var(--nv-green-bg)' : 'var(--nv-surface)', color: excluded ? 'var(--nv-red)' : hasEntry ? 'var(--nv-green)' : 'var(--nv-text-tertiary)', fontSize: '14px', cursor: canEdit ? 'pointer' : 'default', padding: 0 }}>
                                 {excluded ? '✗' : hasEntry ? '✓' : '·'}
                               </button>
                               <input type="text" inputMode="decimal" value={value} placeholder="—" disabled={!canEdit || excluded}
                                 onChange={e => onType(sub, item, e.target.value)}
                                 onBlur={() => flushAmount(sub, item)}
                                 title={errors[k] || (value === '' ? 'Blank = not quoted' : '')}
-                                style={{ width: '96px', background: excluded || !canEdit ? '#f9fafb' : '#fff', border: `1px solid ${errors[k] ? '#fca5a5' : '#e5e7eb'}`, borderRadius: '4px', color: excluded ? '#d1d5db' : '#111827', padding: '3px 6px', fontSize: '11px', textAlign: 'right', outline: 'none', fontVariantNumeric: 'tabular-nums' }} />
+                                style={{ width: '96px', background: excluded || !canEdit ? 'var(--nv-surface-alt)' : 'var(--nv-surface)', border: `1px solid ${errors[k] ? 'var(--nv-red-border)' : 'var(--nv-border)'}`, borderRadius: '4px', color: excluded ? 'var(--nv-text-tertiary)' : 'var(--nv-text-primary)', padding: '3px 6px', fontSize: '12px', textAlign: 'right', outline: 'none', fontVariantNumeric: 'tabular-nums' }} />
                             </div>
                           </td>
                         )
@@ -144,9 +144,9 @@ export default function LevelingMatrix({ bidPackageId, scopeItems = [], submissi
                 }),
               ]
             })}
-            <tr style={{ borderTop: '2px solid #e5e7eb', background: '#f9fafb' }}>
-              <td style={{ padding: '10px', fontSize: '11px', fontWeight: 800, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '1px' }}>Leveled Total</td>
-              <td style={{ padding: '10px', textAlign: 'right', fontWeight: 700, color: '#6b7280', fontVariantNumeric: 'tabular-nums' }}>{budgetTotal > 0 ? money(budgetTotal) : '—'}</td>
+            <tr style={{ borderTop: '2px solid var(--nv-border)', background: 'var(--nv-surface-alt)' }}>
+              <td style={{ padding: '10px', fontSize: '12px', fontWeight: 800, color: 'var(--nv-text-secondary)', textTransform: 'uppercase', letterSpacing: '1px' }}>Leveled Total</td>
+              <td style={{ padding: '10px', textAlign: 'right', fontWeight: 700, color: 'var(--nv-text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{budgetTotal > 0 ? money(budgetTotal) : '—'}</td>
               {subs.map(sub => {
                 const lev = leveledTotal(sub, scopeItems, liveMap)
                 const any = hasLeveledAmounts(sub, scopeItems, liveMap)
@@ -154,8 +154,8 @@ export default function LevelingMatrix({ bidPackageId, scopeItems = [], submissi
                 const diff = Math.round((lev - raw) * 100) / 100
                 return (
                   <td key={sub.id} style={{ padding: '10px 8px', textAlign: 'center' }}>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: sub.status === 'awarded' ? '#16a34a' : '#111827', fontVariantNumeric: 'tabular-nums' }}>{any ? money(lev) : '—'}</div>
-                    {any && Number.isFinite(raw) && raw > 0 && diff !== 0 && <div style={{ fontSize: '10px', color: diff > 0 ? '#d97706' : '#16a34a', marginTop: '2px' }}>{diff > 0 ? '+' : '-'}{money(Math.abs(diff))} vs bid</div>}
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: sub.status === 'awarded' ? 'var(--nv-green)' : 'var(--nv-text-primary)', fontVariantNumeric: 'tabular-nums' }}>{any ? money(lev) : '—'}</div>
+                    {any && Number.isFinite(raw) && raw > 0 && diff !== 0 && <div style={{ fontSize: '12px', color: diff > 0 ? 'var(--nv-yellow)' : 'var(--nv-green)', marginTop: '2px' }}>{diff > 0 ? '+' : '-'}{money(Math.abs(diff))} vs bid</div>}
                   </td>
                 )
               })}
@@ -163,7 +163,7 @@ export default function LevelingMatrix({ bidPackageId, scopeItems = [], submissi
           </tbody>
         </table>
       </div>
-      <p style={{ margin: '8px 0 0', fontSize: '11px', color: '#9ca3af' }}>Blank = not quoted; $0 = quoted at zero. Excluded lines don&apos;t count toward the leveled total. Amounts save when you leave the box or pause typing.</p>
+      <p style={{ margin: '8px 0 0', fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>Blank = not quoted; $0 = quoted at zero. Excluded lines don&apos;t count toward the leveled total. Amounts save when you leave the box or pause typing.</p>
     </div>
   )
 }

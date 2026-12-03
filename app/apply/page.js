@@ -13,25 +13,25 @@ const TRADES = [
 ]
 
 const s = {
-  page: { minHeight: '100vh', background: '#f4f6f8', padding: '2rem 1rem' },
+  page: { minHeight: '100vh', background: 'var(--nv-page)', padding: '2rem 1rem' },
   container: { maxWidth: '600px', margin: '0 auto' },
   logo: { display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '2rem' },
   logoImg: { width: '64px', height: '64px', objectFit: 'contain', marginBottom: '10px' },
-  logoText: { fontSize: '11px', fontWeight: '600', letterSpacing: '3px', color: '#9ca3af', textTransform: 'uppercase' },
-  card: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '2rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' },
-  stepTitle: { fontSize: '18px', fontWeight: '700', color: '#111827', margin: '0 0 4px' },
-  stepSub: { fontSize: '13px', color: '#6b7280', margin: '0 0 1.5rem', lineHeight: 1.5 },
-  sectionLabel: { fontSize: '11px', fontWeight: '600', color: '#6b7280', letterSpacing: '0.5px', textTransform: 'uppercase', margin: '1.5rem 0 0.75rem', paddingBottom: '6px', borderBottom: '1px solid #e5e7eb' },
-  label: { display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', marginBottom: '5px' },
-  input: { width: '100%', padding: '9px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px', color: '#111827', boxSizing: 'border-box', outline: 'none' },
-  textarea: { width: '100%', padding: '9px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px', color: '#111827', boxSizing: 'border-box', outline: 'none', resize: 'vertical', minHeight: '80px' },
+  logoText: { fontSize: '12px', fontWeight: '600', letterSpacing: '3px', color: 'var(--nv-text-tertiary)', textTransform: 'uppercase' },
+  card: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '2rem', boxShadow: 'var(--nv-shadow-panel)' },
+  stepTitle: { fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)', margin: '0 0 4px' },
+  stepSub: { fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 1.5rem', lineHeight: 1.5 },
+  sectionLabel: { fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', margin: '1.5rem 0 0.75rem', paddingBottom: '6px', borderBottom: '1px solid var(--nv-border)' },
+  label: { display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--nv-text-primary)', marginBottom: '5px' },
+  input: { width: '100%', padding: '9px 12px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', boxSizing: 'border-box', outline: 'none' },
+  textarea: { width: '100%', padding: '9px 12px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', boxSizing: 'border-box', outline: 'none', resize: 'vertical', minHeight: '80px' },
   grid2: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' },
   btn: { width: '100%', padding: '11px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer', marginTop: '1.5rem' },
-  btnGray: { width: '100%', padding: '11px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px', fontWeight: '500', cursor: 'pointer', marginTop: '8px' },
-  err: { background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '10px 12px', borderRadius: '6px', fontSize: '13px', marginBottom: '1rem' },
-  required: { color: '#e8590c', marginLeft: '2px' },
-  uploadBox: { border: '1px dashed #d1d5db', borderRadius: '6px', padding: '18px', textAlign: 'center', cursor: 'pointer', background: '#f9fafb' },
-  successPage: { textAlign: 'center', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '3rem 2rem' },
+  btnGray: { width: '100%', padding: '11px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', fontWeight: '500', cursor: 'pointer', marginTop: '8px' },
+  err: { background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', padding: '10px 12px', borderRadius: '6px', fontSize: '14px', marginBottom: '1rem' },
+  required: { color: 'var(--nv-orange-text)', marginLeft: '2px' },
+  uploadBox: { border: '1px dashed var(--nv-border-strong)', borderRadius: '6px', padding: '18px', textAlign: 'center', cursor: 'pointer', background: 'var(--nv-surface-alt)' },
+  successPage: { textAlign: 'center', background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '10px', padding: '3rem 2rem' },
 }
 
 function StepIndicator({ step }) {
@@ -47,15 +47,15 @@ function StepIndicator({ step }) {
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
               <div style={{
                 width: '28px', height: '28px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '12px', fontWeight: '800',
-                background: done ? '#bbf7d0' : active ? '#e8590c' : '#f0f0f0',
-                color: done ? '#4ade80' : active ? '#fff' : '#333',
-                border: `2px solid ${done ? '#2a5a2a' : active ? '#e8590c' : '#d1d5db'}`,
+                fontSize: '13px', fontWeight: '800',
+                background: done ? 'var(--nv-green-bg)' : active ? '#e8590c' : 'var(--nv-surface-inset)',
+                color: done ? 'var(--nv-green)' : active ? '#fff' : 'var(--nv-text-secondary)',
+                border: `2px solid ${done ? 'var(--nv-green-border)' : active ? '#e8590c' : 'var(--nv-border-strong)'}`,
               }}>{done ? '✓' : num}</div>
-              <span style={{ fontSize: '10px', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase', color: active ? '#f1f1f1' : done ? '#4ade80' : '#333' }}>{label}</span>
+              <span style={{ fontSize: '12px', fontWeight: '600', color: active ? 'var(--nv-text-primary)' : done ? 'var(--nv-green)' : 'var(--nv-text-secondary)' }}>{label}</span>
             </div>
             {i < steps.length - 1 && (
-              <div style={{ width: '60px', height: '2px', background: done ? '#2a5a2a' : '#f0f0f0', margin: '0 4px', marginBottom: '18px' }} />
+              <div style={{ width: '60px', height: '2px', background: done ? 'var(--nv-green-border)' : 'var(--nv-border)', margin: '0 4px', marginBottom: '18px' }} />
             )}
           </div>
         )
@@ -191,13 +191,13 @@ export default function Apply() {
           <div style={s.logo}><img src="/logo.png" alt="NV Construction" style={s.logoImg} /></div>
           <div style={s.successPage}>
             <div style={{ fontSize: '40px', marginBottom: '12px' }}>✓</div>
-            <div style={{ fontSize: '22px', fontWeight: '800', color: '#16a34a', marginBottom: '8px' }}>Application submitted!</div>
-            <div style={{ fontSize: '14px', color: '#6b7280', lineHeight: 1.6, marginBottom: '1.5rem' }}>
+            <div style={{ fontSize: '22px', fontWeight: '800', color: 'var(--nv-green)', marginBottom: '8px' }}>Application submitted!</div>
+            <div style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', lineHeight: 1.6, marginBottom: '1.5rem' }}>
               Thank you, {account.full_name.split(' ')[0]}. We'll review your application and notify you once you're approved.<br />
               You can log in at any time to check your status or upload documents.
             </div>
             {docsNote && <div style={{ ...s.err, textAlign: 'left' }}>{docsNote}</div>}
-            <a href="/login" style={{ display: 'inline-block', padding: '12px 28px', background: '#e8590c', color: '#fff', textDecoration: 'none', borderRadius: '8px', fontWeight: '700', fontSize: '14px', letterSpacing: '1px' }}>Go to Login</a>
+            <a href="/login" style={{ display: 'inline-block', padding: '12px 28px', background: '#e8590c', color: '#fff', textDecoration: 'none', borderRadius: '8px', fontWeight: '700', fontSize: '14px' }}>Go to Login</a>
           </div>
         </div>
       </div>
@@ -272,7 +272,7 @@ export default function Apply() {
           {step === 2 && (
             <>
               <h2 style={s.stepTitle}>Create your account</h2>
-              <p style={s.stepSub}>You'll use this to log in, view plans, submit bids, and manage billing. <strong style={{ color: '#111827' }}>Required — we need at least one person with a login for every company.</strong></p>
+              <p style={s.stepSub}>You'll use this to log in, view plans, submit bids, and manage billing. <strong style={{ color: 'var(--nv-text-primary)' }}>Required — we need at least one person with a login for every company.</strong></p>
 
               <div style={{ marginBottom: '12px' }}>
                 <label style={s.label}>Your full name<span style={s.required}>*</span></label>
@@ -307,14 +307,14 @@ export default function Apply() {
                 <div>
                   <label style={s.label}>W-9</label>
                   <div style={s.uploadBox} onClick={() => document.getElementById('w9-upload').click()}>
-                    <div style={{ fontSize: '13px', color: w9File ? '#4ade80' : '#444' }}>{w9File ? '✓ ' + w9File.name : 'Click to upload W-9'}</div>
+                    <div style={{ fontSize: '14px', color: w9File ? 'var(--nv-green)' : 'var(--nv-text-secondary)' }}>{w9File ? '✓ ' + w9File.name : 'Click to upload W-9'}</div>
                     <input id="w9-upload" type="file" accept=".pdf,.jpg,.jpeg,.png" style={{ display: 'none' }} onChange={e => setW9File(e.target.files[0] || null)} />
                   </div>
                 </div>
                 <div>
                   <label style={s.label}>Certificate of insurance</label>
                   <div style={s.uploadBox} onClick={() => document.getElementById('coi-upload').click()}>
-                    <div style={{ fontSize: '13px', color: coiFile ? '#4ade80' : '#444' }}>{coiFile ? '✓ ' + coiFile.name : 'Click to upload COI'}</div>
+                    <div style={{ fontSize: '14px', color: coiFile ? 'var(--nv-green)' : 'var(--nv-text-secondary)' }}>{coiFile ? '✓ ' + coiFile.name : 'Click to upload COI'}</div>
                     <input id="coi-upload" type="file" accept=".pdf,.jpg,.jpeg,.png" style={{ display: 'none' }} onChange={e => setCoiFile(e.target.files[0] || null)} />
                   </div>
                 </div>
@@ -341,8 +341,8 @@ export default function Apply() {
         </div>
 
         {step === 1 && (
-          <p style={{ textAlign: 'center', fontSize: '13px', color: '#374151', marginTop: '1rem' }}>
-            Already have an account? <a href="/login" style={{ color: '#e8590c', fontWeight: '600', textDecoration: 'none' }}>Sign in</a>
+          <p style={{ textAlign: 'center', fontSize: '14px', color: 'var(--nv-text-primary)', marginTop: '1rem' }}>
+            Already have an account? <a href="/login" style={{ color: 'var(--nv-orange-text)', fontWeight: '600', textDecoration: 'none' }}>Sign in</a>
           </p>
         )}
       </div>

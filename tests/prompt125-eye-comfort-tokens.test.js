@@ -1,7 +1,7 @@
 // Prompt 125: eye comfort on the commercial + residential job pages, Direction A ("warm paper").
-// Source scans only (no render, no supabase, no network). Styling / tokens only: the job
-// pages get the warm tokens through the .nv-job class; :root (dashboard, field app, sub portal,
-// admin) is unchanged.
+// Source scans only (no render, no supabase, no network). Styling / tokens only.
+// Prompt 127: the Direction A tokens were promoted from .nv-job to :root (one warm theme for the
+// whole portal); .nv-job stays on the job pages as a marker and declares no tokens.
 const fs = require('fs')
 const path = require('path')
 const { execFileSync } = require('child_process')
@@ -40,62 +40,56 @@ const DIRECTION_A = {
   '--nv-shadow-panel': '0 1px 2px rgba(31,35,40,.05)',
 }
 
-describe('prompt125: Direction A tokens are scoped to .nv-job', () => {
+describe('prompt125: Direction A tokens (Prompt 127: promoted to :root)', () => {
   const job = block(css, '.nv-job')
 
-  test('.nv-job sets every Direction A token, the Inter font chain and 14px', () => {
-    for (const [name, value] of Object.entries(DIRECTION_A)) expect([name, tokenRe(name, value).test(job)]).toEqual([name, true])
-    expect(job).toMatch(/--nv-font:\s+var\(--font-inter\), system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;/)
+  test(':root sets every Direction A token and the Inter font chain; .nv-job keeps 14px and no tokens', () => {
+    const root = block(css, ':root')
+    for (const [name, value] of Object.entries(DIRECTION_A)) expect([name, tokenRe(name, value).test(root)]).toEqual([name, true])
+    expect(root).toMatch(/--nv-font:\s+var\(--font-inter\), system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;/)
     expect(job).toMatch(/font-size: 14px;/)
+    expect(job).not.toMatch(/--nv-[a-z-]+\s*:/) // declares no token (uses them only)
   })
 
-  test(':root keeps the old cool-gray values (dashboard / field / sub portal / admin unchanged)', () => {
+  test(':root no longer carries the old cool-gray values (Prompt 127: one warm theme)', () => {
     const root = block(css, ':root')
-    const OLD = {
-      '--nv-page': '#f4f6f8', '--nv-surface': '#ffffff', '--nv-surface-alt': '#f9fafb', '--nv-surface-inset': '#f3f4f6',
-      '--nv-border': '#e5e7eb', '--nv-border-dim': '#f0f0f0', '--nv-border-strong': '#d1d5db',
-      '--nv-text-primary': '#111827', '--nv-text-secondary': '#6b7280', '--nv-text-tertiary': '#9ca3af',
-      '--nv-red': '#dc2626', '--nv-red-bg': '#fee2e2', '--nv-red-border': '#fecaca', '--nv-yellow': '#a16207',
-      '--nv-orange': '#e8590c', '--nv-radius': '6px',
-    }
-    for (const [name, value] of Object.entries(OLD)) expect([name, tokenRe(name, value).test(root)]).toEqual([name, true])
-    expect(root).toMatch(/--nv-font:\s+'Inter', system-ui/)
-    expect(root).not.toContain('--nv-radius-panel')
-    expect(root).not.toContain('--font-inter')
+    for (const old of ['#f4f6f8', '#f9fafb', '#f3f4f6', '#e5e7eb', '#f0f0f0', '#111827', '#6b7280', '#9ca3af', '#dc2626', '#fee2e2', '#fecaca', '#a16207']) expect([old, root.includes(old)]).toEqual([old, false])
+    expect(root).toMatch(/--nv-orange:\s+#e8590c;/)
+    expect(root).toMatch(/--nv-radius:\s+6px;/)
   })
 
   test('orange is not redefined for the job pages (primary actions / active tab only)', () => {
     expect(job).not.toContain('--nv-orange')
   })
 
-  test('row hover, neutral Del with red hover, and the banner classes live under .nv-job', () => {
-    expect(css).toMatch(/\.nv-job \.nv-row:hover \{ background: #F8F7F3; \}/)
-    expect(css).toMatch(/\.nv-job \.nv-del \{ color: var\(--nv-text-secondary\)/)
-    expect(css).toMatch(/\.nv-job \.nv-del:hover \{ color: var\(--nv-red\)/)
+  test('row hover, neutral Del with red hover (global since Prompt 127), and the banner classes under .nv-job', () => {
+    expect(css).toMatch(/\n\.nv-row:hover \{ background: #F8F7F3; \}/)
+    expect(css).toMatch(/\n\.nv-del \{ color: var\(--nv-text-secondary\)/)
+    expect(css).toMatch(/\n\.nv-del:hover \{ color: var\(--nv-red\)/)
     const box = block(css, '.nv-job .nv-attention')
-    expect(box).toContain('background: #FFF6E5;')
-    expect(box).toContain('border: 1px solid #F0D9A8;')
+    expect(box).toContain('background: var(--nv-tint-amber);') // Prompt 127: #FFF6E5 as a token
+    expect(box).toContain('border: 1px solid var(--nv-st-pending-bd);') // #F0D9A8
     expect(box).toContain('border-left: 3px solid #C98A12;')
     expect(box).toContain('border-radius: 8px;')
     expect(box).toContain('padding: 12px 16px;')
     expect(box).toContain('margin-bottom: 18px;')
     const row = block(css, '.nv-job .nv-attention-row')
     expect(row).toContain('font-size: 14px;')
-    expect(row).toContain('color: #1F2328;')
+    expect(row).toContain('color: var(--nv-text-primary);') // Prompt 127: #1F2328 as a token
     expect(row).toContain('padding: 7px 0;')
-    expect(css).toMatch(/\.nv-job \.nv-attention-row \+ \.nv-attention-row \{ border-top: 1px solid #F0D9A8; \}/)
-    // no new banner / hover / del selector escapes the .nv-job scope
-    for (const cls of ['nv-attention', 'nv-del', 'nv-row']) {
+    expect(css).toMatch(/\.nv-job \.nv-attention-row \+ \.nv-attention-row \{ border-top: 1px solid var\(--nv-st-pending-bd\); \}/)
+    // no banner selector escapes the .nv-job scope (Prompt 127 made only .nv-row / .nv-del global)
+    for (const cls of ['nv-attention']) {
       const unscoped = css.split('\n').filter(l => new RegExp(`^\\.${cls}\\b`).test(l.trim()))
       expect([cls, unscoped]).toEqual([cls, []])
     }
   })
 
-  test('light job sidebar: 13px/600 secondary groups, 14px items, white active tab with the orange tick', () => {
+  test('light job sidebar: 15px/700 primary groups (Prompt 127), 14px items, white active tab with the orange tick', () => {
     const group = block(css, '.rx-sidebar--light .rx-sidebar-group')
-    expect(group).toContain('font-size: 13px;')
-    expect(group).toContain('font-weight: 600;')
-    expect(group).toContain('color: var(--nv-text-secondary);')
+    expect(group).toContain('font-size: 15px;')
+    expect(group).toContain('font-weight: 700;')
+    expect(group).toContain('color: var(--nv-text-primary);')
     const item = block(css, '.rx-sidebar--light .rx-sidebar-btn')
     expect(item).toContain('font-size: 14px;')
     expect(item).toContain('padding: 8px 10px;')
@@ -114,10 +108,10 @@ describe('prompt125: Inter is loaded as a variable only', () => {
     expect(layout).toMatch(/Inter\(\{ subsets: \['latin'\], display: 'swap', variable: '--font-inter' \}\)/)
   })
 
-  test('only inter.variable on <html>; never inter.className; body style unchanged', () => {
+  test('only inter.variable on <html>; never inter.className; body style uses the tokens (Prompt 127)', () => {
     expect(layout).toContain('<html lang="en" className={inter.variable}>')
     expect(layout).not.toContain('inter.className')
-    expect(layout).toContain("<body style={{ backgroundColor: '#f4f6f8', fontFamily: 'var(--nv-font)', color: '#111827', margin: 0 }}>")
+    expect(layout).toContain("<body style={{ backgroundColor: 'var(--nv-page)', fontFamily: 'var(--nv-font)', color: 'var(--nv-text-primary)', margin: 0 }}>")
   })
 })
 
@@ -227,18 +221,21 @@ describe('prompt125: panels, type and rows', () => {
     expect(styleBlock(commercial)).toContain("borderBottom: active ? '2px solid var(--nv-orange)'")
   })
 
-  test('budget table: surface-alt header, 52px rows, hover class on body rows', () => {
+  test('budget table: tinted header band (Prompt 127), 52px rows, hover class on body rows', () => {
     const sb = styleBlock(commercial)
-    expect(sb).toMatch(/budgetTableHeader: \{[^\n]*padding: '11px 10px 11px 14px'[^\n]*background: 'var\(--nv-surface-alt\)', whiteSpace: 'nowrap'/)
+    expect(sb).toMatch(/budgetTableHeader: \{[^\n]*padding: '11px 10px 11px 14px'[^\n]*background: 'var\(--nv-tint-header\)', whiteSpace: 'nowrap'/)
     expect(sb).toMatch(/budgetTableRow: \{[^\n]*padding: '14px 10px 14px 14px', minHeight: '52px'[^\n]*borderBottom: '1px solid var\(--nv-border-dim\)'/)
     expect(commercial).toContain('<div className="nv-row" style={{ ...s.budgetTableRow,')
     for (const k of ['billingRow', 'subRow', 'coRow']) expect(sb).toMatch(new RegExp(`${k}: \\{[^\\n]*padding: '14px 0', borderBottom: '1px solid var\\(--nv-border-dim\\)'`))
   })
 
-  test('chips: 4px outline, white fill, 12px, token text', () => {
+  test('chips: 4px outline, white fill, 12px, token text (Prompt 127: via the shared pillStyle)', () => {
     for (const src of [commercial, residential]) {
-      expect(src).toMatch(/const chipStyle = \(tone\) => \(\{\s*display: 'inline-block', padding: '2px 8px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: '500', letterSpacing: 0, background: '#fff',\s*color: tone === 'alert' \? 'var\(--nv-red\)' : tone === 'warning' \? 'var\(--nv-yellow\)' : 'var\(--nv-text-secondary\)',/)
+      expect(src).toContain('const chipStyle = (tone) => ({ ...pillStyle(tone), borderRadius: CHIP_RADIUS })')
     }
+    const tones = read('app/components/statusTones.js')
+    expect(tones).toContain("const PILL_BASE = { display: 'inline-block', padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '500', letterSpacing: 0 }")
+    expect(tones).toMatch(/background: 'var\(--nv-surface\)',\s*color: tone === 'alert' \? 'var\(--nv-red\)' : tone === 'warning' \? 'var\(--nv-yellow\)' : 'var\(--nv-text-secondary\)',/)
   })
 
   test('row Del buttons are neutral + nv-del; real destructive primaries stay red', () => {
@@ -353,10 +350,11 @@ describe('prompt125: Prompt 124 budget-line chips still render, restyled', () =>
     expect(residential).toContain('{dcLineChip(c)}')
   })
 
-  test('admin keeps its own pre-125 "No budget line" cell (admin not modified)', () => {
+  // Prompt 127 B3 restyled admin (tokens, 12px floor, the job pages' neutral chip); admin still has no .nv-job marker.
+  test('admin "No budget line" cell uses the job pages\' neutral chip (prompt 127 B)', () => {
     const cell = admin.split('\n').find(l => l.includes('{c.budget_items ?'))
-    expect(cell).toContain("<span style={{ color: '#6b7280', fontSize: '11px' }}>{c.budget_items.cost_code} · </span>")
-    expect(cell).toContain("<span style={{ color: '#6b7280' }}>No budget line</span>")
+    expect(cell).toContain("<span style={{ color: 'var(--nv-text-secondary)', fontSize: '12px' }}>{c.budget_items.cost_code} · </span>")
+    expect(cell).toContain("<span style={{ ...pillStyle('neutral'), padding: '1px 7px', whiteSpace: 'nowrap' }}>No budget line</span>")
     expect(admin).not.toContain('nv-job')
   })
 

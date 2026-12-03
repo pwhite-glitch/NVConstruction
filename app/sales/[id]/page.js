@@ -6,19 +6,20 @@ import { openFile } from '../../../lib/open-file'
 import { fetchJson, jsonInit } from '../../../lib/fetch-json'
 import { uploadThenSend } from '../../../lib/file-upload-client'
 import MbWorkflowPanel from './MbWorkflowPanel'
+import { statusTone, pillStyle } from '../../components/statusTones'
 
 // ─── Stage config ─────────────────────────────────────────────────────────────
 
 const STAGES = [
   { key: 'lead',            label: 'Lead',            color: '#6366f1', bg: '#eef2ff', border: '#c7d2fe' },
-  { key: 'quoted',          label: 'Quoted',           color: '#c2410c', bg: '#fff7ed', border: '#fdba74' },
-  { key: 'contract_signed', label: 'Contract Signed',  color: '#0369a1', bg: '#eff6ff', border: '#bae6fd' },
+  { key: 'quoted',          label: 'Quoted',           color: 'var(--nv-orange-text)', bg: '#fff7ed', border: '#fdba74' },
+  { key: 'contract_signed', label: 'Contract Signed',  color: 'var(--nv-blue)', bg: 'var(--nv-blue-bg)', border: 'var(--nv-blue-border)' },
   { key: 'order_placed',    label: 'Order Placed',     color: '#7c3aed', bg: '#f5f3ff', border: '#c4b5fd' },
   { key: 'scheduled',       label: 'Scheduled',        color: '#0f766e', bg: '#f0fdfa', border: '#99f6e4' },
-  { key: 'installed',       label: 'Installed',        color: '#15803d', bg: '#f0fdf4', border: '#bbf7d0' },
-  { key: 'completed',       label: 'Completed',        color: '#16a34a', bg: '#dcfce7', border: '#86efac' },
-  { key: 'cancelled',       label: 'Cancelled',        color: '#dc2626', bg: '#fef2f2', border: '#fecaca' },
-  { key: 'on_hold',         label: 'On Hold',          color: '#374151', bg: '#f9fafb', border: '#e5e7eb' },
+  { key: 'installed',       label: 'Installed',        color: 'var(--nv-green)', bg: 'var(--nv-green-bg)', border: 'var(--nv-green-border)' },
+  { key: 'completed',       label: 'Completed',        color: 'var(--nv-green)', bg: 'var(--nv-green-bg)', border: 'var(--nv-green-border)' },
+  { key: 'cancelled',       label: 'Cancelled',        color: 'var(--nv-red)', bg: 'var(--nv-red-bg)', border: 'var(--nv-red-border)' },
+  { key: 'on_hold',         label: 'On Hold',          color: 'var(--nv-text-primary)', bg: 'var(--nv-surface-alt)', border: 'var(--nv-border)' },
 ]
 
 const PROGRESSION = ['lead','quoted','contract_signed','order_placed','scheduled','installed','completed']
@@ -59,69 +60,73 @@ const ROOF_TYPES      = ['TPO','EPDM','Metal','Built-Up','Modified Bitumen','Shi
 const fmt$ = v => v != null && v !== '' ? '$' + Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 }) : '—'
 const fmtDate = d => d ? new Date(d + (d.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'
 const fmtDT  = d => d ? new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—'
-const stageCfg = k => STAGES.find(s => s.key === k) || { label: k, color: '#6b7280', bg: '#f9fafb', border: '#e5e7eb' }
+const SALES_STAGE_TONE = { quoted: 'pending', contract_signed: 'approved', installed: 'approved', completed: 'approved', cancelled: 'rejected' }
+const salesStageTone = k => statusTone(SALES_STAGE_TONE[k] || k)
+const stageCfg = k => STAGES.find(s => s.key === k) || { label: k, color: 'var(--nv-text-secondary)', bg: 'var(--nv-surface-alt)', border: 'var(--nv-border)' }
 const nextStageKey = k => { const i = PROGRESSION.indexOf(k); return i >= 0 && i < PROGRESSION.length - 1 ? PROGRESSION[i + 1] : null }
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
 const s = {
-  page:     { minHeight: '100vh', background: '#f4f6f8', fontFamily: 'system-ui, -apple-system, sans-serif' },
-  header:   { background: '#fff', borderBottom: '1px solid #e5e7eb', padding: '0 1.5rem', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', position: 'sticky', top: 0, zIndex: 20, minHeight: '54px' },
-  backBtn:  { background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', color: '#6b7280', display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 0', fontWeight: '500', flexShrink: 0 },
-  hdivider: { width: '1px', height: '20px', background: '#e5e7eb', flexShrink: 0 },
-  htitle:   { margin: 0, fontSize: '15px', fontWeight: '700', color: '#111827' },
-  hmeta:    { margin: '2px 0 0', fontSize: '11px', color: '#6b7280' },
+  page:     { minHeight: '100vh', background: 'var(--nv-page)', fontFamily: 'var(--nv-font)' },
+  header:   { background: 'var(--nv-surface)', borderBottom: '1px solid var(--nv-border)', padding: '0 1.5rem', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', position: 'sticky', top: 0, zIndex: 20, minHeight: '54px' },
+  backBtn:  { background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', color: 'var(--nv-text-secondary)', display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 0', fontWeight: '500', flexShrink: 0 },
+  hdivider: { width: '1px', height: '20px', background: 'var(--nv-surface-inset)', flexShrink: 0 },
+  htitle:   { margin: 0, fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' },
+  hmeta:    { margin: '2px 0 0', fontSize: '12px', color: 'var(--nv-text-secondary)' },
   hright:   { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', paddingTop: '8px', paddingBottom: '8px' },
-  badge:    k => { const c = stageCfg(k); return { display: 'inline-block', padding: '3px 9px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase', background: c.bg, color: c.color, border: `1px solid ${c.border}` } },
-  divBadge: div => ({ display: 'inline-block', padding: '2px 7px', borderRadius: '3px', fontSize: '10px', fontWeight: '600', textTransform: 'uppercase', background: div === 'metal_buildings' ? '#f0f9ff' : '#fdf4ff', color: div === 'metal_buildings' ? '#0369a1' : '#7e22ce', border: `1px solid ${div === 'metal_buildings' ? '#bae6fd' : '#e9d5ff'}` }),
+  // Prompt 127: stage chips use the shared pill map where a stage maps (quoted = pending, contract signed / installed /
+  // completed = approved, cancelled = rejected); lead / order placed / scheduled stay the neutral outline chip.
+  badge:    (stage) => ({ ...pillStyle(salesStageTone(stage)), display: 'inline-block', padding: '3px 9px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase' }),
+  divBadge: div => ({ display: 'inline-block', padding: '2px 7px', borderRadius: '3px', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', background: div === 'metal_buildings' ? 'var(--nv-blue-bg)' : '#fdf4ff', color: div === 'metal_buildings' ? 'var(--nv-blue)' : '#7e22ce', border: `1px solid ${div === 'metal_buildings' ? 'var(--nv-blue-border)' : '#e9d5ff'}` }),
 
-  tabNav:   { display: 'flex', borderBottom: '1px solid #e5e7eb', background: '#fff', padding: '0 1.5rem', overflowX: 'auto' },
-  tab:      a => ({ padding: '11px 16px', borderBottom: a ? '2px solid #e8590c' : '2px solid transparent', color: a ? '#111827' : '#6b7280', fontSize: '13px', fontWeight: a ? '600' : '400', background: 'none', border: 'none', borderBottom: a ? '2px solid #e8590c' : '2px solid transparent', cursor: 'pointer', whiteSpace: 'nowrap' }),
+  tabNav:   { display: 'flex', borderBottom: '1px solid var(--nv-border)', background: 'var(--nv-surface)', padding: '0 1.5rem', overflowX: 'auto' },
+  tab:      a => ({ padding: '11px 16px', borderBottom: a ? '2px solid #e8590c' : '2px solid transparent', color: a ? 'var(--nv-text-primary)' : 'var(--nv-text-secondary)', fontSize: '14px', fontWeight: a ? '600' : '400', background: 'none', border: 'none', borderBottom: a ? '2px solid #e8590c' : '2px solid transparent', cursor: 'pointer', whiteSpace: 'nowrap' }),
 
   body:     { maxWidth: '960px', margin: '0 auto', padding: '1.5rem' },
-  card:     { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.25rem' },
-  sec:      { margin: '0 0 0.875rem', fontSize: '11px', fontWeight: '700', color: '#6b7280', letterSpacing: '0.8px', textTransform: 'uppercase' },
+  card:     { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '20px 22px', marginBottom: '24px', boxShadow: 'var(--nv-shadow-panel)' },
+  sec:      { margin: '0 0 0.875rem', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '0.8px', textTransform: 'uppercase' },
   g2:       { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' },
   g3:       { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '12px' },
   fRow:     { marginBottom: '12px' },
-  lbl:      { display: 'block', fontSize: '12px', fontWeight: '500', color: '#374151', marginBottom: '4px' },
-  inp:      { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', color: '#111827', outline: 'none', boxSizing: 'border-box' },
-  ta:       { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', color: '#111827', outline: 'none', boxSizing: 'border-box', minHeight: '80px', resize: 'vertical', fontFamily: 'inherit' },
-  sel:      { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', color: '#111827', outline: 'none', background: '#fff', boxSizing: 'border-box' },
+  lbl:      { display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--nv-text-primary)', marginBottom: '4px' },
+  inp:      { width: '100%', padding: '8px 12px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', outline: 'none', boxSizing: 'border-box' },
+  ta:       { width: '100%', padding: '8px 12px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', outline: 'none', boxSizing: 'border-box', minHeight: '80px', resize: 'vertical', fontFamily: 'inherit' },
+  sel:      { width: '100%', padding: '8px 12px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', color: 'var(--nv-text-primary)', outline: 'none', background: 'var(--nv-surface)', boxSizing: 'border-box' },
 
-  btn:      { padding: '8px 16px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
-  btnGray:  { padding: '8px 16px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', cursor: 'pointer' },
-  btnSm:    c => ({ padding: '5px 10px', borderRadius: '5px', fontSize: '12px', fontWeight: '500', cursor: 'pointer', background: c === 'red' ? '#fef2f2' : c === 'green' ? '#f0fdf4' : '#f9fafb', color: c === 'red' ? '#dc2626' : c === 'green' ? '#16a34a' : '#374151', border: `1px solid ${c === 'red' ? '#fecaca' : c === 'green' ? '#bbf7d0' : '#e5e7eb'}` }),
-  btnBlue:  { padding: '7px 14px', background: '#eff6ff', color: '#0369a1', border: '1px solid #bae6fd', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
+  btn:      { padding: '8px 16px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
+  btnGray:  { padding: '8px 16px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '14px', cursor: 'pointer' },
+  btnSm:    c => ({ padding: '5px 10px', borderRadius: '5px', fontSize: '13px', fontWeight: '500', cursor: 'pointer', background: c === 'red' ? 'var(--nv-red-bg)' : c === 'green' ? 'var(--nv-green-bg)' : 'var(--nv-surface-alt)', color: c === 'red' ? 'var(--nv-red)' : c === 'green' ? 'var(--nv-green)' : 'var(--nv-text-primary)', border: `1px solid ${c === 'red' ? 'var(--nv-red-border)' : c === 'green' ? 'var(--nv-green-border)' : 'var(--nv-border)'}` }),
+  btnBlue:  { padding: '7px 14px', background: 'var(--nv-blue-bg)', color: 'var(--nv-blue)', border: '1px solid var(--nv-blue-border)', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
 
-  kv:       { fontSize: '13px', color: '#111827', marginBottom: '8px', display: 'flex', flexDirection: 'column', gap: '2px' },
-  kvLabel:  { fontSize: '11px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' },
+  kv:       { fontSize: '14px', color: 'var(--nv-text-primary)', marginBottom: '8px', display: 'flex', flexDirection: 'column', gap: '2px' },
+  kvLabel:  { fontSize: '12px', color: 'var(--nv-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' },
   kvValue:  { fontWeight: '500' },
 
-  row:      { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 0', borderBottom: '1px solid #f3f4f6', gap: '10px' },
-  taskRow:  p => ({ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '9px 0', borderBottom: '1px solid #f3f4f6', opacity: p.status === 'done' ? 0.5 : 1 }),
+  row:      { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 0', borderBottom: '1px solid var(--nv-border-dim)', gap: '10px' },
+  taskRow:  p => ({ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '9px 0', borderBottom: '1px solid var(--nv-border-dim)', opacity: p.status === 'done' ? 0.5 : 1 }),
 
   statusPill: st => ({
-    display: 'inline-block', padding: '2px 8px', borderRadius: '10px', fontSize: '11px', fontWeight: '600',
-    background: st === 'done' ? '#f0fdf4' : st === 'in_progress' ? '#eff6ff' : st === 'cancelled' ? '#fef2f2' : '#f9fafb',
-    color:      st === 'done' ? '#16a34a' : st === 'in_progress' ? '#0369a1' : st === 'cancelled' ? '#dc2626' : '#6b7280',
-    border:     `1px solid ${st === 'done' ? '#bbf7d0' : st === 'in_progress' ? '#bae6fd' : st === 'cancelled' ? '#fecaca' : '#e5e7eb'}`,
+    display: 'inline-block', padding: '2px 8px', borderRadius: '10px', fontSize: '12px', fontWeight: '600',
+    background: st === 'done' ? 'var(--nv-green-bg)' : st === 'in_progress' ? 'var(--nv-blue-bg)' : st === 'cancelled' ? 'var(--nv-red-bg)' : 'var(--nv-surface-alt)',
+    color:      st === 'done' ? 'var(--nv-green)' : st === 'in_progress' ? 'var(--nv-blue)' : st === 'cancelled' ? 'var(--nv-red)' : 'var(--nv-text-secondary)',
+    border:     `1px solid ${st === 'done' ? 'var(--nv-green-border)' : st === 'in_progress' ? 'var(--nv-blue-border)' : st === 'cancelled' ? 'var(--nv-red-border)' : 'var(--nv-border)'}`,
   }),
-  priorityDot: p => ({ width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0, marginTop: '4px', background: p === 'high' ? '#dc2626' : p === 'low' ? '#9ca3af' : '#e8590c' }),
+  priorityDot: p => ({ width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0, marginTop: '4px', background: p === 'high' ? 'var(--nv-red)' : p === 'low' ? 'var(--nv-text-tertiary)' : '#e8590c' }),
 
   overlay:  { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' },
-  modal:    { background: '#fff', borderRadius: '10px', padding: '1.5rem', width: '100%', maxWidth: '480px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)', maxHeight: '90vh', overflowY: 'auto' },
-  mTitle:   { margin: '0 0 1.25rem', fontSize: '16px', fontWeight: '700', color: '#111827' },
+  modal:    { background: 'var(--nv-surface)', borderRadius: '10px', padding: '1.5rem', width: '100%', maxWidth: '480px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)', maxHeight: '90vh', overflowY: 'auto' },
+  mTitle:   { margin: '0 0 1.25rem', fontSize: '16px', fontWeight: '700', color: 'var(--nv-text-primary)' },
 
-  err:      { color: '#dc2626', fontSize: '12px', marginTop: '4px' },
-  ok:       { color: '#16a34a', fontSize: '12px', marginTop: '4px' },
-  empty:    { color: '#6b7280', fontSize: '13px', padding: '1.5rem 0', textAlign: 'center' },
+  err:      { color: 'var(--nv-red)', fontSize: '13px', marginTop: '4px' },
+  ok:       { color: 'var(--nv-green)', fontSize: '13px', marginTop: '4px' },
+  empty:    { color: 'var(--nv-text-secondary)', fontSize: '14px', padding: '1.5rem 0', textAlign: 'center' },
 
-  updateCard: vis => ({ background: vis ? '#fff' : '#f9fafb', border: `1px solid ${vis ? '#e5e7eb' : '#f3f4f6'}`, borderRadius: '6px', padding: '10px 14px', marginBottom: '8px' }),
-  histEntry:  { display: 'flex', gap: '10px', padding: '7px 0', borderBottom: '1px solid #f9fafb', fontSize: '12px', color: '#374151' },
+  updateCard: vis => ({ background: vis ? 'var(--nv-surface)' : 'var(--nv-surface-alt)', border: `1px solid ${vis ? 'var(--nv-border)' : 'var(--nv-border-dim)'}`, borderRadius: '6px', padding: '10px 14px', marginBottom: '8px' }),
+  histEntry:  { display: 'flex', gap: '10px', padding: '7px 0', borderBottom: '1px solid var(--nv-border-dim)', fontSize: '13px', color: 'var(--nv-text-primary)' },
 
-  nextAction: { background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: '8px', padding: '12px 16px', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '10px 14px', flexWrap: 'wrap' },
-  warning:    { background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', padding: '8px 12px', marginBottom: '8px', fontSize: '12px', color: '#dc2626' },
+  nextAction: { background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '8px', padding: '12px 16px', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '10px 14px', flexWrap: 'wrap' },
+  warning:    { background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '6px', padding: '8px 12px', marginBottom: '8px', fontSize: '13px', color: 'var(--nv-red)' },
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -548,7 +553,7 @@ export default function SalesOrderDetailPage() {
   const formSet = (key, val) => { setForm(f => ({ ...f, [key]: val })); setDirty(true) }
 
   if (loading || !order) {
-    return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f4f6f8', color: '#9ca3af', fontFamily: 'system-ui' }}>
+    return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--nv-page)', color: 'var(--nv-text-tertiary)', fontFamily: 'var(--nv-font)' }}>
       {loading ? 'Loading order…' : 'Order not found.'}
     </div>
   }
@@ -571,16 +576,16 @@ export default function SalesOrderDetailPage() {
         </div>
         <div style={s.hright}>
           <span style={s.badge(order.stage)}>{cfg.label}</span>
-          {dirty && !saving && <span style={{ fontSize: '12px', color: '#9ca3af' }}>Unsaved</span>}
-          {saving  && <span style={{ fontSize: '12px', color: '#6b7280' }}>Saving…</span>}
-          {saveMsg && <span style={{ fontSize: '12px', color: saveMsg.startsWith('Error') ? '#dc2626' : '#16a34a', fontWeight: '500' }}>{saveMsg}</span>}
+          {dirty && !saving && <span style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)' }}>Unsaved</span>}
+          {saving  && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Saving…</span>}
+          {saveMsg && <span style={{ fontSize: '13px', color: saveMsg.startsWith('Error') ? 'var(--nv-red)' : 'var(--nv-green)', fontWeight: '500' }}>{saveMsg}</span>}
           {nextStage && canEdit && (
-            <button style={{ ...s.btn, fontSize: '12px', padding: '6px 12px' }} onClick={() => { setNewStage(nextStage); setShowStage(true) }}>
+            <button style={{ ...s.btn, fontSize: '13px', padding: '6px 12px' }} onClick={() => { setNewStage(nextStage); setShowStage(true) }}>
               {NEXT_STAGE_LABEL[order.stage]} →
             </button>
           )}
           {canEdit && (
-            <button style={{ ...s.btn, opacity: dirty ? 1 : 0.55, fontSize: '12px', padding: '6px 12px' }} onClick={save} disabled={!dirty || saving}>
+            <button style={{ ...s.btn, opacity: dirty ? 1 : 0.55, fontSize: '13px', padding: '6px 12px' }} onClick={save} disabled={!dirty || saving}>
               Save
             </button>
           )}
@@ -588,7 +593,7 @@ export default function SalesOrderDetailPage() {
       </header>
 
       {/* ── Tab nav ── */}
-      <nav style={s.tabNav}>
+      <nav className="nv-tabrow" style={s.tabNav}>
         {['overview', ...(order.division === 'metal_buildings' ? ['mbflow'] : []), 'scope','documents','schedule','tasks','purchasing','updates','portal','history'].map(t => (
           <button key={t} style={s.tab(tab === t)} onClick={() => setTab(t)}>
             {t === 'mbflow' ? 'Order Forms & Signing' : t === 'overview' ? 'Overview' : t === 'scope' ? 'Scope & Products' : t === 'documents' ? 'Documents' : t === 'schedule' ? 'Schedule' : t === 'tasks' ? `Tasks${overdueTasks.length ? ` (${overdueTasks.length})` : ''}` : t === 'purchasing' ? `Purchasing${supplierOrders.length ? ` (${supplierOrders.length})` : ''}` : t === 'updates' ? 'Updates' : t === 'portal' ? 'Customer Portal' : 'History'}
@@ -604,13 +609,13 @@ export default function SalesOrderDetailPage() {
             {/* Next action banner */}
             {nextAction && order.stage !== 'completed' && (
               <div style={s.nextAction}>
-                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#f59e0b', flexShrink: 0 }} />
+                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--nv-yellow)', flexShrink: 0 }} />
                 <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-                  <div style={{ fontWeight: '600', fontSize: '13px', color: '#92400e' }}>Next: {nextAction.action}</div>
-                  {nextAction.person && <div style={{ fontSize: '12px', color: '#b45309', marginTop: '2px' }}>Responsible: {nextAction.person === 'salesperson' ? (order.salesperson_name || 'Salesperson') : (order.ops_owner_name || 'Ops Owner')}</div>}
+                  <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--nv-yellow)' }}>Next: {nextAction.action}</div>
+                  {nextAction.person && <div style={{ fontSize: '13px', color: 'var(--nv-yellow)', marginTop: '2px' }}>Responsible: {nextAction.person === 'salesperson' ? (order.salesperson_name || 'Salesperson') : (order.ops_owner_name || 'Ops Owner')}</div>}
                 </div>
                 {nextStage && canEdit && (
-                  <button style={{ ...s.btn, fontSize: '12px', padding: '6px 12px', flexShrink: 0 }} onClick={() => { setNewStage(nextStage); setShowStage(true) }}>
+                  <button style={{ ...s.btn, fontSize: '13px', padding: '6px 12px', flexShrink: 0 }} onClick={() => { setNewStage(nextStage); setShowStage(true) }}>
                     {NEXT_STAGE_LABEL[order.stage]}
                   </button>
                 )}
@@ -631,15 +636,15 @@ export default function SalesOrderDetailPage() {
             {/* Status dimensions bar */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', marginBottom: '1.25rem' }}>
               {[
-                { label: 'Payment', value: order.payment_status || 'none', colors: { none: '#9ca3af', deposit_pending: '#c2410c', deposit_received: '#0369a1', partial: '#7c3aed', paid: '#16a34a', refunded: '#dc2626' } },
-                { label: 'Delivery', value: order.delivery_status || 'not_ordered', colors: { not_ordered: '#9ca3af', ordered: '#7c3aed', partially_delivered: '#0f766e', delivered: '#16a34a', exception: '#dc2626' } },
-                { label: 'Installation', value: order.installation_status || 'not_scheduled', colors: { not_scheduled: '#9ca3af', scheduled: '#0369a1', in_progress: '#c2410c', installed: '#15803d', corrections_outstanding: '#dc2626' } },
+                { label: 'Payment', value: order.payment_status || 'none', colors: { none: 'var(--nv-text-tertiary)', deposit_pending: 'var(--nv-orange-text)', deposit_received: 'var(--nv-st-ready-fg)', partial: '#7c3aed', paid: 'var(--nv-green)', refunded: 'var(--nv-red)' } },
+                { label: 'Delivery', value: order.delivery_status || 'not_ordered', colors: { not_ordered: 'var(--nv-text-tertiary)', ordered: '#7c3aed', partially_delivered: '#0f766e', delivered: 'var(--nv-green)', exception: 'var(--nv-red)' } },
+                { label: 'Installation', value: order.installation_status || 'not_scheduled', colors: { not_scheduled: 'var(--nv-text-tertiary)', scheduled: 'var(--nv-st-ready-fg)', in_progress: 'var(--nv-orange-text)', installed: 'var(--nv-green)', corrections_outstanding: 'var(--nv-red)' } },
               ].map(dim => {
-                const color = dim.colors[dim.value] || '#9ca3af'
+                const color = dim.colors[dim.value] || 'var(--nv-text-tertiary)'
                 return (
-                  <div key={dim.label} style={{ background: '#fff', border: `1px solid #e5e7eb`, borderRadius: '8px', padding: '10px 14px', borderTop: `3px solid ${color}` }}>
-                    <div style={{ fontSize: '10px', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px' }}>{dim.label}</div>
-                    <div style={{ fontSize: '12px', fontWeight: '600', color, textTransform: 'capitalize' }}>{dim.value.replace(/_/g, ' ')}</div>
+                  <div key={dim.label} style={{ background: 'var(--nv-surface)', border: `1px solid var(--nv-border)`, borderRadius: '8px', padding: '10px 14px', borderTop: `3px solid ${color}` }}>
+                    <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px' }}>{dim.label}</div>
+                    <div style={{ fontSize: '13px', fontWeight: '600', color, textTransform: 'capitalize' }}>{dim.value.replace(/_/g, ' ')}</div>
                   </div>
                 )
               })}
@@ -651,12 +656,12 @@ export default function SalesOrderDetailPage() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '16px' }}>
                 <div style={s.kv}><span style={s.kvLabel}>Division</span><span style={s.kvValue}><span style={s.divBadge(order.division)}>{order.division === 'metal_buildings' ? 'Metal Buildings' : 'Commercial Roofing'}</span></span></div>
                 <div style={s.kv}><span style={s.kvLabel}>Stage</span><span style={s.kvValue}><span style={s.badge(order.stage)}>{cfg.label}</span></span></div>
-                <div style={s.kv}><span style={s.kvLabel}>Salesperson</span><span style={s.kvValue}>{order.salesperson_name || '—'}{order.signed_salesperson_name && order.signed_salesperson_name !== order.salesperson_name ? <span style={{ fontSize: '10px', color: '#9ca3af', display: 'block' }}>Signed by: {order.signed_salesperson_name}</span> : null}</span></div>
+                <div style={s.kv}><span style={s.kvLabel}>Salesperson</span><span style={s.kvValue}>{order.salesperson_name || '—'}{order.signed_salesperson_name && order.signed_salesperson_name !== order.salesperson_name ? <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', display: 'block' }}>Signed by: {order.signed_salesperson_name}</span> : null}</span></div>
                 <div style={s.kv}><span style={s.kvLabel}>Ops Owner</span><span style={s.kvValue}>{order.ops_owner_name || '—'}</span></div>
                 <div style={s.kv}><span style={s.kvLabel}>Quoted</span><span style={s.kvValue}>{fmt$(order.quoted_amount)}</span></div>
-                <div style={s.kv}><span style={s.kvLabel}>Contract Value</span><span style={{ ...s.kvValue, color: order.contract_value ? '#111827' : '#9ca3af' }}>{fmt$(order.signed_contract_value || order.contract_value)}{order.signed_contract_value ? <span style={{ fontSize: '10px', color: '#9ca3af', display: 'block' }}>Locked at signing</span> : null}</span></div>
+                <div style={s.kv}><span style={s.kvLabel}>Contract Value</span><span style={{ ...s.kvValue, color: order.contract_value ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)' }}>{fmt$(order.signed_contract_value || order.contract_value)}{order.signed_contract_value ? <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', display: 'block' }}>Locked at signing</span> : null}</span></div>
                 {showFinancials && <div style={s.kv}><span style={s.kvLabel}>Internal Cost</span><span style={s.kvValue}>{fmt$(order.internal_cost)}</span></div>}
-                {showFinancials && <div style={s.kv}><span style={s.kvLabel}>Est. GP</span><span style={{ ...s.kvValue, color: '#16a34a' }}>{fmt$(order.estimated_profit)}</span></div>}
+                {showFinancials && <div style={s.kv}><span style={s.kvLabel}>Est. GP</span><span style={{ ...s.kvValue, color: 'var(--nv-green)' }}>{fmt$(order.estimated_profit)}</span></div>}
               </div>
             </div>
 
@@ -671,13 +676,13 @@ export default function SalesOrderDetailPage() {
                   attribution.length ? (
                     <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                       {attribution.map(a => (
-                        <span key={a.id || a.salesperson_id} style={{ fontSize: '13px', color: '#374151', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '4px 10px' }}>
+                        <span key={a.id || a.salesperson_id} style={{ fontSize: '14px', color: 'var(--nv-text-primary)', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '4px 10px' }}>
                           {a.salesperson_name || '—'} · {Number(a.share_pct)}%
                         </span>
                       ))}
                     </div>
                   ) : (
-                    <p style={{ fontSize: '12px', color: '#9ca3af', margin: '8px 0 0' }}>No split recorded. The leaderboard credits the salesperson at signing.</p>
+                    <p style={{ fontSize: '13px', color: 'var(--nv-text-tertiary)', margin: '8px 0 0' }}>No split recorded. The leaderboard credits the salesperson at signing.</p>
                   )
                 )}
                 {attrEdit && (
@@ -689,14 +694,14 @@ export default function SalesOrderDetailPage() {
                           {staffList.map(p => <option key={p.id} value={p.id}>{p.full_name || p.id}</option>)}
                         </select>
                         <input type="number" min="0.01" max="100" step="0.01" style={{ ...s.inp, width: '90px' }} value={r.share_pct} onChange={e => setAttrEdit(list => list.map((x, j) => j === i ? { ...x, share_pct: e.target.value } : x))} />
-                        <span style={{ fontSize: '13px', color: '#6b7280' }}>%</span>
+                        <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>%</span>
                         {attrEdit.length > 1 && <button style={s.btnSm('red')} onClick={() => setAttrEdit(list => list.filter((_, j) => j !== i))}>Remove</button>}
                       </div>
                     ))}
-                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '8px' }}>
+                    <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '8px' }}>
                       Total: {Math.round(attrEdit.reduce((a, r) => a + (Number(r.share_pct) || 0), 0) * 100) / 100}% (must be 100%)
                     </div>
-                    {attrErr && <div style={{ fontSize: '12px', color: '#dc2626', marginBottom: '8px' }}>{attrErr}</div>}
+                    {attrErr && <div style={{ fontSize: '13px', color: 'var(--nv-red)', marginBottom: '8px' }}>{attrErr}</div>}
                     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                       <button style={s.btnSm()} onClick={() => setAttrEdit(list => [...list, { salesperson_id: '', share_pct: '' }])}>+ Add rep</button>
                       <button style={{ ...s.btnSm('green'), opacity: attrSaving ? 0.6 : 1 }} disabled={attrSaving} onClick={saveAttribution}>{attrSaving ? 'Saving…' : 'Save split'}</button>
@@ -726,11 +731,11 @@ export default function SalesOrderDetailPage() {
                 <div style={s.kv}><span style={s.kvLabel}>Created</span><span style={s.kvValue}>{fmtDate(order.created_at)}</span></div>
                 <div style={s.kv}><span style={s.kvLabel}>Won / Signed</span><span style={s.kvValue}>{fmtDate(order.contract_signed_at || order.won_at)}</span></div>
                 <div style={s.kv}><span style={s.kvLabel}>Supplier Order</span><span style={s.kvValue}>{fmtDate(order.supplier_order_placed_at)}</span></div>
-                <div style={s.kv}><span style={s.kvLabel}>Expected Delivery</span><span style={{ ...s.kvValue, color: '#9ca3af' }}>{fmtDate(order.expected_delivery_date)}</span></div>
-                <div style={s.kv}><span style={s.kvLabel}>Confirmed Delivery</span><span style={{ ...s.kvValue, color: '#16a34a' }}>{fmtDate(order.confirmed_delivery_date)}</span></div>
-                <div style={s.kv}><span style={s.kvLabel}>Expected Install</span><span style={{ ...s.kvValue, color: '#9ca3af' }}>{fmtDate(order.expected_install_date)}</span></div>
-                <div style={s.kv}><span style={s.kvLabel}>Confirmed Install</span><span style={{ ...s.kvValue, color: '#16a34a' }}>{fmtDate(order.confirmed_install_date)}</span></div>
-                <div style={s.kv}><span style={s.kvLabel}>Completed</span><span style={{ ...s.kvValue, color: '#16a34a' }}>{fmtDate(order.completed_at)}</span></div>
+                <div style={s.kv}><span style={s.kvLabel}>Expected Delivery</span><span style={{ ...s.kvValue, color: 'var(--nv-text-tertiary)' }}>{fmtDate(order.expected_delivery_date)}</span></div>
+                <div style={s.kv}><span style={s.kvLabel}>Confirmed Delivery</span><span style={{ ...s.kvValue, color: 'var(--nv-green)' }}>{fmtDate(order.confirmed_delivery_date)}</span></div>
+                <div style={s.kv}><span style={s.kvLabel}>Expected Install</span><span style={{ ...s.kvValue, color: 'var(--nv-text-tertiary)' }}>{fmtDate(order.expected_install_date)}</span></div>
+                <div style={s.kv}><span style={s.kvLabel}>Confirmed Install</span><span style={{ ...s.kvValue, color: 'var(--nv-green)' }}>{fmtDate(order.confirmed_install_date)}</span></div>
+                <div style={s.kv}><span style={s.kvLabel}>Completed</span><span style={{ ...s.kvValue, color: 'var(--nv-green)' }}>{fmtDate(order.completed_at)}</span></div>
               </div>
             </div>
 
@@ -741,13 +746,13 @@ export default function SalesOrderDetailPage() {
                 {updates.slice(0, 3).map(u => (
                   <div key={u.id} style={s.updateCard(u.visible_to_customer)}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '12px', fontWeight: '600', color: '#374151' }}>{u.author_name}</span>
+                      <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{u.author_name}</span>
                       <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                        {u.visible_to_customer && <span style={{ fontSize: '10px', color: '#16a34a', fontWeight: '600' }}>Customer visible</span>}
-                        <span style={{ fontSize: '11px', color: '#9ca3af' }}>{fmtDT(u.created_at)}</span>
+                        {u.visible_to_customer && <span style={{ fontSize: '12px', color: 'var(--nv-green)', fontWeight: '600' }}>Customer visible</span>}
+                        <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>{fmtDT(u.created_at)}</span>
                       </div>
                     </div>
-                    <div style={{ fontSize: '13px', color: '#374151' }}>{u.body}</div>
+                    <div style={{ fontSize: '14px', color: 'var(--nv-text-primary)' }}>{u.body}</div>
                   </div>
                 ))}
                 {updates.length > 3 && <button style={{ ...s.btnSm(), marginTop: '4px' }} onClick={() => setTab('updates')}>View all {updates.length} updates</button>}
@@ -851,11 +856,11 @@ export default function SalesOrderDetailPage() {
                   <input type="number" style={s.inp} placeholder="Qty" value={p.qty} onChange={e => updateProduct(i, 'qty', e.target.value)} disabled={!canEdit} />
                   <input style={s.inp} placeholder="Unit" value={p.unit} onChange={e => updateProduct(i, 'unit', e.target.value)} disabled={!canEdit} />
                   <input type="number" style={s.inp} placeholder="Unit price" value={p.unit_price} onChange={e => updateProduct(i, 'unit_price', e.target.value)} disabled={!canEdit} />
-                  {canEdit ? <button style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', fontSize: '18px', padding: 0, textAlign: 'center' }} onClick={() => removeProduct(i)}>×</button> : <div />}
+                  {canEdit ? <button style={{ background: 'none', border: 'none', color: 'var(--nv-text-tertiary)', cursor: 'pointer', fontSize: '18px', padding: 0, textAlign: 'center' }} onClick={() => removeProduct(i)}>×</button> : <div />}
                 </div>
               ))}
               {products.length > 0 && (
-                <div style={{ textAlign: 'right', fontSize: '13px', color: '#374151', marginTop: '8px', fontWeight: '600' }}>
+                <div style={{ textAlign: 'right', fontSize: '14px', color: 'var(--nv-text-primary)', marginTop: '8px', fontWeight: '600' }}>
                   Total: {fmt$(products.reduce((a, p) => a + (Number(p.qty || 0) * Number(p.unit_price || 0)), 0))}
                 </div>
               )}
@@ -863,8 +868,8 @@ export default function SalesOrderDetailPage() {
 
             {/* Financials (restricted) */}
             {showFinancials && (
-              <div style={{ ...s.card, borderColor: '#bae6fd', background: '#f0f9ff' }}>
-                <p style={{ ...s.sec, color: '#0369a1' }}>Financials (Internal)</p>
+              <div style={{ ...s.card, borderColor: 'var(--nv-blue-border)', background: 'var(--nv-blue-bg)' }}>
+                <p style={{ ...s.sec, color: 'var(--nv-blue)' }}>Financials (Internal)</p>
                 <div style={s.g2}>
                   <div><label style={s.lbl}>Quoted Amount</label><input type="number" style={s.inp} value={form.quoted_amount} onChange={e => formSet('quoted_amount', e.target.value)} /></div>
                   <div><label style={s.lbl}>Contract Value</label><input type="number" style={s.inp} value={form.contract_value} onChange={e => formSet('contract_value', e.target.value)} /></div>
@@ -874,14 +879,14 @@ export default function SalesOrderDetailPage() {
                   {order.division === 'metal_buildings' ? (
                     <div>
                       <label style={s.lbl}>Deposit Received</label>
-                      <div style={{ fontSize: '13px', marginTop: '8px' }}>{order.deposit_received ? 'Yes' : 'No'} <button style={s.btnSm()} onClick={() => setTab('mbflow')}>Record on Order Forms tab</button></div>
+                      <div style={{ fontSize: '14px', marginTop: '8px' }}>{order.deposit_received ? 'Yes' : 'No'} <button style={s.btnSm()} onClick={() => setTab('mbflow')}>Record on Order Forms tab</button></div>
                     </div>
                   ) : (
                   <div>
                     <label style={s.lbl}>Deposit Received</label>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', marginTop: '8px' }}>
                       <input type="checkbox" checked={!!form.deposit_received} onChange={e => formSet('deposit_received', e.target.checked)} />
-                      <span style={{ fontSize: '13px' }}>Received</span>
+                      <span style={{ fontSize: '14px' }}>Received</span>
                     </label>
                   </div>
                   )}
@@ -907,7 +912,7 @@ export default function SalesOrderDetailPage() {
                   ) : (
                     <input style={s.inp} value={form.salesperson_name} onChange={e => formSet('salesperson_name', e.target.value)} disabled={!canEdit} />
                   )}
-                  {order.signed_salesperson_name && <div style={{ fontSize: '11px', color: '#9ca3af', marginTop: '3px' }}>Attribution locked at signing: {order.signed_salesperson_name}</div>}
+                  {order.signed_salesperson_name && <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', marginTop: '3px' }}>Attribution locked at signing: {order.signed_salesperson_name}</div>}
                 </div>
                 <div>
                   <label style={s.lbl}>Ops Owner</label>
@@ -952,13 +957,13 @@ export default function SalesOrderDetailPage() {
                 {docs.filter(d => d.category === cat).map(doc => (
                   <div key={doc.id} style={s.row}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: '13px', fontWeight: '500', color: '#111827', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{doc.file_name}</div>
-                      <div style={{ fontSize: '11px', color: '#9ca3af' }}>{fmtDate(doc.created_at)} · {doc.uploaded_by_name || 'Staff'}</div>
+                      <div style={{ fontSize: '14px', fontWeight: '500', color: 'var(--nv-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{doc.file_name}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>{fmtDate(doc.created_at)} · {doc.uploaded_by_name || 'Staff'}</div>
                     </div>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0 }}>
                       {doc.visible_to_customer
-                        ? <span style={{ fontSize: '10px', color: '#16a34a', fontWeight: '600', background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '2px 6px', borderRadius: '4px' }}>Customer visible</span>
-                        : <span style={{ fontSize: '10px', color: '#9ca3af' }}>Internal</span>}
+                        ? <span style={{ fontSize: '12px', color: 'var(--nv-green)', fontWeight: '600', background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', padding: '2px 6px', borderRadius: '4px' }}>Customer visible</span>
+                        : <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>Internal</span>}
                       {canEdit && doc.category !== 'supplier_order_form' && <button style={s.btnSm(doc.visible_to_customer ? 'default' : 'green')} onClick={() => toggleDocVisibility(doc)}>{doc.visible_to_customer ? 'Hide from customer' : 'Share with customer'}</button>}
                       <button style={s.btnSm()} onClick={() => downloadDoc(doc)}>Download ↗</button>
                     </div>
@@ -974,8 +979,8 @@ export default function SalesOrderDetailPage() {
                 {sigRequests.map(sr => (
                   <div key={sr.id} style={s.row}>
                     <div>
-                      <div style={{ fontSize: '13px', fontWeight: '500' }}>{sr.signer_name || sr.signer_email}</div>
-                      <div style={{ fontSize: '11px', color: '#9ca3af' }}>Requested {fmtDate(sr.created_at)}{sr.signed_at ? ` · Signed ${fmtDate(sr.signed_at)}` : ''}</div>
+                      <div style={{ fontSize: '14px', fontWeight: '500' }}>{sr.signer_name || sr.signer_email}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>Requested {fmtDate(sr.created_at)}{sr.signed_at ? ` · Signed ${fmtDate(sr.signed_at)}` : ''}</div>
                     </div>
                     <span style={s.statusPill(sr.status === 'signed' ? 'done' : sr.status === 'awaiting' ? 'in_progress' : 'open')}>
                       {sr.status}
@@ -988,7 +993,7 @@ export default function SalesOrderDetailPage() {
             {isAdmin && order.division !== 'metal_buildings' && (
               <div style={{ ...s.card, borderColor: '#e9d5ff', background: '#fdf4ff' }}>
                 <p style={{ ...s.sec, color: '#7e22ce' }}>E-Signature</p>
-                <p style={{ fontSize: '13px', color: '#6b7280', margin: '0 0 10px' }}>
+                <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 10px' }}>
                   To enable electronic signatures, configure <code>ESIGN_PROVIDER_API_KEY</code> (Dropbox Sign / HelloSign) in your environment variables. Signature requests are tracked in <code>sales_signature_requests</code>.
                 </p>
               </div>
@@ -1033,18 +1038,18 @@ export default function SalesOrderDetailPage() {
               <div style={s.card}>
                 <p style={s.sec}>Installation Readiness Checks</p>
                 {readiness.map(chk => (
-                  <div key={chk.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '8px 0', borderBottom: '1px solid #f3f4f6' }}>
+                  <div key={chk.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '8px 0', borderBottom: '1px solid var(--nv-border-dim)' }}>
                     <div style={{ marginTop: '2px' }}>
                       {['complete','na'].includes(chk.status)
-                        ? <span style={{ color: '#16a34a', fontSize: '16px' }}>✓</span>
+                        ? <span style={{ color: 'var(--nv-green)', fontSize: '16px' }}>✓</span>
                         : chk.status === 'blocked'
-                          ? <span style={{ color: '#dc2626', fontSize: '16px' }}>✗</span>
-                          : <span style={{ color: '#9ca3af', fontSize: '16px' }}>○</span>}
+                          ? <span style={{ color: 'var(--nv-red)', fontSize: '16px' }}>✗</span>
+                          : <span style={{ color: 'var(--nv-text-tertiary)', fontSize: '16px' }}>○</span>}
                     </div>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: '13px', fontWeight: '500', color: '#111827' }}>{chk.label}{chk.required_for_scheduling && <span style={{ fontSize: '10px', color: '#dc2626', marginLeft: '6px' }}>required</span>}</div>
-                      {chk.responsible_name && <div style={{ fontSize: '11px', color: '#6b7280' }}>{chk.responsible_name}</div>}
-                      {chk.notes && <div style={{ fontSize: '11px', color: '#9ca3af' }}>{chk.notes}</div>}
+                      <div style={{ fontSize: '14px', fontWeight: '500', color: 'var(--nv-text-primary)' }}>{chk.label}{chk.required_for_scheduling && <span style={{ fontSize: '12px', color: 'var(--nv-red)', marginLeft: '6px' }}>required</span>}</div>
+                      {chk.responsible_name && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{chk.responsible_name}</div>}
+                      {chk.notes && <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>{chk.notes}</div>}
                     </div>
                     {canEdit && !['complete','na'].includes(chk.status) && (
                       <div style={{ display: 'flex', gap: '6px' }}>
@@ -1076,7 +1081,7 @@ export default function SalesOrderDetailPage() {
         {tab === 'tasks' && (
           <>
             <div className="rx-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '1rem' }}>
-              <div style={{ fontSize: '13px', color: '#6b7280' }}>{tasks.filter(t => t.status !== 'done').length} open task{tasks.filter(t => t.status !== 'done').length !== 1 ? 's' : ''}</div>
+              <div style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{tasks.filter(t => t.status !== 'done').length} open task{tasks.filter(t => t.status !== 'done').length !== 1 ? 's' : ''}</div>
               {canEdit && <button style={s.btn} onClick={() => { setModalErr(''); setShowTaskModal(true) }}>+ Add Task</button>}
             </div>
 
@@ -1087,8 +1092,8 @@ export default function SalesOrderDetailPage() {
                 <div key={t.id} style={s.taskRow(t)}>
                   <div style={s.priorityDot(t.priority)} />
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: '13px', fontWeight: '500', color: '#111827', textDecoration: t.status === 'done' ? 'line-through' : 'none' }}>{t.title}</div>
-                    <div style={{ fontSize: '11px', color: t.due_date && new Date(t.due_date + 'T23:59:59') < new Date() && t.status !== 'done' ? '#dc2626' : '#9ca3af' }}>
+                    <div style={{ fontSize: '14px', fontWeight: '500', color: 'var(--nv-text-primary)', textDecoration: t.status === 'done' ? 'line-through' : 'none' }}>{t.title}</div>
+                    <div style={{ fontSize: '12px', color: t.due_date && new Date(t.due_date + 'T23:59:59') < new Date() && t.status !== 'done' ? 'var(--nv-red)' : 'var(--nv-text-tertiary)' }}>
                       {t.assignee_name ? t.assignee_name + ' · ' : ''}{t.due_date ? 'Due ' + fmtDate(t.due_date) : 'No due date'}
                     </div>
                   </div>
@@ -1109,7 +1114,7 @@ export default function SalesOrderDetailPage() {
           <>
             <div className="rx-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '1rem' }}>
               <div>
-                <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>Supplier purchase orders for this sales order. Separate from construction-job purchasing.</p>
+                <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>Supplier purchase orders for this sales order. Separate from construction-job purchasing.</p>
               </div>
               {canEdit && <button style={s.btn} onClick={() => { setEditingSO(null); setSOForm(BLANK_SO); setModalErr(''); setShowSOModal(true) }}>+ Add Supplier Order</button>}
             </div>
@@ -1117,23 +1122,23 @@ export default function SalesOrderDetailPage() {
             {supplierOrders.length === 0 && <p style={s.empty}>No supplier orders yet. Add one when materials are ordered from a vendor.</p>}
 
             {supplierOrders.map(so => {
-              const statusColor = { pending: '#6b7280', ordered: '#2563eb', confirmed: '#0369a1', received: '#15803d', cancelled: '#dc2626' }[so.status] || '#6b7280'
+              const statusColor = { pending: '#565a60', ordered: '#1d4ed8', confirmed: '#0e7490', received: '#166534', cancelled: '#b42318' }[so.status] || '#565a60' // hex on purpose: alpha suffixes are appended to it below
               return (
                 <div key={so.id} style={{ ...s.card, marginBottom: '10px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
                     <div>
-                      <div style={{ fontWeight: '600', fontSize: '14px', color: '#111827' }}>{so.vendor_name || 'Unnamed vendor'}</div>
-                      <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>
+                      <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--nv-text-primary)' }}>{so.vendor_name || 'Unnamed vendor'}</div>
+                      <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>
                         {so.po_number && `PO# ${so.po_number}`}
                         {so.po_number && so.confirmation_number && ' · '}
                         {so.confirmation_number && `Conf# ${so.confirmation_number}`}
                       </div>
-                      {so.expected_delivery_date && <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '2px' }}>Expected delivery: {fmtDate(so.expected_delivery_date)}</div>}
-                      {so.notes && <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px', fontStyle: 'italic' }}>{so.notes}</div>}
+                      {so.expected_delivery_date && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>Expected delivery: {fmtDate(so.expected_delivery_date)}</div>}
+                      {so.notes && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '4px', fontStyle: 'italic' }}>{so.notes}</div>}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                      {so.amount != null && <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>${Number(so.amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>}
-                      <span style={{ fontSize: '11px', fontWeight: '600', textTransform: 'uppercase', padding: '2px 8px', borderRadius: '4px', background: statusColor + '18', color: statusColor, border: `1px solid ${statusColor}40` }}>{so.status}</span>
+                      {so.amount != null && <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>${Number(so.amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>}
+                      <span style={{ fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', padding: '2px 8px', borderRadius: '4px', background: statusColor + '18', color: statusColor, border: `1px solid ${statusColor}40` }}>{so.status}</span>
                       {canEdit && <button style={s.btnSm()} onClick={() => { setEditingSO(so.id); setSOForm({ vendor_name: so.vendor_name || '', po_number: so.po_number || '', confirmation_number: so.confirmation_number || '', amount: so.amount || '', expected_delivery_date: so.expected_delivery_date || '', status: so.status || 'pending', notes: so.notes || '' }); setModalErr(''); setShowSOModal(true) }}>Edit</button>}
                     </div>
                   </div>
@@ -1156,14 +1161,14 @@ export default function SalesOrderDetailPage() {
               <div key={u.id} style={s.updateCard(u.visible_to_customer)}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', gap: '8px' }}>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    <span style={{ fontSize: '13px', fontWeight: '600', color: '#374151' }}>{u.author_name}</span>
+                    <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{u.author_name}</span>
                     {u.visible_to_customer
-                      ? <span style={{ fontSize: '10px', color: '#16a34a', fontWeight: '600', background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '2px 6px', borderRadius: '4px' }}>Customer visible</span>
-                      : <span style={{ fontSize: '10px', color: '#9ca3af', fontWeight: '500', background: '#f3f4f6', border: '1px solid #e5e7eb', padding: '2px 6px', borderRadius: '4px' }}>Internal</span>}
+                      ? <span style={{ fontSize: '12px', color: 'var(--nv-green)', fontWeight: '600', background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', padding: '2px 6px', borderRadius: '4px' }}>Customer visible</span>
+                      : <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', fontWeight: '500', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border)', padding: '2px 6px', borderRadius: '4px' }}>Internal</span>}
                   </div>
-                  <span style={{ fontSize: '11px', color: '#9ca3af', flexShrink: 0 }}>{fmtDT(u.created_at)}</span>
+                  <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', flexShrink: 0 }}>{fmtDT(u.created_at)}</span>
                 </div>
-                <div style={{ fontSize: '13px', color: '#374151', lineHeight: '1.5' }}>{u.body}</div>
+                <div style={{ fontSize: '14px', color: 'var(--nv-text-primary)', lineHeight: '1.5' }}>{u.body}</div>
               </div>
             ))}
           </>
@@ -1174,7 +1179,7 @@ export default function SalesOrderDetailPage() {
           <>
             <div style={{ ...s.card, marginBottom: '1rem' }}>
               <p style={s.sec}>About the Customer Portal</p>
-              <p style={{ fontSize: '13px', color: '#6b7280', margin: '0 0 12px' }}>
+              <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 12px' }}>
                 Customers receive a unique link to view their order, shared documents, and updates. They can also send questions. Internal costs, profit, and private notes are never exposed.
               </p>
               {canEdit && <button style={s.btn} onClick={() => { setModalErr(''); setModalOk(''); setInviteForm({ email: '', name: '' }); setShowPortalModal(true) }}>Invite Customer →</button>}
@@ -1186,15 +1191,15 @@ export default function SalesOrderDetailPage() {
                 {portalAccess.map(a => (
                   <div key={a.id} style={s.row}>
                     <div>
-                      <div style={{ fontSize: '13px', fontWeight: '500' }}>{a.name || a.email}</div>
-                      <div style={{ fontSize: '11px', color: '#9ca3af' }}>
+                      <div style={{ fontSize: '14px', fontWeight: '500' }}>{a.name || a.email}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)' }}>
                         {a.email} · Invited {fmtDate(a.invited_at)}{a.last_accessed_at ? ` · Last seen ${fmtDate(a.last_accessed_at)}` : ' · Not yet accessed'}
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                       {a.revoked_at
-                        ? <span style={{ fontSize: '12px', color: '#dc2626' }}>Revoked</span>
-                        : <span style={{ fontSize: '12px', color: '#16a34a' }}>Active</span>}
+                        ? <span style={{ fontSize: '13px', color: 'var(--nv-red)' }}>Revoked</span>
+                        : <span style={{ fontSize: '13px', color: 'var(--nv-green)' }}>Active</span>}
                       {!a.revoked_at && canEdit && <button style={s.btnSm('red')} onClick={() => revokeAccess(a.id)}>Revoke</button>}
                     </div>
                   </div>
@@ -1211,9 +1216,9 @@ export default function SalesOrderDetailPage() {
             {history.length === 0 && <p style={s.empty}>No history yet.</p>}
             {history.map(h => (
               <div key={h.id} style={s.histEntry}>
-                <span style={{ color: '#9ca3af', flexShrink: 0, minWidth: '130px' }}>{fmtDT(h.created_at)}</span>
+                <span style={{ color: 'var(--nv-text-tertiary)', flexShrink: 0, minWidth: '130px' }}>{fmtDT(h.created_at)}</span>
                 <span style={{ flexShrink: 0, minWidth: '100px', fontWeight: '500' }}>{h.actor_name || 'System'}</span>
-                <span style={{ color: '#6b7280' }}>
+                <span style={{ color: 'var(--nv-text-secondary)' }}>
                   {h.action === 'stage_change' ? `Stage: ${h.details?.from} → ${h.details?.to}` :
                    h.action === 'created' ? `Order created (${h.details?.order_number || ''})` :
                    h.action === 'doc_upload' ? `Document uploaded: ${h.details?.file_name || ''}` :
@@ -1244,34 +1249,34 @@ export default function SalesOrderDetailPage() {
         <div style={s.overlay} onClick={e => e.target === e.currentTarget && (setShowStage(false), setStageBlockers([]), setOverrideReason(''))}>
           <div style={s.modal}>
             <h2 style={s.mTitle}>Advance Stage</h2>
-            <p style={{ fontSize: '14px', color: '#374151', marginBottom: '1.25rem' }}>
+            <p style={{ fontSize: '14px', color: 'var(--nv-text-primary)', marginBottom: '1.25rem' }}>
               Change stage from <strong>{stageCfg(order.stage).label}</strong> to <strong>{stageCfg(newStage).label}</strong>?
             </p>
             {newStage === 'contract_signed' && !stageBlockers.length && (
-              <div style={{ background: '#eff6ff', border: '1px solid #bae6fd', borderRadius: '6px', padding: '10px 14px', marginBottom: '12px', fontSize: '12px', color: '#0369a1' }}>
+              <div style={{ background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)', borderRadius: '6px', padding: '10px 14px', marginBottom: '12px', fontSize: '13px', color: 'var(--nv-blue)' }}>
                 This will lock the contract value and salesperson attribution at today's date.
               </div>
             )}
 
             {/* Blockers */}
             {stageBlockers.length > 0 && (
-              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', padding: '12px 14px', marginBottom: '12px' }}>
-                <div style={{ fontWeight: '600', fontSize: '13px', color: '#dc2626', marginBottom: '8px' }}>Requirements not met:</div>
+              <div style={{ background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', borderRadius: '6px', padding: '12px 14px', marginBottom: '12px' }}>
+                <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--nv-red)', marginBottom: '8px' }}>Requirements not met:</div>
                 <ul style={{ margin: 0, paddingLeft: '18px' }}>
-                  {stageBlockers.map((b, i) => <li key={i} style={{ fontSize: '12px', color: '#7f1d1d', marginBottom: '4px' }}>{b}</li>)}
+                  {stageBlockers.map((b, i) => <li key={i} style={{ fontSize: '13px', color: 'var(--nv-red)', marginBottom: '4px' }}>{b}</li>)}
                 </ul>
                 {isAdmin && (
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Admin override — provide a reason:</div>
+                    <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '4px' }}>Admin override — provide a reason:</div>
                     <textarea
-                      style={{ ...s.ta, minHeight: '56px', background: '#fff', borderColor: '#fca5a5' }}
+                      style={{ ...s.ta, minHeight: '56px', background: 'var(--nv-surface)', borderColor: 'var(--nv-red-border)' }}
                       value={overrideReason}
                       onChange={e => setOverrideReason(e.target.value)}
                       placeholder="Mandatory override reason…"
                     />
                   </div>
                 )}
-                {!isAdmin && <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '8px', marginBottom: 0 }}>Complete the requirements above to advance this stage.</p>}
+                {!isAdmin && <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '8px', marginBottom: 0 }}>Complete the requirements above to advance this stage.</p>}
               </div>
             )}
 
@@ -1283,7 +1288,7 @@ export default function SalesOrderDetailPage() {
                 </button>
               )}
               {stageBlockers.length > 0 && isAdmin && (
-                <button style={{ ...s.btn, opacity: (!overrideReason.trim() || stageSaving) ? 0.4 : 1, background: '#dc2626' }} onClick={() => setStage(newStage, overrideReason)} disabled={!overrideReason.trim() || stageSaving}>
+                <button style={{ ...s.btn, opacity: (!overrideReason.trim() || stageSaving) ? 0.4 : 1, background: 'var(--nv-red)' }} onClick={() => setStage(newStage, overrideReason)} disabled={!overrideReason.trim() || stageSaving}>
                   {stageSaving ? 'Saving…' : 'Override & Advance'}
                 </button>
               )}
@@ -1335,7 +1340,7 @@ export default function SalesOrderDetailPage() {
             <div style={s.fRow}><label style={s.lbl}>Message</label><textarea style={s.ta} rows={4} value={updateForm.body} onChange={e => setUpdateForm(f => ({ ...f, body: e.target.value }))} placeholder="What happened or needs to happen…" /></div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1.25rem' }}>
               <input type="checkbox" id="vis" checked={updateForm.visible_to_customer} onChange={e => setUpdateForm(f => ({ ...f, visible_to_customer: e.target.checked }))} />
-              <label htmlFor="vis" style={{ fontSize: '13px', cursor: 'pointer' }}>Share with customer (visible in portal)</label>
+              <label htmlFor="vis" style={{ fontSize: '14px', cursor: 'pointer' }}>Share with customer (visible in portal)</label>
             </div>
             {modalErr && <p style={s.err}>{modalErr}</p>}
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
@@ -1351,7 +1356,7 @@ export default function SalesOrderDetailPage() {
         <div style={s.overlay} onClick={e => e.target === e.currentTarget && setShowPortalModal(false)}>
           <div style={s.modal}>
             <h2 style={s.mTitle}>Invite Customer to Portal</h2>
-            <p style={{ fontSize: '13px', color: '#6b7280', marginBottom: '1rem' }}>They'll receive an email with a secure link to view their order, shared documents, and updates.</p>
+            <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', marginBottom: '1rem' }}>They'll receive an email with a secure link to view their order, shared documents, and updates.</p>
             <div style={s.g2}>
               <div><label style={s.lbl}>Email</label><input type="email" style={s.inp} value={inviteForm.email} onChange={e => setInviteForm(f => ({ ...f, email: e.target.value }))} placeholder="customer@email.com" /></div>
               <div><label style={s.lbl}>Name (optional)</label><input style={s.inp} value={inviteForm.name} onChange={e => setInviteForm(f => ({ ...f, name: e.target.value }))} placeholder="John Smith" /></div>
@@ -1373,19 +1378,19 @@ export default function SalesOrderDetailPage() {
             <h2 style={s.mTitle}>Upload Document</h2>
             <div style={s.fRow}>
               <label style={s.lbl}>File</label>
-              <input type="file" ref={fileInputRef} onChange={e => setUploadFile(e.target.files[0])} style={{ fontSize: '13px' }} />
+              <input type="file" ref={fileInputRef} onChange={e => setUploadFile(e.target.files[0])} style={{ fontSize: '14px' }} />
             </div>
             <div style={s.fRow}>
               <label style={s.lbl}>Category</label>
               <select style={s.sel} value={uploadMeta.category} onChange={e => setUploadMeta(m => ({ ...m, category: e.target.value }))}>
                 {(order.division === 'metal_buildings' ? MB_DOC_CATEGORIES : DOC_CATEGORIES).map(c => <option key={c} value={c}>{catLabel(c)}</option>)}
               </select>
-              {uploadMeta.category === 'client_order_form' && <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>PDF only. The customer signs exactly this file.</div>}
-              {uploadMeta.category === 'supplier_order_form' && <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>Internal only: never shown to the customer. PDF, image, Word or Excel.</div>}
+              {uploadMeta.category === 'client_order_form' && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '4px' }}>PDF only. The customer signs exactly this file.</div>}
+              {uploadMeta.category === 'supplier_order_form' && <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '4px' }}>Internal only: never shown to the customer. PDF, image, Word or Excel.</div>}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1.25rem' }}>
               <input type="checkbox" id="vis2" disabled={uploadMeta.category === 'supplier_order_form'} checked={uploadMeta.visible_to_customer && uploadMeta.category !== 'supplier_order_form'} onChange={e => setUploadMeta(m => ({ ...m, visible_to_customer: e.target.checked }))} />
-              <label htmlFor="vis2" style={{ fontSize: '13px', cursor: 'pointer' }}>Share with customer immediately</label>
+              <label htmlFor="vis2" style={{ fontSize: '14px', cursor: 'pointer' }}>Share with customer immediately</label>
             </div>
             {modalErr && <p style={s.err}>{modalErr}</p>}
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>

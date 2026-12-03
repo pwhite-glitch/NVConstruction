@@ -18,7 +18,7 @@ export default function OverageLinePicker({ contractId, over, lines = [], value 
   useEffect(() => { setPick(value || '') }, [value])
   if (!canEdit) return null
   if (sovOnly) {
-    return <span style={{ fontSize: '12px', color: '#6b7280', fontWeight: 400 }}>Set this contract&apos;s budget split first.</span>
+    return <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', fontWeight: 400 }}>Set this contract&apos;s budget split first.</span>
   }
 
   async function save() {
@@ -30,14 +30,14 @@ export default function OverageLinePicker({ contractId, over, lines = [], value 
   }
 
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '12px', fontWeight: 500, color: '#374151' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '13px', fontWeight: 500, color: 'var(--nv-text-primary)' }}>
       <label htmlFor={`overage-line-${contractId}`}>Overage ${fmt(over)} goes to:</label>
       <select
         id={`overage-line-${contractId}`}
         value={pick}
         onChange={e => setPick(e.target.value)}
         disabled={saving}
-        style={{ fontSize: '12px', padding: '3px 6px', border: '1px solid #d1d5db', borderRadius: '6px', background: '#fff', maxWidth: '100%' }}
+        style={{ fontSize: '13px', padding: '3px 6px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', background: 'var(--nv-surface)', maxWidth: '100%' }}
       >
         <option value="">Pick a budget line…</option>
         {lines.map(l => <option key={l.budget_item_id} value={l.budget_item_id}>{l.label}</option>)}
@@ -46,7 +46,7 @@ export default function OverageLinePicker({ contractId, over, lines = [], value 
         type="button"
         onClick={save}
         disabled={saving || (pick || '') === (value || '')}
-        style={{ fontSize: '12px', padding: '3px 10px', borderRadius: '6px', border: '1px solid #2563eb', background: '#2563eb', color: '#fff', cursor: saving ? 'wait' : 'pointer', opacity: saving || (pick || '') === (value || '') ? 0.5 : 1 }}
+        style={{ fontSize: '13px', padding: '3px 10px', borderRadius: '6px', border: '1px solid var(--nv-blue)', background: 'var(--nv-blue)', color: '#fff', cursor: saving ? 'wait' : 'pointer', opacity: saving || (pick || '') === (value || '') ? 0.5 : 1 }}
       >{saving ? 'Saving…' : 'Save'}</button>
     </span>
   )

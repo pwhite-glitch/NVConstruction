@@ -64,7 +64,7 @@ describe('prompt119: shared tokens', () => {
     const grid = "gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 72px 130px'"
     expect(styleLine('budgetTableHeader')).toContain(grid)
     expect(styleLine('budgetTableRow')).toContain(grid)
-    expect(styleLine('budgetTableHeader')).toContain("background: 'var(--nv-surface-alt)'")
+    expect(styleLine('budgetTableHeader')).toContain("background: 'var(--nv-tint-header)'") // Prompt 127: warm header band
     expect(styleLine('budgetTableHeader')).toContain("fontWeight: '600'")
   })
 

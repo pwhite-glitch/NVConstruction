@@ -35,7 +35,8 @@ describe('prompt117: helpers copied from the 116 job pages', () => {
   test('sentenceLabel / CHIP_RADIUS / chipStyle / filterChipStyle / statColor live at module level', () => {
     expect(dash).toMatch(/^const sentenceLabel = v => \{/m)
     expect(dash).toContain("const CHIP_RADIUS = '4px'")
-    expect(dash).toMatch(/const chipStyle = \(tone\) => \(\{\s*display: 'inline-block', padding: '2px 8px', borderRadius: CHIP_RADIUS, fontSize: '12px', fontWeight: '500', letterSpacing: 0, background: 'transparent'/)
+    // Prompt 127 B: chipStyle delegates to the shared pillStyle (12px outline chip for alert / warning / neutral), like both job pages.
+    expect(dash).toContain('const chipStyle = (tone) => ({ ...pillStyle(tone), borderRadius: CHIP_RADIUS })')
     expect(dash).toMatch(/const filterChipStyle = \(active\) => \(\{\s*padding: '3px 11px', borderRadius: CHIP_RADIUS/)
     expect(dash).toContain("background: active ? 'var(--nv-surface-inset)' : 'transparent'")
     expect(dash).toContain("const statColor = (accent) => STAT_ALERT.includes(accent) ? 'var(--nv-red)'")
@@ -132,7 +133,7 @@ describe('prompt117 item 3: banners are typographic strips', () => {
     expect(strip).toContain("background: 'none'")
     expect(strip).not.toMatch(/borderRadius/)
     const label = styleLine('jobsStripLabel')
-    expect(label).toContain("fontSize: '12px'")
+    expect(label).toContain("fontSize: '13px'") // prompt 127 type scale: labels 13px
     expect(label).toContain("fontWeight: '500'")
     expect(label).toContain("textTransform: 'none'")
     expect(label).toContain('letterSpacing: 0')
@@ -248,7 +249,8 @@ describe('prompt117 item 6: one accent', () => {
   })
 
   test('s.btnSm itself is unchanged', () => {
-    expect(styleBlock).toContain("background: color === 'red' ? '#fef2f2' : color === 'green' ? '#f0fdf4' : color === 'orange' ? '#fff7ed' : '#f9fafb',")
+    // Prompt 127 B: same shape, warm tokens (orange keeps its #fff7ed tint).
+    expect(styleBlock).toContain("background: color === 'red' ? 'var(--nv-red-bg)' : color === 'green' ? 'var(--nv-green-bg)' : color === 'orange' ? '#fff7ed' : 'var(--nv-surface-alt)',")
   })
 })
 

@@ -16,15 +16,15 @@ import { atLeastPM } from '../../lib/roles'
 // Before migration 074 the job row has no companycam_project_id key: hidden for everyone but
 // the Owner, who sees the migration note.
 const s = {
-  bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '8px 12px', marginBottom: '12px', fontSize: '13px', color: '#374151' },
-  input: { padding: '5px 8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '12px', minWidth: '200px' },
-  btn: { padding: '5px 10px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
-  btnGray: { padding: '5px 10px', background: '#fff', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' },
-  link: { color: '#e8590c', fontWeight: '600', textDecoration: 'none', fontSize: '12px' },
-  err: { color: '#dc2626', fontSize: '12px', width: '100%' },
-  ok: { color: '#15803d', fontSize: '12px', width: '100%' },
-  help: { color: '#6b7280', fontSize: '12px', width: '100%' },
-  status: { width: '100%', fontSize: '12px', color: '#374151', display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' },
+  bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '8px 12px', marginBottom: '12px', fontSize: '14px', color: 'var(--nv-text-primary)' },
+  input: { padding: '5px 8px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '13px', minWidth: '200px' },
+  btn: { padding: '5px 10px', background: '#e8590c', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
+  btnGray: { padding: '5px 10px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
+  link: { color: 'var(--nv-orange-text)', fontWeight: '600', textDecoration: 'none', fontSize: '13px' },
+  err: { color: 'var(--nv-red)', fontSize: '13px', width: '100%' },
+  ok: { color: 'var(--nv-green)', fontSize: '13px', width: '100%' },
+  help: { color: 'var(--nv-text-secondary)', fontSize: '13px', width: '100%' },
+  status: { width: '100%', fontSize: '13px', color: 'var(--nv-text-primary)', display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' },
 }
 
 const POLL_MS = 20000
@@ -88,7 +88,7 @@ export default function CompanyCamLinkBar({ jobId, job, userRole, onImported }) 
   if (!job || !jobId) return null
   if (!hasColumn) {
     if (!isOwner) return null
-    return <div style={s.bar}>CompanyCam: <span style={{ color: '#a16207' }}>Needs database migration 074</span></div>
+    return <div style={s.bar}>CompanyCam: <span style={{ color: 'var(--nv-yellow)' }}>Needs database migration 074</span></div>
   }
   const resumable = !!current && !active && canResumeImport(state)
   const finished = !!current && state?.status === 'done'
@@ -135,13 +135,13 @@ export default function CompanyCamLinkBar({ jobId, job, userRole, onImported }) 
       <span style={{ fontWeight: 600 }}>{importStatusLabel(state)}</span>
       <span>Range {importRangeLabel(state)}</span>
       <span>{counts(state)}</span>
-      {lastUpdate && <span style={{ color: '#6b7280' }}>Last update {lastUpdate} (Central)</span>}
+      {lastUpdate && <span style={{ color: 'var(--nv-text-secondary)' }}>Last update {lastUpdate} (Central)</span>}
     </div>
   )
   const startForm = (
     <>
-      <label style={{ fontSize: '12px' }}>Since <input type="date" style={{ ...s.input, minWidth: 0 }} value={since} onChange={e => setSince(e.target.value)} disabled={busy} title="Optional. Blank = the whole project" /></label>
-      <label style={{ fontSize: '12px' }}>Until <input type="date" style={{ ...s.input, minWidth: 0 }} value={until} onChange={e => setUntil(e.target.value)} disabled={busy} title="Optional end date" /></label>
+      <label style={{ fontSize: '13px' }}>Since <input type="date" style={{ ...s.input, minWidth: 0 }} value={since} onChange={e => setSince(e.target.value)} disabled={busy} title="Optional. Blank = the whole project" /></label>
+      <label style={{ fontSize: '13px' }}>Until <input type="date" style={{ ...s.input, minWidth: 0 }} value={until} onChange={e => setUntil(e.target.value)} disabled={busy} title="Optional end date" /></label>
       <button type="button" style={s.btnGray} disabled={busy} onClick={start}>{busy ? 'Starting…' : 'Start background import'}</button>
       <div style={s.help}>Runs on its own about every minute until done. You can close this page. Leave Since blank to bring in the whole project.</div>
     </>
@@ -187,7 +187,7 @@ export default function CompanyCamLinkBar({ jobId, job, userRole, onImported }) 
       )}
       {finished && !showStart && (
         <>
-          <div style={s.status}><span style={{ fontWeight: 600, color: '#15803d' }}>Import finished</span><span>Range {importRangeLabel(state)}</span><span>{counts(state)}</span>{lastUpdate && <span style={{ color: '#6b7280' }}>{lastUpdate} (Central)</span>}</div>
+          <div style={s.status}><span style={{ fontWeight: 600, color: 'var(--nv-green)' }}>Import finished</span><span>Range {importRangeLabel(state)}</span><span>{counts(state)}</span>{lastUpdate && <span style={{ color: 'var(--nv-text-secondary)' }}>{lastUpdate} (Central)</span>}</div>
           {canEdit && <button type="button" style={s.btnGray} disabled={busy} onClick={() => { setShowStart(true); setMsg('') }}>Import another range</button>}
         </>
       )}

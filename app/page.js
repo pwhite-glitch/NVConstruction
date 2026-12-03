@@ -22,5 +22,5 @@ export default function Home() {
       }
     })
   }, [router])
-  return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a0a', color: '#f1f1f1' }}>Loading...</div>
+  return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--nv-page)', color: 'var(--nv-text-secondary)', fontFamily: 'var(--nv-font)', fontSize: '14px' }}>Loading...</div>
 }

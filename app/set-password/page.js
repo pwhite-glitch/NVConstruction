@@ -4,17 +4,17 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
 
 const s = {
-  page: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a0a', padding: '1rem' },
-  card: { width: '100%', maxWidth: '420px', background: '#141414', border: '1px solid #222', borderRadius: '16px', padding: '2.5rem' },
+  page: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--nv-page)', padding: '1rem' },
+  card: { width: '100%', maxWidth: '420px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '2.5rem', boxShadow: 'var(--nv-shadow-panel)' },
   logo: { display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '2rem' },
   logoImg: { width: '80px', height: '80px', objectFit: 'contain', marginBottom: '12px' },
-  logoText: { fontSize: '11px', fontWeight: '600', letterSpacing: '4px', color: '#666', textTransform: 'uppercase' },
-  title: { fontSize: '20px', fontWeight: '800', color: '#f1f1f1', marginBottom: '8px', textAlign: 'center' },
-  sub: { fontSize: '13px', color: '#555', textAlign: 'center', marginBottom: '2rem', lineHeight: 1.5 },
-  label: { display: 'block', fontSize: '12px', fontWeight: '600', color: '#888', marginBottom: '6px', letterSpacing: '1px', textTransform: 'uppercase' },
-  input: { width: '100%', padding: '12px 14px', background: '#0a0a0a', border: '1px solid #2a2a2a', borderRadius: '8px', fontSize: '14px', color: '#f1f1f1', boxSizing: 'border-box', outline: 'none' },
-  btn: { width: '100%', padding: '13px', background: '#e8590c', color: 'white', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: '700', cursor: 'pointer', letterSpacing: '1px', textTransform: 'uppercase', marginTop: '8px' },
-  err: { background: '#2a0a0a', border: '1px solid #5a1a1a', color: '#ff6b6b', padding: '12px', borderRadius: '8px', fontSize: '13px', marginBottom: '1rem' },
+  logoText: { fontSize: '12px', fontWeight: '600', letterSpacing: '4px', color: 'var(--nv-text-tertiary)', textTransform: 'uppercase' },
+  title: { fontSize: '20px', fontWeight: '800', color: 'var(--nv-text-primary)', marginBottom: '8px', textAlign: 'center' },
+  sub: { fontSize: '14px', color: 'var(--nv-text-secondary)', textAlign: 'center', marginBottom: '2rem', lineHeight: 1.5 },
+  label: { display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-primary)', marginBottom: '6px' },
+  input: { width: '100%', padding: '12px 14px', background: 'var(--nv-surface)', border: '1px solid var(--nv-border-strong)', borderRadius: '8px', fontSize: '14px', color: 'var(--nv-text-primary)', boxSizing: 'border-box', outline: 'none' },
+  btn: { width: '100%', padding: '13px', background: '#e8590c', color: 'white', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: '700', cursor: 'pointer', marginTop: '8px' },
+  err: { background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', padding: '12px', borderRadius: '8px', fontSize: '14px', marginBottom: '1rem' },
 }
 
 export default function SetPassword() {
@@ -92,7 +92,7 @@ export default function SetPassword() {
       <div style={s.page}>
         <div style={s.card}>
           <div style={s.logo}><img src="/logo.png" alt="NV Construction" style={s.logoImg} /></div>
-          <p style={{ textAlign: 'center', color: '#555', fontSize: '14px' }}>Loading your account...</p>
+          <p style={{ textAlign: 'center', color: 'var(--nv-text-secondary)', fontSize: '14px' }}>Loading your account...</p>
         </div>
       </div>
     )

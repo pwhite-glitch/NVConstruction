@@ -8,6 +8,7 @@ import { authFetch } from '../../lib/client-fetch'
 import { escapeHtml } from '../../lib/email'
 import { bucketize, outlookSummaryText, outlookViewState, NOTE_TEXT, WEEK_OPTIONS, DEFAULT_WEEKS, PO_PAY_DAYS } from '../../lib/cash-outlook'
 import ExpectedPayDateEditor from './ExpectedPayDateEditor'
+import { netColor } from './statusTones'
 
 const money = n => n === null || n === undefined ? '—' : (n < 0 ? '−' : '') + '$' + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
 const dayLabel = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -15,18 +16,18 @@ const CATEGORY = { receivable: 'Receivable', unbilled: 'Unbilled (est.)', sub_bi
 
 function ItemRow({ it, onDateSaved, showEditor }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', padding: '6px 0', borderBottom: '1px solid #f3f4f6', flexWrap: 'wrap', fontSize: '12px' }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', padding: '6px 0', borderBottom: '1px solid var(--nv-border-dim)', flexWrap: 'wrap', fontSize: '13px' }}>
       <div style={{ minWidth: '220px', flex: 1 }}>
-        <span style={{ fontWeight: 600, color: '#111827' }}>{it.label}</span>
-        <span style={{ color: '#6b7280' }}> · {CATEGORY[it.category] || it.category}{it.job ? ` · #${it.job.job_number ?? ''} ${it.job.project_name ?? ''}` : ''}</span>
-        {it.overdue && <span style={{ marginLeft: '6px', color: '#b91c1c', fontWeight: 700 }}>OVERDUE ({it.date})</span>}
-        {it.date && !it.overdue && <span style={{ color: '#6b7280' }}> · {it.dateBasis === 'assumed' ? 'assumed' : 'expected'} {it.date}</span>}
-        {(it.notes || []).filter(n => NOTE_TEXT[n]).map(n => <div key={n} style={{ color: '#b45309' }}>⚠ {NOTE_TEXT[n]}</div>)}
+        <span style={{ fontWeight: 600, color: 'var(--nv-text-primary)' }}>{it.label}</span>
+        <span style={{ color: 'var(--nv-text-secondary)' }}> · {CATEGORY[it.category] || it.category}{it.job ? ` · #${it.job.job_number ?? ''} ${it.job.project_name ?? ''}` : ''}</span>
+        {it.overdue && <span style={{ marginLeft: '6px', color: 'var(--nv-red)', fontWeight: 700 }}>OVERDUE ({it.date})</span>}
+        {it.date && !it.overdue && <span style={{ color: 'var(--nv-text-secondary)' }}> · {it.dateBasis === 'assumed' ? 'assumed' : 'expected'} {it.date}</span>}
+        {(it.notes || []).filter(n => NOTE_TEXT[n]).map(n => <div key={n} style={{ color: 'var(--nv-yellow)' }}>⚠ {NOTE_TEXT[n]}</div>)}
         {showEditor && it.ref && <div style={{ marginTop: '3px' }}><ExpectedPayDateEditor entity={it.ref.entity} id={it.ref.id} value={it.date && it.dateBasis === 'expected' ? it.date : ''} onSaved={onDateSaved} /></div>}
       </div>
-      <div style={{ fontWeight: 700, color: it.kind === 'in' ? '#15803d' : '#b91c1c', whiteSpace: 'nowrap' }}>
+      <div style={{ fontWeight: 700, color: it.kind === 'in' ? 'var(--nv-green)' : 'var(--nv-red)', whiteSpace: 'nowrap' }}>
         {it.kind === 'in' ? '+' : '−'}{it.amount === null ? `unknown${it.requested ? ` (requested ${money(it.requested)})` : ''}` : money(Math.abs(it.amount))}
-        {it.amount !== null && it.amount < 0 && <span style={{ color: '#b45309' }}> (negative)</span>}
+        {it.amount !== null && it.amount < 0 && <span style={{ color: 'var(--nv-yellow)' }}> (negative)</span>}
       </div>
     </div>
   )
@@ -36,7 +37,7 @@ function Section({ title, items, subtitle, children, defaultOpen = false }) {
   if (!items?.length && !children) return null
   return (
     <details open={defaultOpen} style={{ marginTop: '10px' }}>
-      <summary style={{ cursor: 'pointer', fontSize: '13px', fontWeight: 700, color: '#111827' }}>{title}{items ? ` (${items.length})` : ''}{subtitle ? <span style={{ fontWeight: 400, color: '#6b7280' }}> — {subtitle}</span> : null}</summary>
+      <summary style={{ cursor: 'pointer', fontSize: '14px', fontWeight: 700, color: 'var(--nv-text-primary)' }}>{title}{items ? ` (${items.length})` : ''}{subtitle ? <span style={{ fontWeight: 400, color: 'var(--nv-text-secondary)' }}> — {subtitle}</span> : null}</summary>
       <div style={{ marginTop: '4px' }}>{children}</div>
     </details>
   )
@@ -76,20 +77,21 @@ export default function CashOutlookCard() {
   const result = useMemo(() => d ? bucketize(d.items || [], { today: d.as_of, weeks, opening: openingInvalid ? null : opening, includePO, includeUnbilled }) : null,
     [d, weeks, opening, openingInvalid, includePO, includeUnbilled])
 
-  const card = { background: 'var(--nv-surface, #fff)', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '16px', margin: '0 0 1.5rem' }
+  // Prompt 127: panel recipe (tokens only).
+  const card = { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '20px 22px', boxShadow: 'var(--nv-shadow-panel)', margin: '0 0 24px' }
   const header = (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px' }}>
       <div>
-        <p style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#111827' }}>Cash outlook — all jobs <span style={{ fontSize: '11px', fontWeight: 700, color: '#a16207', background: '#fefce8', border: '1px solid #fde047', borderRadius: '4px', padding: '1px 6px', marginLeft: '6px' }}>OWNER ONLY</span></p>
-        {d && <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#6b7280' }}>As of {d.as_of} (Central) · weeks start Monday · payroll assumed Fridays · {d.jobs_count} jobs{d.preview_jobs_excluded ? ` (${d.preview_jobs_excluded} preview jobs excluded)` : ''}</p>}
+        <p style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--nv-text-primary)' }}>Cash outlook — all jobs <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--nv-yellow)', background: 'var(--nv-st-pending-bg)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '4px', padding: '1px 6px', marginLeft: '6px' }}>OWNER ONLY</span></p>
+        {d && <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>As of {d.as_of} (Central) · weeks start Monday · payroll assumed Fridays · {d.jobs_count} jobs{d.preview_jobs_excluded ? ` (${d.preview_jobs_excluded} preview jobs excluded)` : ''}</p>}
       </div>
-      <button type="button" onClick={load} disabled={state.status === 'loading'} style={{ fontSize: '12px', padding: '4px 10px', border: '1px solid #d1d5db', borderRadius: '6px', background: '#fff', cursor: 'pointer' }}>{state.status === 'loading' ? 'Loading…' : 'Refresh'}</button>
+      <button type="button" onClick={load} disabled={state.status === 'loading'} style={{ fontSize: '13px', padding: '4px 10px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', background: 'var(--nv-surface)', cursor: 'pointer' }}>{state.status === 'loading' ? 'Loading…' : 'Refresh'}</button>
     </div>
   )
 
   const view = outlookViewState(state)
-  if (view === 'loading') return <div style={card}>{header}<p style={{ fontSize: '13px', color: '#6b7280' }}>Loading cash outlook…</p></div>
-  if (view === 'error') return <div style={card}>{header}<p role="alert" style={{ fontSize: '13px', color: '#dc2626' }}>{state.error} Nothing is shown because a partial outlook could be wrong.</p></div>
+  if (view === 'loading') return <div style={card}>{header}<p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>Loading cash outlook…</p></div>
+  if (view === 'error') return <div style={card}>{header}<p role="alert" style={{ fontSize: '14px', color: 'var(--nv-red)' }}>{state.error} Nothing is shown because a partial outlook could be wrong.</p></div>
   if (!d || !result) return null
 
   const empty = view === 'empty'
@@ -106,66 +108,66 @@ export default function CashOutlookCard() {
     w.focus(); w.print()
   }
   const onDateSaved = () => load()
-  const th = { padding: '6px 8px', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#6b7280', textAlign: 'right', fontWeight: 700 }
-  const td = { padding: '6px 8px', textAlign: 'right', fontSize: '13px', whiteSpace: 'nowrap' }
+  const th = { padding: '8px 8px', fontSize: '13px', color: 'var(--nv-text-secondary)', textAlign: 'right', fontWeight: 600, background: 'var(--nv-surface-alt)' }
+  const td = { padding: '10px 8px', textAlign: 'right', fontSize: '14px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }
 
   return (
     <div style={card}>
       {header}
 
-      <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center', margin: '12px 0', fontSize: '12px', color: '#374151' }}>
+      <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center', margin: '12px 0', fontSize: '13px', color: 'var(--nv-text-primary)' }}>
         <label>Opening cash (scenario):{' '}
           <input inputMode="decimal" placeholder="unknown — type an amount" value={openingText} onChange={e => setOpeningText(e.target.value)}
-            style={{ width: '170px', fontSize: '12px', padding: '3px 6px', border: `1px solid ${openingInvalid ? '#dc2626' : '#d1d5db'}`, borderRadius: '5px' }} />
+            style={{ width: '170px', fontSize: '13px', padding: '3px 6px', border: `1px solid ${openingInvalid ? 'var(--nv-red)' : 'var(--nv-border-strong)'}`, borderRadius: '5px' }} />
         </label>
         <label>Weeks:{' '}
-          <select value={weeks} onChange={e => setWeeks(Number(e.target.value))} style={{ fontSize: '12px' }}>{WEEK_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}</select>
+          <select value={weeks} onChange={e => setWeeks(Number(e.target.value))} style={{ fontSize: '13px' }}>{WEEK_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}</select>
         </label>
         <label><input type="checkbox" checked={includePO} onChange={e => setIncludePO(e.target.checked)} /> Include estimated PO commitments</label>
         <label><input type="checkbox" checked={includeUnbilled} onChange={e => setIncludeUnbilled(e.target.checked)} /> Include estimated unbilled work (dated only)</label>
-        <button type="button" onClick={copySummary} style={{ fontSize: '12px', padding: '3px 8px', border: '1px solid #d1d5db', borderRadius: '6px', background: '#fff', cursor: 'pointer' }}>Copy summary</button>
-        <button type="button" onClick={printSummary} style={{ fontSize: '12px', padding: '3px 8px', border: '1px solid #d1d5db', borderRadius: '6px', background: '#fff', cursor: 'pointer' }}>Print</button>
+        <button type="button" onClick={copySummary} style={{ fontSize: '13px', padding: '3px 8px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', background: 'var(--nv-surface)', cursor: 'pointer' }}>Copy summary</button>
+        <button type="button" onClick={printSummary} style={{ fontSize: '13px', padding: '3px 8px', border: '1px solid var(--nv-border-strong)', borderRadius: '6px', background: 'var(--nv-surface)', cursor: 'pointer' }}>Print</button>
         {copied && <span>{copied}</span>}
       </div>
-      {openingInvalid && <p role="alert" style={{ fontSize: '12px', color: '#dc2626', margin: '0 0 8px' }}>Opening cash isn't a number — ignored.</p>}
+      {openingInvalid && <p role="alert" style={{ fontSize: '13px', color: 'var(--nv-red)', margin: '0 0 8px' }}>Opening cash isn't a number — ignored.</p>}
 
-      <p style={{ fontSize: '12px', margin: '0 0 8px', color: result.openingKnown ? '#374151' : '#92400e', fontWeight: 600 }}>
+      <p style={{ fontSize: '13px', margin: '0 0 8px', color: result.openingKnown ? 'var(--nv-text-primary)' : 'var(--nv-yellow)', fontWeight: 600 }}>
         {result.openingKnown
           ? `Running balance = your scenario opening cash ${money(opening)} + money in − money out. Not a bank feed.`
           : 'Cumulative net movement from $0 — not bank balance. Enter opening cash to see a running balance scenario; a negative figure here is not a cash shortfall.'}
       </p>
 
       {!d.migration?.expected_payment_dates && (
-        <p style={{ fontSize: '12px', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '6px', padding: '6px 10px', color: '#9a3412' }}>
+        <p style={{ fontSize: '13px', background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', borderRadius: '6px', padding: '6px 10px', color: 'var(--nv-yellow)' }}>
           Expected-payment dates need database migration 047 (written, not applied). Until then pay apps and sub billings sit under “Needs expected date” and date edits are refused.
         </p>
       )}
 
       {empty ? (
-        <p style={{ fontSize: '13px', color: '#6b7280' }}>No open receivables, approved unpaid billings, open POs or payroll found.</p>
+        <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>No open receivables, approved unpaid billings, open POs or payroll found.</p>
       ) : (
         <>
-          <p style={{ fontSize: '13px', margin: '4px 0 8px', color: '#111827' }}>
-            Lowest {result.openingKnown ? 'balance' : 'cumulative movement'}: <strong style={{ color: result.lowest?.ending < 0 ? '#b91c1c' : '#15803d' }}>{money(result.lowest?.ending)}</strong> (week of {result.lowest && dayLabel(result.lowest.start)}) ·{' '}
-            {result.negativeWeeks ? <strong style={{ color: '#b91c1c' }}>{result.negativeWeeks} week{result.negativeWeeks === 1 ? '' : 's'} below $0{result.openingKnown ? '' : ' (movement, not balance)'}</strong> : 'no weeks below $0'}
+          <p style={{ fontSize: '14px', margin: '4px 0 8px', color: 'var(--nv-text-primary)' }}>
+            Lowest {result.openingKnown ? 'balance' : 'cumulative movement'}: <strong style={{ color: result.lowest?.ending < 0 ? 'var(--nv-red)' : 'var(--nv-green)' }}>{money(result.lowest?.ending)}</strong> (week of {result.lowest && dayLabel(result.lowest.start)}) ·{' '}
+            {result.negativeWeeks ? <strong style={{ color: 'var(--nv-red)' }}>{result.negativeWeeks} week{result.negativeWeeks === 1 ? '' : 's'} below $0{result.openingKnown ? '' : ' (movement, not balance)'}</strong> : 'no weeks below $0'}
           </p>
           <div className="rx-scroll-x">
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead><tr style={{ borderBottom: '1px solid #e5e7eb' }}>
+              <thead><tr style={{ borderBottom: '1px solid var(--nv-border)' }}>
                 <th style={{ ...th, textAlign: 'left' }}>Week of (Mon)</th><th style={th}>Opening</th><th style={th}>In</th><th style={th}>Out</th><th style={th}>Net</th><th style={th}>{result.openingKnown ? 'Ending' : 'Cumulative'}</th><th style={{ ...th, textAlign: 'left' }}>Flags</th>
               </tr></thead>
               <tbody>
                 {result.weeks.map(w => (
-                  <tr key={w.start} style={{ borderBottom: '1px solid #f3f4f6', background: w.negative ? '#fef2f2' : undefined }}>
+                  <tr key={w.start} className="nv-row" style={{ borderBottom: '1px solid var(--nv-border-dim)', background: w.negative ? 'var(--nv-red-bg)' : undefined }}>
                     <td style={{ ...td, textAlign: 'left', fontWeight: 600 }}>{dayLabel(w.start)}–{dayLabel(w.end)}</td>
                     <td style={td}>{money(w.opening)}</td>
-                    <td style={{ ...td, color: '#15803d' }}>{money(w.in)}</td>
-                    <td style={{ ...td, color: '#b91c1c' }}>{money(w.out)}</td>
-                    <td style={td}>{money(w.net)}</td>
-                    <td style={{ ...td, fontWeight: 700, color: w.negative ? '#b91c1c' : '#111827' }}>{money(w.ending)}</td>
+                    <td style={{ ...td, color: 'var(--nv-green)' }}>{money(w.in)}</td>
+                    <td style={{ ...td, color: 'var(--nv-red)' }}>{money(w.out)}</td>
+                    <td style={{ ...td, color: netColor(w.net) }}>{money(w.net)}</td>
+                    <td style={{ ...td, fontWeight: 700, color: w.negative ? 'var(--nv-red)' : 'var(--nv-text-primary)' }}>{money(w.ending)}</td>
                     <td style={{ ...td, textAlign: 'left' }}>
-                      {w.negative && <span style={{ fontSize: '10px', fontWeight: 800, color: '#b91c1c', border: '1px solid #fca5a5', borderRadius: '4px', padding: '1px 5px', marginRight: '4px' }}>{result.openingKnown ? 'NEGATIVE' : 'BELOW $0 (movement)'}</span>}
-                      {w.overdueCount > 0 && <span style={{ fontSize: '10px', fontWeight: 700, color: '#92400e' }}>{w.overdueCount} overdue</span>}
+                      {w.negative && <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--nv-red)', border: '1px solid var(--nv-red-border)', borderRadius: '4px', padding: '1px 5px', marginRight: '4px' }}>{result.openingKnown ? 'NEGATIVE' : 'BELOW $0 (movement)'}</span>}
+                      {w.overdueCount > 0 && <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--nv-yellow)' }}>{w.overdueCount} overdue</span>}
                     </td>
                   </tr>
                 ))}
@@ -192,7 +194,7 @@ export default function CashOutlookCard() {
       )}
 
       <Section title="Assumptions and what is not included">
-        <ul style={{ fontSize: '12px', color: '#374151', paddingLeft: '18px', margin: '4px 0' }}>
+        <ul style={{ fontSize: '13px', color: 'var(--nv-text-primary)', paddingLeft: '18px', margin: '4px 0' }}>
           <li>Opening cash is your scenario number; no bank balance source exists in the app.</li>
           <li>Money in: submitted/certified AIA pay apps at G702 current payment due less amount received; residential lender draws submitted/approved at amount requested (less amount funded when recorded). Internal draw requests carry no receivable amount and are never counted.</li>
           <li>Money out: approved sub billings not yet paid, net of retainage held and any partial payment. Retainage held on those billings ({money(d.sub_retainage_held)}) is not scheduled.</li>
@@ -202,7 +204,7 @@ export default function CashOutlookCard() {
           <li>Unbilled work: only a single draft pay app / lender draw per sequence ({money(result.totals.unbilled)}). {d.unquantified_unbilled_jobs} active job(s) have no draft, so their unbilled work is not quantified (not $0). Remaining contract backlog is not cash.</li>
           <li>Not included: direct costs / credit cards, general conditions, owner reimbursement invoices, retainage releases, taxes other than payroll, loans or other bank activity.</li>
           {!d.migration?.amount_funded && <li>Funded amounts on lender draws need migration 046 (not applied): funded draws are listed as unknown, never assumed paid in full.</li>}
-          {(d.disclosures || []).map((x, i) => <li key={i} style={{ color: '#92400e' }}>{x.message}</li>)}
+          {(d.disclosures || []).map((x, i) => <li key={i} style={{ color: 'var(--nv-yellow)' }}>{x.message}</li>)}
         </ul>
       </Section>
     </div>

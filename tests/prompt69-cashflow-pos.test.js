@@ -2,7 +2,7 @@
  * Prompt 69: job Cash Flow tab counts purchase orders; direct cost ↔ PO link.
  * - lib/po-cash.js: one rule for the job Cash Flow tab and the Owner cash outlook — each PO
  *   by its OWN payment_type (reimbursement = NV pays, counted; anything else = owner check,
- *   disclosed); only issued/received; approved linked direct costs reduce the remaining
+ *   disclosed); every non-draft PO (prompt 128: legacy closed counts too); approved linked direct costs reduce the remaining
  *   amount (credits add back), floored at $0.
  * - lib/cash-outlook poItems: reimbursement PO estimate is reduced by linked approved costs.
  * - POST /api/direct-costs and dc-review edit: purchase_order_id must be a PO on the same job;
@@ -56,8 +56,8 @@ describe('lib/po-cash.js', () => {
     expect(isOwnerCheckPO({ payment_type: 'reimbursement' })).toBe(false)
   })
 
-  test('only issued / received are open', () => {
-    expect(['draft', 'issued', 'received', 'closed', undefined].map(status => isOpenPO({ status }))).toEqual([false, true, true, false, false])
+  test('every non-draft PO is open (prompt 128: legacy closed counts; draft never)', () => {
+    expect(['draft', 'issued', 'received', 'closed', undefined].map(status => isOpenPO({ status }))).toEqual([false, true, true, true, false])
   })
 
   test('linked DC signed amount: approved only, credits subtract', () => {
@@ -77,7 +77,7 @@ describe('lib/po-cash.js', () => {
     expect(poRemainingAmount({ amount: 'junk' })).toBe(0)
   })
 
-  test('poCashOutByMonth: open reimbursement POs by issued month, less linked approved DCs', () => {
+  test('poCashOutByMonth: non-draft reimbursement POs (closed included) by issued month, less linked approved DCs', () => {
     const pos = [
       { id: 'a', status: 'issued', payment_type: 'reimbursement', amount: 1000, issued_date: '2026-10-05' },
       { id: 'b', status: 'received', payment_type: 'reimbursement', amount: 250, issued_date: '2026-10-20' },
@@ -94,19 +94,24 @@ describe('lib/po-cash.js', () => {
       { id: 'x3', purchase_order_id: 'h', status: 'approved', amount: 300 },
       { id: 'x4', status: 'approved', amount: 5000 },
     ]
-    expect(poCashOutByMonth(pos, dcs)).toEqual({ '2026-10': 850, '2026-11': 400, unknown: 50 })
+    // prompt 128: closed 'e' ($999, nothing paid) now counts in its issued month; draft 'd' still out.
+    expect(poCashOutByMonth(pos, dcs)).toEqual({ '2026-10': 850, '2026-11': 1399, unknown: 50 })
+    // larger-of-two remaining rule still holds for a closed PO
+    expect(poCashOutByMonth([{ id: 'z', status: 'closed', payment_type: 'reimbursement', amount: 1000, issued_date: '2026-11-01' }],
+      [{ purchase_order_id: 'z', status: 'approved', amount: 300 }], { invoicePaidByPO: { z: 700 } })).toEqual({ '2026-11': 300 })
     expect(poCashOutByMonth([], dcs)).toEqual({})
     // all live POs are 'check' today → $0 counted
     expect(poCashOutByMonth([{ id: 'k', status: 'issued', payment_type: 'check', amount: 5, issued_date: '2026-11-01' }], [])).toEqual({})
   })
 
-  test('summarizeOwnerCheckPOs: open owner-check POs at full amount (not reduced)', () => {
+  test('summarizeOwnerCheckPOs: non-draft owner-check POs (closed included) at full amount (not reduced)', () => {
     expect(summarizeOwnerCheckPOs([
       { status: 'issued', payment_type: 'check', amount: 100.1 },
       { status: 'received', payment_type: null, amount: 50.2 },
       { status: 'closed', payment_type: 'check', amount: 999 },
+      { status: 'draft', payment_type: 'check', amount: 5 },
       { status: 'issued', payment_type: 'reimbursement', amount: 999 },
-    ])).toEqual({ count: 2, total: 150.3 })
+    ])).toEqual({ count: 3, total: 1149.3 })
     expect(summarizeOwnerCheckPOs([])).toEqual({ count: 0, total: 0 })
   })
 
@@ -146,14 +151,20 @@ describe('cash-outlook poItems with linked direct costs', () => {
     expect(poItems({ jobsById: jobs, pos: [po()] }).items[0].amount).toBe(1000)
   })
 
-  test('check PO stays in ownerCheck at full amount; draft / closed ignored', () => {
+  test('check PO stays in ownerCheck at full amount; draft ignored; closed counts (prompt 128)', () => {
     const r = poItems({ jobsById: jobs, pos: [
       po({ id: 'K', payment_type: 'check', amount: 500 }),
       po({ id: 'D', status: 'draft' }),
       po({ id: 'C', status: 'closed' }),
     ], directCosts: [{ purchase_order_id: 'K', status: 'approved', amount: 200 }] })
-    expect(r.items).toHaveLength(0)
+    expect(r.items).toHaveLength(1)
+    expect(r.items[0]).toMatchObject({ id: 'po-C', amount: 1000 })
     expect(r.ownerCheck).toEqual({ total: 500, count: 1 })
+  })
+
+  test('closed PO fully paid down drops off (remaining 0)', () => {
+    const r = poItems({ jobsById: jobs, pos: [po({ id: 'C', status: 'closed' })], directCosts: [{ purchase_order_id: 'C', status: 'approved', amount: 1000 }] })
+    expect(r.items).toHaveLength(0)
   })
 })
 
@@ -293,7 +304,7 @@ describe('page wiring and migration 067', () => {
     expect(page).toMatch(/if \(activeTab === 'cashflow'\) \{[^}]*loadPurchaseOrders\(\)[^}]*\}/)
   })
 
-  test('cashflow IIFE uses the shared PO rule and shows "POs out"', () => {
+  test('cashflow IIFE uses the shared PO rule and shows "POs (owed + paid)"', () => {
     const start = page.indexOf("{activeTab === 'cashflow' && (() => {")
     expect(start).toBeGreaterThan(-1)
     const block = page.slice(start, start + 12000)
@@ -301,7 +312,9 @@ describe('page wiring and migration 067', () => {
     expect(block).toMatch(/poCashOutByMonth\(purchaseOrders, directCosts, \{ job, invoicePaidByPO \}\)/)
     expect(block).toMatch(/summarizeOwnerCheckPOs\(purchaseOrders, \{ job \}\)/)
     expect(block).toMatch(/totalOut = totalSubPay \+ totalDC \+ totalPOs/)
-    expect(block).toMatch(/'Direct costs', 'POs out', 'Total out'/)
+    expect(block).toMatch(/'Direct costs', 'POs \(owed \+ paid\)', 'Total out'/)
+    // prompt 128: paid PO invoices land in their paid month.
+    expect(block).toMatch(/poPaidOutByMonth\(purchaseOrders, directCosts, \{ job, poInvoices: poInv\.invoices \}\)/)
     expect(block).toMatch(/owner-check PO/)
     expect(block).not.toMatch(/PO_PAY_DAYS/)
   })

@@ -6,6 +6,7 @@ import { todayCentral } from '../../../lib/central-date'
 import { inActiveJobList } from '../../../lib/job-lifecycle'
 import { aiaItems, lenderDrawItems, billingItems, poItems, payrollItems, DEFAULT_WEEKS } from '../../../lib/cash-outlook'
 import { paidInvoiceAmountByPO } from '../../../lib/po-invoices'
+import { COMMITTED_PO_STATUSES } from '../../../lib/po-cash'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -81,7 +82,7 @@ export async function GET(request) {
     fetchAll(() => adminSupabase.from('aia_applications').select('*').order('id')),
     fetchAll(() => adminSupabase.from('res_owner_draws').select('*').order('id')),
     fetchAll(() => adminSupabase.from('billing_submissions').select('*').eq('status', 'approved').is('paid_at', null).order('id')),
-    fetchAll(() => adminSupabase.from('purchase_orders').select(`id, job_id, po_number, vendor_name, amount, status, issued_date, draw_request_id, payment_type${poOverride.ok ? ', payer_override' : ''}`).in('status', ['issued', 'received']).order('id')),
+    fetchAll(() => adminSupabase.from('purchase_orders').select(`id, job_id, po_number, vendor_name, amount, status, issued_date, draw_request_id, payment_type${poOverride.ok ? ', payer_override' : ''}`).in('status', COMMITTED_PO_STATUSES).order('id')),
     fetchAll(() => adminSupabase.from('employees').select('id, active, weekly_salary, weekly_truck, weekly_healthcare, weekly_taxes').order('id')),
   ])
   if (appsRes.error) return fail('pay apps', appsRes.error)

@@ -316,15 +316,16 @@ describe('prompt125: JSX event handlers unchanged (styling only)', () => {
     return out
   }
   const total = o => Object.values(o).reduce((a, n) => a + n, 0)
-  test('app/jobdetail/page.js: 807', () => {
+  // Prompt 128: +2 onClick on each job page (closed PO Reopen + Delete).
+  test('app/jobdetail/page.js: 809', () => {
     const c = count(commercial)
-    expect(c).toEqual({ onClick: 405, onChange: 369, onSubmit: 13, onKeyDown: 4, onFocus: 5, onBlur: 3, onMouseEnter: 1, onMouseLeave: 1, onDrop: 1, onDragOver: 1, onDragStart: 1, onDragEnd: 1, onDragLeave: 1, onError: 1 })
-    expect(total(c)).toBe(807)
+    expect(c).toEqual({ onClick: 407, onChange: 369, onSubmit: 13, onKeyDown: 4, onFocus: 5, onBlur: 3, onMouseEnter: 1, onMouseLeave: 1, onDrop: 1, onDragOver: 1, onDragStart: 1, onDragEnd: 1, onDragLeave: 1, onError: 1 })
+    expect(total(c)).toBe(809)
   })
-  test('app/residentialjobdetail/page.js: 278', () => {
+  test('app/residentialjobdetail/page.js: 280', () => {
     const c = count(residential)
-    expect(c).toEqual({ onClick: 163, onChange: 112, onSubmit: 2, onKeyDown: 1 })
-    expect(total(c)).toBe(278)
+    expect(c).toEqual({ onClick: 165, onChange: 112, onSubmit: 2, onKeyDown: 1 })
+    expect(total(c)).toBe(280)
   })
   test('app/admin/page.js: 114 (not touched)', () => {
     const c = count(admin)

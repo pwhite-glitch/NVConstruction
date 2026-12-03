@@ -230,7 +230,9 @@ describe('residential budget tab', () => {
   })
   // Prompt 114c: overageForLine replaces overBilledForLine; the total adds the unassigned overage.
   test('one shared helper adds overageForLine for rows, committedTotal and summaryFigures', () => {
-    expect(src).toMatch(/function committedOnLine\(itemId, billed\) \{\s*return contractCommittedForItem\(contracts, subCOs, itemId\) \+ overageForLine\(\{ itemId, contracts, subCOs, billed \}\)/)
+    // Prompt 128: the sub part moved to subCommittedOnLine; committedOnLine adds non-draft POs.
+    expect(src).toMatch(/function subCommittedOnLine\(itemId, billed\) \{\s*return contractCommittedForItem\(contracts, subCOs, itemId\) \+ overageForLine\(\{ itemId, contracts, subCOs, billed \}\)/)
+    expect(src).toMatch(/function committedOnLine\(itemId, billed\) \{\s*return subCommittedOnLine\(itemId, billed\) \+ poCommittedOnLine\(purchaseOrders, itemId\)/)
     expect(src).toContain('const committed = committedOnLine(item.id, subBilled)')
     expect(src).toContain('const committedTotal = committedOnLines(subBilled, billingAlloc)')
     const sf = src.slice(src.indexOf('function summaryFigures()'), src.indexOf('function summaryFigures()') + 800)

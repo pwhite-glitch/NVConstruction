@@ -2,7 +2,8 @@
  * Prompt 75 — PO editing for commercial + residential (in-memory DB, mocked auth/storage).
  *  - PUT on a CLOSED PO: only a status change is allowed (409 for any other column,
  *    items (even []), or a new attachment; nothing written).
- *  - DELETE: draft only (409 otherwise, row kept).
+ *  - DELETE: any status (prompt 128; refusal rules are in tests/prompt128-po-delete.test.js).
+ *  - PUT status 'closed' is 400 (prompt 128: POs are deleted, never closed).
  *  - change_log rows (entity_type 'purchase_order') for vendor_name / payment_type /
  *    budget_item_id / amount / status / line_items; no no-op rows.
  *  - Confirm helpers (lib/po-edit-guards) and UI/source wiring on both job pages.
@@ -115,9 +116,27 @@ describe('PUT on a closed PO', () => {
     expect(row('pC').status).toBe('received')
   })
 
-  test('status-only closed → closed is a 200 with no change_log row', async () => {
-    expect((await po.PUT(req('PUT', { id: 'pC', status: 'closed' }))).status).toBe(200)
+  test('status-only closed → received is logged', async () => {
+    expect((await po.PUT(req('PUT', { id: 'pC', status: 'received' }))).status).toBe(200)
+    expect(logs()).toHaveLength(1)
+    expect(logs()[0]).toMatchObject({ field_name: 'status', old_value: 'closed', new_value: 'received' })
+  })
+
+  test('prompt 128: closed → closed is now 400 (POs can\'t be closed), nothing written', async () => {
+    const r = await json(await po.PUT(req('PUT', { id: 'pC', status: 'closed' })))
+    expect(r.status).toBe(400)
+    expect(r.body.error).toBe("POs can't be closed. Delete a wrong PO instead.")
+    expect(writes()).toEqual([])
     expect(logs()).toEqual([])
+  })
+
+  test.each(['pD', 'pI', 'pR'])('prompt 128: %s → closed is 400, status unchanged', async id => {
+    const before = row(id).status
+    const r = await json(await po.PUT(req('PUT', { id, status: 'closed' })))
+    expect(r.status).toBe(400)
+    expect(r.body.error).toBe("POs can't be closed. Delete a wrong PO instead.")
+    expect(row(id).status).toBe(before)
+    expect(writes()).toEqual([])
   })
 })
 
@@ -134,17 +153,17 @@ describe('PUT on draft / issued / received still edits', () => {
   })
 })
 
-describe('DELETE is draft only', () => {
-  test('draft → 200 and removed', async () => {
-    expect((await po.DELETE(req('DELETE', { id: 'pD' }))).status).toBe(200)
-    expect(row('pD')).toBeUndefined()
-  })
-  test.each(['pI', 'pR', 'pC'])('%s → 409, row kept', async id => {
+describe('DELETE at any status (prompt 128)', () => {
+  test.each(['pD', 'pI', 'pR', 'pC'])('%s → 200 and removed (with its lines)', async id => {
     const r = await json(await po.DELETE(req('DELETE', { id })))
-    expect(r.status).toBe(409)
-    expect(r.body.error).toBe('Only draft purchase orders can be deleted.')
-    expect(row(id)).toBeTruthy()
-    expect(writes()).toEqual([])
+    expect(r.status).toBe(200)
+    expect(row(id)).toBeUndefined()
+    expect(mockState.db.purchase_order_items.filter(i => i.po_id === id)).toEqual([])
+    expect(logs().filter(l => l.field_name === 'deleted' && l.entity_id === id)).toHaveLength(1)
+  })
+  test('no draft-only refusal is left in the route', () => {
+    const route = fs.readFileSync(path.join(__dirname, '../app/api/purchase-orders/route.js'), 'utf8')
+    expect(route).not.toContain('Only draft purchase orders can be deleted.')
   })
 })
 
@@ -273,21 +292,36 @@ describe('source wiring', () => {
     expect(res).toMatch(/async function savePOEdit\(\)[\s\S]{0,300}confirmPOEdit\(/)
     expect(res).toMatch(/(authFetch\(|fetchJson\(authFetch, )`\/api\/purchase-orders\?job_id=/)
     for (const k of ['btnSmall:', 'btnSmallOrange:', 'btnSmallGreen:', 'btnSmallRed:']) expect(res).toContain(k)
-    // received: Close PO + Edit behind the warning; closed: locked message only
+    // Prompt 128: received = Edit (behind the warning) + Delete, no Close PO; closed (legacy) =
+    // chip + Reopen + Delete, no locked message.
     const recv = res.slice(res.indexOf("{po.status === 'received' && <>"), res.indexOf("{po.status === 'closed' &&"))
-    expect(recv).toContain('Close PO')
+    expect(recv).not.toContain('Close PO')
     expect(recv).toContain('window.confirm(RECEIVED_EDIT_WARNING)')
-    // Prompt 125: helper text is 13px in the secondary-ink token.
-    expect(res).toContain("{po.status === 'closed' && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{CLOSED_LOCKED_MESSAGE}</span>}")
+    expect(recv).toContain('>Delete</button>')
+    const closed = res.slice(res.indexOf("{po.status === 'closed' && <>"), res.indexOf('</>}', res.indexOf("{po.status === 'closed' && <>")))
+    expect(closed).toContain('{PO_CLOSED_LEGACY_LABEL}')
+    expect(closed).toContain(">Reopen</button>")
+    expect(closed).toContain("updatePOStatus(po.id, 'received')")
+    expect(closed).toContain('>Delete</button>')
+    expect(res).not.toContain('{CLOSED_LOCKED_MESSAGE}')
   })
 
-  test('commercial page: received has Close PO and Edit; closed shows lock; save confirms before the PUT', () => {
+  test('commercial page: received has Edit + Delete (no Close PO); closed (legacy) has Reopen + Delete; save confirms before the PUT', () => {
     const com = src('app/jobdetail/page.js')
     const recv = com.slice(com.indexOf("{po.status === 'received' && <>"), com.indexOf("{po.status === 'closed' &&"))
-    expect(recv).toContain('Close PO')
+    expect(recv).not.toContain('Close PO')
     expect(recv).toContain('>Edit</button>')
+    expect(recv).toContain('>Delete</button>')
     expect(recv.indexOf('window.confirm(RECEIVED_EDIT_WARNING)')).toBeLessThan(recv.indexOf('setEditingPOId(po.id)'))
-    expect(com).toContain('{CLOSED_LOCKED_MESSAGE}')
+    const issued = com.slice(com.indexOf("{po.status === 'issued' && <>"), com.indexOf("{po.status === 'received' && <>"))
+    expect(issued).not.toContain('Cancel PO')
+    expect(issued).toContain('Mark Received')
+    expect(issued).toContain('>Delete</button>')
+    const closed = com.slice(com.indexOf("{po.status === 'closed' && <>"), com.indexOf('</>}', com.indexOf("{po.status === 'closed' && <>")))
+    expect(closed).toContain('{PO_CLOSED_LEGACY_LABEL}')
+    expect(closed).toContain(">Reopen</button>")
+    expect(closed).toContain('>Delete</button>')
+    expect(com).not.toContain('{CLOSED_LOCKED_MESSAGE}')
     const save = com.slice(com.indexOf('async function savePOEdit()'), com.indexOf('async function openPOAttachment'))
     expect(save.indexOf('confirmPOEdit(')).toBeGreaterThan(-1)
     // prompt 78: the PUT goes through uploadThenSend / fetchJson(authFetch, …)
@@ -295,7 +329,8 @@ describe('source wiring', () => {
     expect(firstFetch).toBeGreaterThan(-1)
     expect(save.indexOf('confirmPOEdit(')).toBeLessThan(firstFetch)
     // existing actions kept
-    for (const t of ['Issue PO', 'Mark Received', 'Cancel PO', 'Close PO', '>Delete</button>']) expect(com).toContain(t)
+    for (const t of ['Issue PO', 'Mark Received', '>Delete</button>', '>Reopen</button>']) expect(com).toContain(t)
+    for (const t of ['Cancel PO', 'Close PO']) expect(com).not.toContain(t)
   })
 
   test('route logs changes and checks closed / draft status', () => {
@@ -303,7 +338,8 @@ describe('source wiring', () => {
     expect(route).toContain("import { logChange } from '../../../lib/change-log'")
     expect(route).toContain("entity_type: 'purchase_order'")
     expect(route).toContain("po.status === 'closed'")
-    expect(route).toContain("po.status !== 'draft'")
+    expect(route).not.toContain("po.status !== 'draft'")
+    expect(route).toContain('PO_CANT_CLOSE_MESSAGE')
     // purchase_order stays server-only (not on the browser allow-list)
     expect(src('lib/change-log.js')).not.toMatch(/CLIENT_LOG_ENTITY_TYPES = new Set\([^)]*purchase_order/)
   })

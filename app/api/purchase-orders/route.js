@@ -7,6 +7,9 @@ import { logChange } from '../../../lib/change-log'
 import { rejectMultipart, inlineFileContentError, verifyAttachment, attachmentErrorResponse } from '../../../lib/file-upload-server'
 import { normalizePayerOverride, effectivePOPayer, jobPOPayer, paymentTypeForPayer, PO_PAYER_LABELS } from '../../../lib/po-invoices'
 import { isMissingColumnError, missingColumnName } from '../../../lib/missing-column-retry'
+import { isMissingPoLinkColumn } from '../../../lib/po-cash'
+import { PO_CANT_CLOSE_MESSAGE, PO_DELETE_MESSAGES, nextPONumber } from '../../../lib/po-delete'
+import { isMissingRelation } from '../../../lib/budget-line-refs'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -21,6 +24,10 @@ const PO_GUARD_COLS = 'id, job_id, attachment_url, status, vendor_name, amount, 
 
 // A closed PO may only change status (reopen later); everything else is locked.
 const CLOSED_EDITABLE = new Set(['status', 'issued_date'])
+// Prompt 128: a legacy closed PO may only be reopened (received or issued) or deleted.
+const CLOSED_REOPEN_TO = new Set(['received', 'issued'])
+
+const isUniqueViolation = err => err?.code === '23505'
 
 // Normalized the same way PUT stores lines, so a stored line and its re-sent copy match.
 const lineKey = i => [i.description ?? '', parseFloat(i.qty) || 1, i.unit || '', parseFloat(i.unit_price) || 0].join('|')
@@ -134,6 +141,7 @@ export async function POST(request) {
     if (payerOverride === 'invalid') return Response.json({ error: 'Who pays must be "nv", "owner" or blank (follow the job).' }, { status: 400 })
 
     if (!job_id || !vendor_name) return Response.json({ error: 'job_id and vendor_name required' }, { status: 400 })
+    if (status === 'closed') return Response.json({ error: PO_CANT_CLOSE_MESSAGE }, { status: 400 })
     const denied = await denyUnlessOnJob(adminSupabase, auth, job_id)
     if (denied) return denied
     const { data: jobRow, error: jobErr } = await adminSupabase.from('jobs').select('*').eq('id', job_id).maybeSingle()
@@ -147,10 +155,11 @@ export async function POST(request) {
       attachment_url = v.path
     }
 
-    const { count, error: cntErr } = await adminSupabase.from('purchase_orders').select('id', { count: 'exact', head: true }).eq('job_id', job_id)
-    if (cntErr) return Response.json({ error: cntErr.message }, { status: 500 })
-    const seq = String((count || 0) + 1).padStart(3, '0')
-    const po_number = `PO-${jobRow?.job_number || 'XX'}-${seq}`
+    const { data: numRows, error: numErr } = await adminSupabase.from('purchase_orders').select('po_number').eq('job_id', job_id)
+    if (numErr) return Response.json({ error: numErr.message }, { status: 500 })
+    const numbering = nextPONumber(jobRow?.job_number, (numRows || []).map(r => r.po_number))
+    let seq = numbering.seq
+    const po_number = numbering.po_number
 
     const amount = items.reduce((a, i) => a + (parseFloat(i.qty) || 1) * (parseFloat(i.unit_price) || 0), 0)
 
@@ -164,18 +173,25 @@ export async function POST(request) {
     // Try with payment_type first; if the column doesn't exist yet (migration 004), save the rest and warn
     if (payment_type) insertRow.payment_type = payment_type
     let warning = null
-    let { data: po, error: poErr } = await adminSupabase.from('purchase_orders').insert(insertRow).select().single()
-    if ('payer_override' in insertRow && isMissingPayerOverride(poErr)) {
-      delete insertRow.payer_override
-      const retry = await adminSupabase.from('purchase_orders').insert(insertRow).select().single()
-      po = retry.data; poErr = retry.error
-      if (!poErr && payerOverride) warning = PAYER_OVERRIDE_NOT_SAVED_WARNING
-    }
-    if (payment_type && isMissingPaymentTypeColumn(poErr)) {
-      delete insertRow.payment_type
-      const retry = await adminSupabase.from('purchase_orders').insert(insertRow).select().single()
-      po = retry.data; poErr = retry.error
-      if (!poErr) warning = PAYMENT_TYPE_NOT_SAVED_WARNING
+    let po = null, poErr = null
+    // A unique conflict on po_number (two POs saved at once) takes the next number and retries.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      ({ data: po, error: poErr } = await adminSupabase.from('purchase_orders').insert(insertRow).select().single())
+      if ('payer_override' in insertRow && isMissingPayerOverride(poErr)) {
+        delete insertRow.payer_override
+        const retry = await adminSupabase.from('purchase_orders').insert(insertRow).select().single()
+        po = retry.data; poErr = retry.error
+        if (!poErr && payerOverride) warning = PAYER_OVERRIDE_NOT_SAVED_WARNING
+      }
+      if (payment_type && isMissingPaymentTypeColumn(poErr)) {
+        delete insertRow.payment_type
+        const retry = await adminSupabase.from('purchase_orders').insert(insertRow).select().single()
+        po = retry.data; poErr = retry.error
+        if (!poErr) warning = PAYMENT_TYPE_NOT_SAVED_WARNING
+      }
+      if (!isUniqueViolation(poErr)) break
+      seq += 1
+      insertRow.po_number = numbering.prefix + String(seq).padStart(3, '0')
     }
 
     if (poErr) return Response.json({ error: poErr.message }, { status: 500 })
@@ -217,6 +233,8 @@ export async function PUT(request) {
     if (!id) return Response.json({ error: 'id required' }, { status: 400 })
     const { po, denied } = await loadPOForCaller(auth, id)
     if (denied) return denied
+    // Prompt 128: nothing closes a PO any more (closed → closed included).
+    if (fields.status === 'closed') return Response.json({ error: PO_CANT_CLOSE_MESSAGE }, { status: 400 })
     // The saved PO's job is authoritative. A PO can't be moved to another job here.
     if (fields.job_id !== undefined && fields.job_id !== po.job_id) {
       return Response.json({ error: 'A purchase order cannot be moved to another job.' }, { status: 400 })
@@ -257,6 +275,10 @@ export async function PUT(request) {
     const wantsUpload = attachment !== undefined && attachment !== null
     if (po.status === 'closed' && (items !== undefined || wantsUpload || Object.keys(updates).some(k => !CLOSED_EDITABLE.has(k)))) {
       return Response.json({ error: 'This purchase order is closed and cannot be edited.' }, { status: 409 })
+    }
+    // A legacy closed PO can only be reopened (to received or issued) — or deleted.
+    if (po.status === 'closed' && 'status' in updates && !CLOSED_REOPEN_TO.has(updates.status)) {
+      return Response.json({ error: 'A closed (legacy) PO can only be reopened as received or issued, or deleted.' }, { status: 409 })
     }
 
     // Prompt 111: POs go onto a draw only through /api/draw-requests (open draw, issued /
@@ -371,19 +393,95 @@ export async function PUT(request) {
   }
 }
 
+// Prompt 128: a PO can be deleted at any status (POs are no longer closed or cancelled),
+// unless money or a draw already depends on it. HARD delete, like the old draft delete.
+//  • requirePM (session) + loadPOForCaller (object level: Owner/admin pass, PM/APM only on
+//    their job). Supers are refused (403) even on their job. The body is only { id }.
+//  • Refused (409), in order: on a draw; an invoice with a payment / approval / ready to
+//    pay / paid by owner; any invoice (po_invoices.po_id is ON DELETE RESTRICT — invoices
+//    and payments are never cascaded); an approved direct cost linked through
+//    direct_costs.purchase_order_id (only when that column exists — migration 067).
+//  • change_log is written FIRST; if that write fails nothing is deleted.
+//  • Then: sales_supplier_orders.linked_purchase_order_id is cleared (no FK), the PO's
+//    lines are deleted (not relying on a cascade), then the PO. The attachment file stays.
+const DELETE_FAILED = 'Could not delete this PO. Nothing was deleted. Try again, or ask the office.'
+const deleteFail = (where, error, message = DELETE_FAILED) => {
+  console.error(`[po delete] ${where}:`, error?.message || error)
+  return Response.json({ error: message }, { status: 500 })
+}
+
 export async function DELETE(request) {
   const auth = await requirePM(request)
   if (auth.error) return auth.error
+  if (auth.role === 'super') return Response.json({ error: 'Forbidden: supers cannot delete purchase orders.' }, { status: 403 })
   try {
-    const { id } = await request.json()
+    let body
+    try { body = await request.json() } catch { return Response.json({ error: 'Invalid JSON body' }, { status: 400 }) }
+    const id = body && typeof body === 'object' && !Array.isArray(body) ? body.id : null
     if (!id) return Response.json({ error: 'id required' }, { status: 400 })
     const { po, denied } = await loadPOForCaller(auth, id)
     if (denied) return denied
-    if (po.status !== 'draft') return Response.json({ error: 'Only draft purchase orders can be deleted.' }, { status: 409 })
-    const { error } = await adminSupabase.from('purchase_orders').delete().eq('id', id).eq('job_id', po.job_id)
-    if (error) return Response.json({ error: error.message }, { status: 500 })
+
+    // 1. On a draw.
+    if (po.draw_request_id) {
+      const { data: draw, error: drawErr } = await adminSupabase.from('draw_requests').select('id, draw_number').eq('id', po.draw_request_id).maybeSingle()
+      return Response.json({ error: PO_DELETE_MESSAGES.onDraw(drawErr ? null : draw?.draw_number) }, { status: 409 })
+    }
+
+    // 2 / 3. Invoices (migration 082). No table yet = no invoices.
+    const { data: invoices, error: invErr } = await adminSupabase.from('po_invoices')
+      .select('id, paid_amount, paid_at, approved_at, ready_to_pay, paid_by_owner').eq('po_id', id)
+    if (invErr && !isMissingRelation(invErr)) return deleteFail('po_invoices', invErr)
+    const invs = invErr ? [] : (invoices || [])
+    if (invs.some(i => Number(i.paid_amount || 0) > 0 || i.paid_at || i.approved_at || i.ready_to_pay || i.paid_by_owner)) {
+      return Response.json({ error: PO_DELETE_MESSAGES.paid }, { status: 409 })
+    }
+    if (invs.length > 0) return Response.json({ error: PO_DELETE_MESSAGES.invoice }, { status: 409 })
+
+    // 4. Approved direct cost linked to the PO — only when the 067 column exists.
+    const { data: linked, error: dcErr } = await adminSupabase.from('direct_costs')
+      .select('id').eq('purchase_order_id', id).eq('status', 'approved').limit(1)
+    if (dcErr && !isMissingPoLinkColumn(dcErr)) return deleteFail('direct_costs', dcErr)
+    if (!dcErr && (linked || []).length > 0) return Response.json({ error: PO_DELETE_MESSAGES.linkedDc }, { status: 409 })
+
+    // Lines: counted for the log, kept to put back if the PO delete itself fails.
+    const { data: lines, error: linesErr } = await adminSupabase.from('purchase_order_items').select('*').eq('po_id', id)
+    if (linesErr) return deleteFail('purchase_order_items read', linesErr)
+    const lineCount = (lines || []).length
+
+    // change_log FIRST. logChange never throws; a failed write stops the delete.
+    const money = '$' + (Number(po.amount) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    const logged = await logChange({
+      job_id: po.job_id, entity_type: 'purchase_order', entity_id: po.id, changed_by: auth.userId,
+      field_name: 'deleted',
+      old_value: [po.po_number || '(no PO #)', po.vendor_name || '(no vendor)', money, po.status || '(no status)'].join(' · '),
+      new_value: null,
+      note: `attachment: ${po.attachment_url || 'none'} · ${lineCount} line${lineCount === 1 ? '' : 's'}`,
+    })
+    if (!logged?.ok) return deleteFail('change_log', logged?.error, 'Could not record the delete in the change log, so nothing was deleted. Try again.')
+
+    // Supplier orders that point at this PO (no FK): clear the link. No column = nothing to clear.
+    const { error: soErr } = await adminSupabase.from('sales_supplier_orders').update({ linked_purchase_order_id: null }).eq('linked_purchase_order_id', id)
+    if (soErr && !isMissingRelation(soErr) && !isMissingColumnError(soErr)) return deleteFail('sales_supplier_orders', soErr)
+
+    const { error: delLinesErr } = await adminSupabase.from('purchase_order_items').delete().eq('po_id', id)
+    if (delLinesErr) return deleteFail('purchase_order_items delete', delLinesErr)
+
+    // Still off every draw at the moment of the delete (a draw add can land meanwhile).
+    const { data: gone, error } = await adminSupabase.from('purchase_orders').delete()
+      .eq('id', id).eq('job_id', po.job_id).is('draw_request_id', null).select('id')
+    if (error || !(gone || []).length) {
+      // Put the lines back so the PO is not left without them.
+      if (lineCount) {
+        const { error: undoErr } = await adminSupabase.from('purchase_order_items').insert(lines)
+        if (undoErr) console.error('[po delete] restoring lines:', undoErr.message)
+      }
+      if (error?.code === '23503') return Response.json({ error: PO_DELETE_MESSAGES.invoice }, { status: 409 })
+      if (error) return deleteFail('purchase_orders delete', error)
+      return Response.json({ error: 'This PO changed (it was added to a draw). Refresh and try again.' }, { status: 409 })
+    }
     return Response.json({ ok: true })
   } catch (e) {
-    return Response.json({ error: e.message }, { status: 500 })
+    return deleteFail('unexpected', e)
   }
 }

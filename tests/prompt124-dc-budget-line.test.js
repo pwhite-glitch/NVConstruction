@@ -200,11 +200,12 @@ describe('JSX event handlers unchanged', () => {
     return out
   }
   const cases = [
-    ['app/jobdetail/page.js', jd, 807, {
-      onClick: 405, onChange: 369, onSubmit: 13, onKeyDown: 4, onFocus: 5, onBlur: 3,
+    // Prompt 128: +2 onClick on each job page (closed PO Reopen + Delete).
+    ['app/jobdetail/page.js', jd, 809, {
+      onClick: 407, onChange: 369, onSubmit: 13, onKeyDown: 4, onFocus: 5, onBlur: 3,
       onMouseEnter: 1, onMouseLeave: 1, onDrop: 1, onDragOver: 1, onDragStart: 1, onDragEnd: 1, onDragLeave: 1, onError: 1,
     }],
-    ['app/residentialjobdetail/page.js', rjd, 278, { onClick: 163, onChange: 112, onSubmit: 2, onKeyDown: 1 }],
+    ['app/residentialjobdetail/page.js', rjd, 280, { onClick: 165, onChange: 112, onSubmit: 2, onKeyDown: 1 }],
     // Prompt 123 (stacked underneath) added 2 onClick handlers, so admin is 114, not the 112 of 1a57fa7.
     ['app/admin/page.js', admin, 114, { onClick: 55, onChange: 57, onSubmit: 2 }],
   ]

@@ -50,7 +50,8 @@ import EditPOForm from '../jobdetail/EditPOForm'
 import POInvoicesPanel, { usePOInvoices, POPaymentBadge, POPayerTag } from '../jobdetail/POInvoicesPanel'
 import { jobPOPayer } from '../../lib/po-invoices'
 import PaymentTypeSelector from '../jobdetail/PaymentTypeSelector' // eslint-disable-line no-unused-vars -- used inside the shared PO forms
-import { confirmPOEdit, editFormFromPO, RECEIVED_EDIT_WARNING, CLOSED_LOCKED_MESSAGE } from '../../lib/po-edit-guards'
+import { confirmPOEdit, editFormFromPO, RECEIVED_EDIT_WARNING, poDeleteConfirmMessage, canDeletePO, PO_CLOSED_LEGACY_LABEL } from '../../lib/po-edit-guards'
+import { isCommittedPO, poCommittedOnLine, unassignedCommittedPOs } from '../../lib/po-cash'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -514,6 +515,8 @@ function ResidentialJobDetailInner() {
       loadLienWaivers(),
       loadOwnerDraws(effectiveRole),
       loadPunchList(),
+      // Prompt 128: non-draft POs count in Budget committed and the completion report.
+      loadPurchaseOrders(),
     ])
     setLoading(false)
   }
@@ -702,10 +705,12 @@ function ResidentialJobDetailInner() {
     }
   }
 
-  async function deletePO(poId) {
-    if (!window.confirm('Delete this purchase order?')) return
+  async function deletePO(po) {
+    // Prompt 128: any status can be deleted (not closed); the server refuses a PO on a draw
+    // or with an invoice / payment and returns a plain message.
+    if (!window.confirm(poDeleteConfirmMessage(po))) return
     try {
-      const r = await fetchJson(authFetch, '/api/purchase-orders', jsonInit('DELETE', { id: poId }))
+      const r = await fetchJson(authFetch, '/api/purchase-orders', jsonInit('DELETE', { id: po.id }))
       if (!r.ok) flash(false, 'PO delete failed: ' + r.error)
       await loadPurchaseOrders()
     } catch (e) {
@@ -2062,8 +2067,14 @@ function ResidentialJobDetailInner() {
   function resSubBilled(alloc = null) {
     return subBilledByLine({ contracts, submissions: billingSubmissions, billingLines, alloc })
   }
-  function committedOnLine(itemId, billed) {
+  // Sub-only committed on a line (contracts + approved sub COs + overage) — the Subcontracts tab.
+  function subCommittedOnLine(itemId, billed) {
     return contractCommittedForItem(contracts, subCOs, itemId) + overageForLine({ itemId, contracts, subCOs, billed })
+  }
+  // Prompt 128: committed on a budget line also counts every non-draft PO on that line
+  // (issued, received, legacy closed), as on the commercial budget.
+  function committedOnLine(itemId, billed) {
+    return subCommittedOnLine(itemId, billed) + poCommittedOnLine(purchaseOrders, itemId)
   }
   function resUnassignedOverage(billed, alloc = null) {
     const un = unassignedOverage({ contracts, subCOs, billed })
@@ -2071,8 +2082,13 @@ function ResidentialJobDetailInner() {
     const total = Math.round((un.total + subs.reduce((a, u) => a + u.over, 0)) * 100) / 100
     return { items: un.items, subs, total }
   }
+  function subCommittedOnLines(billed, alloc = null) {
+    return budgetItems.reduce((a, b) => a + subCommittedOnLine(b.id, billed), 0) + resUnassignedOverage(billed, alloc).total
+  }
+  // Total committed = every line (subs + POs) + overage with no line + non-draft POs with no
+  // budget line (the "Unassigned POs" row).
   function committedOnLines(billed, alloc = null) {
-    return budgetItems.reduce((a, b) => a + committedOnLine(b.id, billed), 0) + resUnassignedOverage(billed, alloc).total
+    return budgetItems.reduce((a, b) => a + committedOnLine(b.id, billed), 0) + resUnassignedOverage(billed, alloc).total + unassignedCommittedPOs(purchaseOrders).total
   }
 
   // Figures for the completion report, from the same data as the tabs.
@@ -2143,6 +2159,8 @@ function ResidentialJobDetailInner() {
   // card matches the rows.
   const overageUnassigned = resUnassignedOverage(subBilled, billingAlloc)
   const committedTotal = committedOnLines(subBilled, billingAlloc)
+  const subCommittedTotal = subCommittedOnLines(subBilled, billingAlloc)
+  const unassignedPOs = unassignedCommittedPOs(purchaseOrders)
   const budgetLineText = itemId => {
     const it = budgetItems.find(b => b.id === itemId)
     return it ? `${it.cost_code ? it.cost_code + ' ' : ''}${it.description || ''}`.trim() : 'Budget line'
@@ -2330,7 +2348,7 @@ function ResidentialJobDetailInner() {
                   ['Approved homeowner COs', '$' + fmt(approvedCOs)],
                   ['Revised contract', '$' + fmt(revisedContractTotal)],
                   ...(!hideBudget ? [['Bank schedule total', '$' + fmt(bankTotal)], ['Cost budget', '$' + fmt(budgetTotal)]] : []),
-                  ['Sub committed (incl. approved sub COs)', '$' + fmt(committedTotal)],
+                  ['Committed (subs, approved sub COs, POs)', '$' + fmt(committedTotal)],
                   ['Approved direct costs (net of credits)', '$' + fmt(dcTotal)],
                   ['Approved sub billing', '$' + fmt(approvedBillingTotal)],
                   ...(showOwnerDraws ? [
@@ -2504,7 +2522,7 @@ function ResidentialJobDetailInner() {
             <div className="rx-stats" style={{ ...PANEL, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem 1.5rem' }}>
               <div style={s.statCard}><div style={s.statLabel}>Cost Total</div><div style={s.statValue()}>${fmt(budgetTotal)}</div></div>
               <div style={s.statCard}><div style={s.statLabel}>Bank Total</div><div style={s.statValue()}>${fmt(bankTotal)}</div></div>
-              <div style={s.statCard} title="Subcontracts (split by allocation) + approved sub change orders"><div style={s.statLabel}>Sub Committed</div><div style={s.statValue()}>${fmt(committedTotal)}</div></div>
+              <div style={s.statCard} title="Subcontracts (split by allocation) + approved sub change orders + non-draft POs"><div style={s.statLabel}>Committed</div><div style={s.statValue()}>${fmt(committedTotal)}</div></div>
               <div style={s.statCard} title="Approved only; returns/credits subtract"><div style={s.statLabel}>Approved Direct Costs</div><div style={s.statValue()}>${fmt(dcTotal)}</div></div>
             </div>
 
@@ -2705,6 +2723,19 @@ function ResidentialJobDetailInner() {
                       </div>
                     )
                   })}
+                  {/* Prompt 128: non-draft POs with no budget line — counted in Committed. */}
+                  {unassignedPOs.total > 0 && (
+                    <div style={{ display: 'grid', gridTemplateColumns: BUDGET_COLS, gap: '10px', padding: '10px 0', borderBottom: '1px solid var(--nv-border)', alignItems: 'center', minWidth: '800px' }} title={unassignedPOs.items.map(po => `${po.po_number || 'PO'} ${po.vendor_name || ''}`.trim()).join(', ')}>
+                      <span style={{ fontSize: '14px', color: 'var(--nv-text-primary)', fontWeight: '600' }}>Unassigned POs ({unassignedPOs.count} with no budget line)</span>
+                      <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>—</span>
+                      <span style={{ fontSize: '14px', color: 'var(--nv-text-tertiary)' }}>—</span>
+                      <span style={{ fontSize: '14px', color: 'var(--nv-text-tertiary)' }}>—</span>
+                      <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums', color: 'var(--nv-text-primary)' }}>${fmt(unassignedPOs.total)}</span>
+                      <span style={{ fontSize: '14px', color: 'var(--nv-text-tertiary)' }}>—</span>
+                      <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums', fontWeight: '700', color: 'var(--nv-red)' }}>-${fmt(unassignedPOs.total)}</span>
+                      <span />
+                    </div>
+                  )}
                   <div style={{ display: 'grid', gridTemplateColumns: BUDGET_COLS, gap: '10px', padding: '10px 0', marginTop: '4px', borderTop: '1px solid var(--nv-border-strong)', minWidth: '800px' }}>
                     <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--nv-text-secondary)' }}>Total</span>
                     <span />
@@ -3082,7 +3113,7 @@ function ResidentialJobDetailInner() {
             })}
             {contracts.length > 0 && (
               <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '10px 0', borderTop: '1px solid var(--nv-border)', marginTop: '4px' }}>
-                <span style={{ fontSize: '14px', fontWeight: '700', fontVariantNumeric: 'tabular-nums' }}>Committed: ${fmt(committedTotal)}</span>
+                <span style={{ fontSize: '14px', fontWeight: '700', fontVariantNumeric: 'tabular-nums' }}>Committed: ${fmt(subCommittedTotal)}</span>
               </div>
             )}
           </div>
@@ -3095,7 +3126,8 @@ function ResidentialJobDetailInner() {
           const poFmt = n => '$' + fmt(n)
           const issuedPOs = purchaseOrders.filter(p => p.status === 'issued')
           const receivedPOs = purchaseOrders.filter(p => p.status === 'received')
-          const totalCommitted = [...issuedPOs, ...receivedPOs].reduce((a, p) => a + Number(p.amount || 0), 0)
+          // Prompt 128: every non-draft PO is committed, legacy closed ones included.
+          const totalCommitted = purchaseOrders.filter(isCommittedPO).reduce((a, p) => a + Number(p.amount || 0), 0)
           return (
             <>
               <div className="rx-stats" style={{ ...PANEL, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem 1.5rem' }}>
@@ -3178,18 +3210,22 @@ function ResidentialJobDetailInner() {
                               <button style={{ ...s.btnSmallGreen, opacity: (busy || !po.attachment_url) ? 0.6 : 1 }} disabled={busy || !po.attachment_url} title={!po.attachment_url ? 'Attach a document before issuing' : ''} onClick={() => updatePOStatus(po.id, 'issued')}>Issue PO</button>
                               {!po.attachment_url && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Attachment required to issue</span>}
                               <button style={s.btnSmall} onClick={() => startPOEdit(po)}>Edit</button>
-                              <button style={s.btnSmallRed} onClick={() => deletePO(po.id)}>Delete</button>
+                              {canDeletePO(userRole) && <button style={s.btnSmallRed} onClick={() => deletePO(po)}>Delete</button>}
                             </>}
                             {po.status === 'issued' && <>
                               <button style={{ ...s.btnSmallGreen, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => updatePOStatus(po.id, 'received')}>Mark Received</button>
                               <button style={s.btnSmall} onClick={() => startPOEdit(po)}>Edit</button>
-                              <button style={{ ...s.btnSmallRed, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => updatePOStatus(po.id, 'closed')}>Cancel PO</button>
+                              {canDeletePO(userRole) && <button style={{ ...s.btnSmallRed, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => deletePO(po)}>Delete</button>}
                             </>}
                             {po.status === 'received' && <>
-                              <button style={{ ...s.btnSmall, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => updatePOStatus(po.id, 'closed')}>Close PO</button>
                               <button style={s.btnSmall} onClick={() => { if (!window.confirm(RECEIVED_EDIT_WARNING)) return; startPOEdit(po) }}>Edit</button>
+                              {canDeletePO(userRole) && <button style={{ ...s.btnSmallRed, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => deletePO(po)}>Delete</button>}
                             </>}
-                            {po.status === 'closed' && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{CLOSED_LOCKED_MESSAGE}</span>}
+                            {po.status === 'closed' && <>
+                              <span style={chipStyle('neutral')}>{PO_CLOSED_LEGACY_LABEL}</span>
+                              <button style={{ ...s.btnSmall, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => updatePOStatus(po.id, 'received')}>Reopen</button>
+                              {canDeletePO(userRole) && <button style={{ ...s.btnSmallRed, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => deletePO(po)}>Delete</button>}
+                            </>}
                           </div>
                         </div>
                       )}

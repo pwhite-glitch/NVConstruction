@@ -4,6 +4,7 @@ import { isPrincipal } from '../../../lib/roles'
 import { fetchAll } from '../../../lib/budget-line-refs'
 import { jobEacSummary, signedCost, subBilledByLine } from '../../../lib/eac-forecast'
 import { unlinkedContracts, contractRevisedValue } from '../../../lib/residential-money'
+import { COMMITTED_PO_STATUSES } from '../../../lib/po-cash'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -42,7 +43,7 @@ async function fetchInChunks(ids, build, size = 200) {
 // EAC per line uses lib/eac-forecast.js, the same code as the job page's Budget → EAC Forecast:
 // auto EAC = max(budget, committed, spent); committed = contracts (explicit or SOV-line
 // allocations, revised amounts) + approved sub COs + labor + approved direct costs (credits
-// negative) + issued/received POs; an override (forecast_eac) wins.
+// negative) + every non-draft PO (issued, received, legacy closed); an override (forecast_eac) wins.
 // Prompt 114: a contract billed past its value counts at the billed amount (approved sub
 // billings, via subBilledByLine), and so does an unlinked contract. Prompt 114c: the whole
 // overage goes on one line (the contract's only line, or the PM's pick); with no line it is
@@ -85,11 +86,12 @@ export async function POST(request) {
         .select('id, contract_value')
         .in('id', job_ids)
         .order('id')),
-      // Issued / received POs count as committed on their budget line.
+      // Every non-draft PO (issued, received, legacy closed — prompt 128) counts as committed
+      // on its budget line. Drafts never count.
       optional(fetchAll(() => adminSupabase.from('purchase_orders')
         .select('id, job_id, budget_item_id, amount, status')
         .in('job_id', job_ids)
-        .in('status', ['issued', 'received'])
+        .in('status', COMMITTED_PO_STATUSES)
         .order('id'))),
       // Labor: same rows GET /api/employee-allocations?job_id= gives the job page (Owner view).
       optional(fetchAll(() => adminSupabase.from('employee_job_allocations')

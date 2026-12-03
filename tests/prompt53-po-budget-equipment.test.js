@@ -85,12 +85,12 @@ describe('1. purchase orders job guards', () => {
     expect(mockState.db.purchase_orders.find(p => p.id === 'po2').notes).toBeUndefined()
   })
 
-  test('assigned super can edit and delete a PO on their job', async () => {
+  test('assigned super can edit a PO on their job, but not delete it (prompt 128: 403)', async () => {
     as('super')
     expect((await po.PUT(req('PUT', '/api/purchase-orders', { id: 'po1', notes: 'ok' }))).status).toBe(200)
     expect(mockState.db.purchase_orders.find(p => p.id === 'po1').notes).toBe('ok')
-    expect((await po.DELETE(req('DELETE', '/api/purchase-orders', { id: 'po1' }))).status).toBe(200)
-    expect(mockState.db.purchase_orders.find(p => p.id === 'po1')).toBeUndefined()
+    expect((await po.DELETE(req('DELETE', '/api/purchase-orders', { id: 'po1' }))).status).toBe(403)
+    expect(mockState.db.purchase_orders.find(p => p.id === 'po1')).toBeTruthy()
   })
 
   test('unscoped GET: Owner/admin list all; PM/APM/super get a clear 403', async () => {

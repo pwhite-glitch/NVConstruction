@@ -1747,7 +1747,7 @@ export default function AdminPortal() {
                     </select>
                     <select style={s.filterSelect} value={filterPoStatus} onChange={e => setFilterPoStatus(e.target.value)}>
                       <option value="">All statuses</option>
-                      {PO_STATUSES.map(st => <option key={st} value={st}>{st.charAt(0).toUpperCase() + st.slice(1)}</option>)}
+                      {PO_STATUSES.map(st => <option key={st} value={st}>{st === 'closed' ? 'Closed (legacy)' : st.charAt(0).toUpperCase() + st.slice(1)}</option>)}
                     </select>
                     <span style={{ fontSize: '12px', color: '#6b7280', alignSelf: 'center' }}>{poList.length} purchase order{poList.length !== 1 ? 's' : ''}</span>
                   </div>

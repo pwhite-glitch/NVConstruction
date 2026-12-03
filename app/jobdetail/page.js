@@ -50,7 +50,7 @@ import * as lookaheadApi from '../../lib/lookahead-client'
 import EditPOForm from './EditPOForm'
 import POInvoicesPanel, { usePOInvoices, POPaymentBadge, POPayerTag } from './POInvoicesPanel'
 import { jobPOPayer, paidInvoiceAmountByPO, poPaymentStatus, effectivePOPayer, STATUS_LABELS as PO_PAY_STATUS_LABELS, PO_PAYER_LABELS } from '../../lib/po-invoices'
-import { confirmPOEdit, editFormFromPO, RECEIVED_EDIT_WARNING, CLOSED_LOCKED_MESSAGE } from '../../lib/po-edit-guards'
+import { confirmPOEdit, editFormFromPO, RECEIVED_EDIT_WARNING, poDeleteConfirmMessage, canDeletePO, PO_CLOSED_LEGACY_LABEL } from '../../lib/po-edit-guards'
 import { REIMBURSEMENT, PAYMENT_ROUTE_LABELS, poPaymentRoute, directCostPaymentRoute, generalConditionPaymentRoute, subBillingPaymentRoute, subBillingNetAmount, totalsByPaymentRoute } from '../../lib/payment-route'
 import { todayCentral, addDaysCentral, isBeforeTodayCentral } from '../../lib/central-date'
 import { getSiteUrl } from '../../lib/site-url'
@@ -78,7 +78,7 @@ import { closeoutStatus, closeoutList, CLOSEOUT_SOURCE_LABELS } from '../../lib/
 import { findDuplicateBillings, duplicateTooltip, duplicateDate, duplicateMoney } from '../../lib/billing-duplicates'
 import { signedWaiverTerms, throughLabel, safeSignatureSrc, LEGACY_WAIVER_NOTE, waiverTermChanges } from '../../lib/lien-waiver-terms'
 import { escapeHtml } from '../../lib/email'
-import { poCashOutByMonth, summarizeOwnerCheckPOs } from '../../lib/po-cash'
+import { poCashOutByMonth, poPaidOutByMonth, summarizeOwnerCheckPOs, isCommittedPO, unassignedCommittedPOs, isMissingPoLinkColumn } from '../../lib/po-cash'
 import { contractTimeSummary, weatherDelayCount, parseDaysAdded, formatDaysAdded, DAYS_ADDED_NEEDS_069 } from '../../lib/contract-time'
 import { buildWeatherDayLogHtml } from '../../lib/weather-day-log-print'
 import { writeWithMissingColumnRetry, isMissingColumnError } from '../../lib/missing-column-retry'
@@ -285,6 +285,7 @@ function JobDetailInner() {
   const [budgetView, setBudgetView] = useState('lines')
   const [showBillingDates, setShowBillingDates] = useState(false)
   const [userRole, setUserRole] = useState(null)
+  const [poLinkMissing, setPoLinkMissing] = useState(false) // direct_costs.purchase_order_id missing (067)
   // Complete Job uses the Details API, which refuses supers (and anyone else not a writer).
   const canCompleteJob = canWriteJobDetails(userRole)
   // /api/sub-docs office path (PM_ROLES in lib/server-auth.js).
@@ -1417,6 +1418,13 @@ function JobDetailInner() {
         costs.forEach(c => { c._profile = pmap[c.submitted_by] || null })
       }
       setDirectCosts(costs)
+      // Prompt 128: without direct_costs.purchase_order_id (migration 067) a cost can't be
+      // linked to its PO, so the Cash Flow tab says so (read-only probe when there are no rows).
+      if (costs.length > 0) setPoLinkMissing(!('purchase_order_id' in costs[0]))
+      else {
+        const { error: linkErr } = await supabase.from('direct_costs').select('purchase_order_id').eq('job_id', id).limit(1)
+        setPoLinkMissing(isMissingPoLinkColumn(linkErr))
+      }
     } catch (err) {
       console.error('loadDirectCosts threw:', err)
     }
@@ -3361,10 +3369,12 @@ ${overbilledLines.length > 0 ? `<div class="warn-box" style="margin-top:8px"><st
     else alert('Could not open attachment: ' + (r.ok ? 'no link returned' : r.error))
   }
 
-  async function deletePO(poId) {
-    if (!window.confirm('Delete this purchase order?')) return
-    const r = await fetchJson(authFetch, '/api/purchase-orders', jsonInit('DELETE', { id: poId }))
-    if (!r.ok) { setErrMsg('PO delete failed: ' + r.error); setTimeout(() => setErrMsg(''), 6000) }
+  async function deletePO(po) {
+    // Prompt 128: any status can be deleted (not closed); the server refuses a PO on a draw
+    // or with an invoice / payment and returns a plain message.
+    if (!window.confirm(poDeleteConfirmMessage(po))) return
+    const r = await fetchJson(authFetch, '/api/purchase-orders', jsonInit('DELETE', { id: po.id }))
+    if (!r.ok) { setErrMsg('PO delete failed: ' + r.error); setTimeout(() => setErrMsg(''), 8000) }
     await loadPurchaseOrders()
     await loadBudgetItems()
   }
@@ -6355,7 +6365,8 @@ ${attachmentHtml}
   function committedForItem(budgetItemId) {
     // Subcontracts + approved sub COs: shared with the residential page (lib/residential-money.js)
     const contractCommitted = contractCommittedForItem(contracts, allCOs, budgetItemId)
-    // + labor, approved direct costs (credits negative), issued/received POs (lib/eac-forecast.js)
+    // + labor, approved direct costs (credits negative), every non-draft PO — issued, received,
+    // legacy closed (isCommittedPO, lib/eac-forecast.js)
     // Prompt 114: a contract billed past its value on this line counts at the billed amount.
     return committedForBudgetLine({
       itemId: budgetItemId, contracts, subCOs: allCOs, directCosts, purchaseOrders,
@@ -6426,7 +6437,7 @@ ${attachmentHtml}
       .map(c => ({ type: 'dc', name: c.description || 'Direct Cost', amount: Number(c.amount || 0), date: c.entry_date, id: c.id }))
 
     const poLines = purchaseOrders
-      .filter(po => (po.status === 'issued' || po.status === 'received') && po.budget_item_id === budgetItemId)
+      .filter(po => isCommittedPO(po) && po.budget_item_id === budgetItemId)
       .map(po => ({ type: 'po', name: po.description || 'Purchase Order', amount: Number(po.amount || 0), status: po.status, id: po.id }))
 
     const laborLines = jobAllocations
@@ -7326,6 +7337,7 @@ ${billedOverContracts.map(o => `<p class="note-over">${escapeHtml(billedOverNote
 <table><thead><tr><th>Code</th><th>Description</th><th class="right">Budget</th><th class="right">Committed</th><th class="right">Billed to date</th><th class="right">Uncommitted</th><th class="right">% Used</th></tr></thead>
 <tbody>${budgetItems.map(item => { const committed = committedForItem(item.id); const billedToDate = Number(subBilled.byLine[item.id] || 0); const uncommitted = Number(item.budget_amount) - committed; const pct = Number(item.budget_amount) > 0 ? (committed / Number(item.budget_amount) * 100).toFixed(0) : 0; const over = uncommitted < 0; return `<tr><td class="mono">${item.cost_code || '—'}</td><td>${item.description}</td><td class="right">$${Number(item.budget_amount).toLocaleString()}</td><td class="right">$${committed.toLocaleString()}</td><td class="right">$${billedToDate.toLocaleString()}</td><td class="right ${over ? 'over' : ''}">${over ? '-' : ''}$${Math.abs(uncommitted).toLocaleString()}</td><td class="right ${over ? 'over' : ''}">${pct}%</td></tr>` }).join('')}
 ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td class="over">${escapeHtml(unassignedRowLabel)}</td><td class="right">$0</td><td class="right over">$${totalUnassignedOverage.toLocaleString()}</td><td class="right">—</td><td class="right over">-$${totalUnassignedOverage.toLocaleString()}</td><td class="right">—</td></tr>` : ''}
+${unassignedPOs.total > 0 ? `<tr><td class="mono">—</td><td>${escapeHtml(unassignedPOsLabel)}</td><td class="right">$0</td><td class="right">$${unassignedPOs.total.toLocaleString()}</td><td class="right">—</td><td class="right over">-$${unassignedPOs.total.toLocaleString()}</td><td class="right">—</td></tr>` : ''}
 <tr class="total"><td></td><td>Total</td><td class="right">$${totalBudget.toLocaleString()}</td><td class="right">$${totalCommitted.toLocaleString()}</td><td class="right">$${totalSubBilled.toLocaleString()}</td><td class="right ${totalUncommitted < 0 ? 'over' : ''}">${totalUncommitted < 0 ? '-' : ''}$${Math.abs(totalUncommitted).toLocaleString()}</td><td class="right">${totalBudget > 0 ? ((totalCommitted / totalBudget) * 100).toFixed(0) : 0}%</td></tr>
 </tbody></table><p class="generated">Generated ${date} · NV Construction</p></body></html>`)
     w.document.close()
@@ -7380,7 +7392,11 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
   const overageContractName = c => c.vendor_name || c.company_name || c.description || 'Subcontract'
   const unassignedOverageNoteText = x => `${overageContractName(x.contract)}: $${fmtCents(x.over)} overage not on a budget line${x.reason === 'no_line' ? ' (the contract has no budget line)' : ''}`
   const unplacedSubNoteText = u => `${u.name} billed $${fmtCents(u.billed)} vs $${fmtCents(u.contractsTotal)} across its contracts (+$${fmtCents(u.over)}) — billings aren't tied to a contract — split them by contract / SOV to place them`
-  const totalCommitted = budgetItems.reduce((a, b) => a + committedForItem(b.id), 0) + totalUnassignedOverage
+  // Prompt 128: non-draft POs with no budget line get their own "Unassigned POs" row and
+  // count in total committed (and so uncommitted). Separate from the overage row above.
+  const unassignedPOs = unassignedCommittedPOs(purchaseOrders)
+  const unassignedPOsLabel = `Unassigned POs (${unassignedPOs.count} with no budget line)`
+  const totalCommitted = budgetItems.reduce((a, b) => a + committedForItem(b.id), 0) + totalUnassignedOverage + unassignedPOs.total
   const totalUncommitted = totalBudget - totalCommitted
   const registeredSubs = subs.filter(s => s.sub_id)
   const pendingCOs = allCOs.filter(co => co.status === 'pending').length
@@ -9176,6 +9192,19 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                       <div style={{ ...s.moneyCell('#dc2626'), fontSize: '14px' }}>${totalUnassignedOverage.toLocaleString()}</div>
                       <div style={{ textAlign: 'right', fontSize: '14px', color: 'var(--nv-text-tertiary)' }}>—</div>
                       <div style={{ ...s.moneyCell('#dc2626'), fontSize: '14px' }}>-${totalUnassignedOverage.toLocaleString()}</div>
+                      <div />
+                      <div />
+                    </div>
+                  )}
+                  {/* Prompt 128: non-draft POs with no budget line — counted in Committed. */}
+                  {unassignedPOs.total > 0 && (
+                    <div className="nv-row" style={{ ...s.budgetTableRow, borderTop: '1px solid var(--nv-border)' }} title={unassignedPOs.items.map(po => `${po.po_number || 'PO'} ${po.vendor_name || ''}`.trim()).join(', ')}>
+                      <div style={{ fontSize: '14px', color: 'var(--nv-text-primary)', fontWeight: '600' }}>{unassignedPOsLabel}</div>
+                      <div style={{ textAlign: 'right', fontSize: '14px', color: 'var(--nv-text-tertiary)' }}>—</div>
+                      <div style={{ textAlign: 'right', fontSize: '14px', color: 'var(--nv-text-tertiary)' }}>—</div>
+                      <div style={{ ...s.moneyCell(), fontSize: '14px' }}>${unassignedPOs.total.toLocaleString()}</div>
+                      <div style={{ textAlign: 'right', fontSize: '14px', color: 'var(--nv-text-tertiary)' }}>—</div>
+                      <div style={{ ...s.moneyCell('#dc2626'), fontSize: '14px' }}>-${unassignedPOs.total.toLocaleString()}</div>
                       <div />
                       <div />
                     </div>
@@ -11252,7 +11281,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
 
               {showCreateDraw && (() => {
                 const undrawnApproved = directCosts.filter(c => c.status === 'approved' && !c.draw_request_id && !c.drawn_application_id)
-                const undrawnPOs = purchaseOrders.filter(po => (po.status === 'issued' || po.status === 'received') && !po.draw_request_id)
+                const undrawnPOs = purchaseOrders.filter(po => isCommittedPO(po) && !po.draw_request_id)
                 const undrawnGCs = generalConditions.filter(e => !e.draw_request_id)
                 const selDc = pickedLined(drawForm.dc_ids, undrawnApproved)
                 const selPo = pickedLined(drawForm.po_ids, undrawnPOs)
@@ -11370,7 +11399,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                 const drawBillings = billingSubmissions.filter(b => b.draw_request_id === dr.id)
                 const taggedTotal = taggedCosts.reduce((a, c) => a + (c.is_credit ? -1 : 1) * Number(c.amount || 0), 0)
                 const taggedPOs = purchaseOrders.filter(po => po.draw_request_id === dr.id)
-                const undrawnPOs = purchaseOrders.filter(po => (po.status === 'issued' || po.status === 'received') && !po.draw_request_id)
+                const undrawnPOs = purchaseOrders.filter(po => isCommittedPO(po) && !po.draw_request_id)
                 const taggedPOTotal = taggedPOs.reduce((a, po) => a + Number(po.amount || 0), 0)
                 const taggedGCs = generalConditions.filter(e => e.draw_request_id === dr.id)
                 const undrawnGCsForDraw = generalConditions.filter(e => !e.draw_request_id)
@@ -11589,7 +11618,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                           </>
                         )}
                         {undrawnPOs.length === 0 && (
-                          <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '1rem' }}>No undrawn issued/received POs available.</p>
+                          <p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginBottom: '1rem' }}>No undrawn POs available (issued, received or closed).</p>
                         )}
 
                         {/* Tagged General Conditions */}
@@ -15092,13 +15121,21 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
             dcByMonth[key] = (dcByMonth[key] || 0) + Number(c.amount || 0)
           })
 
-          // Cash OUT (estimated): open POs NV pays (payment_type 'reimbursement') by issued month,
+          // Cash OUT (estimated): non-draft POs NV pays (payment_type 'reimbursement') by issued month,
           // less approved direct costs linked to the PO (lib/po-cash.js, same rule as the Owner
           // cash outlook). Owner-check POs are disclosed only.
           // Who pays follows the job setting / per-PO override (082); checks recorded on PO
           // invoices also pay the PO down (the larger of that and linked costs, never both).
           const invoicePaidByPO = paidInvoiceAmountByPO(poInv.invoices, Object.fromEntries(purchaseOrders.map(p => [p.id, p])), job ? { [job.id]: job } : {})
-          const poByMonth = poCashOutByMonth(purchaseOrders, directCosts, { job, invoicePaidByPO })
+          const poOwedByMonth = poCashOutByMonth(purchaseOrders, directCosts, { job, invoicePaidByPO })
+          // Prompt 128: what NV already paid on its POs, in the month it was paid (invoice
+          // last_payment_date / paid_at), less linked direct costs already in Direct costs.
+          // Every non-draft PO counts, legacy closed ones included.
+          const poPaidByMonth = poPaidOutByMonth(purchaseOrders, directCosts, { job, poInvoices: poInv.invoices })
+          const poByMonth = {}
+          for (const src of [poOwedByMonth, poPaidByMonth]) for (const [k, v] of Object.entries(src)) poByMonth[k] = (poByMonth[k] || 0) + v
+          const totalPOsOwed = Object.values(poOwedByMonth).reduce((a, v) => a + v, 0)
+          const totalPOsPaid = Object.values(poPaidByMonth).reduce((a, v) => a + v, 0)
           const ownerCheckPOs = summarizeOwnerCheckPOs(purchaseOrders, { job })
 
           const allMonths = [...new Set([...Object.keys(cashInByMonth), ...Object.keys(subPayByMonth), ...Object.keys(dcByMonth), ...Object.keys(poByMonth)])].filter(k => k && k !== 'unknown').sort()
@@ -15118,8 +15155,10 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                 <div style={s.statCard}><div style={s.statLabel}>Sub billings out</div><div style={s.statValue()}>{fmt(totalSubPay)}</div></div>
                 <div style={s.statCard}><div style={s.statLabel}>Direct costs out</div><div style={s.statValue()}>{fmt(totalDC)}</div></div>
                 <div style={s.statCard}>
-                  <div style={s.statLabel}>POs out (est.)</div>
+                  <div style={s.statLabel}>POs (owed + paid)</div>
                   <div style={s.statValue()}>{fmt(totalPOs)}</div>
+                  <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '4px' }}>{fmt(totalPOsPaid)} paid · {fmt(totalPOsOwed)} owed (est.)</div>
+                  {poLinkMissing && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '4px' }}>Link a direct cost to its PO to avoid double counting</div>}
                   {poLoadError && <div style={{ fontSize: '13px', color: '#b45309', marginTop: '4px' }}>POs couldn't load — not included</div>}
                   {ownerCheckPOs.count > 0 && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '4px' }}>{ownerCheckPOs.count} owner-check PO{ownerCheckPOs.count === 1 ? '' : 's'} excluded ({fmt(ownerCheckPOs.total)})</div>}
                 </div>
@@ -15149,7 +15188,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                       <thead>
                         <tr style={{ borderBottom: '1px solid var(--nv-border)' }}>
-                          {['Month', 'Cash in', 'Sub billings', 'Direct costs', 'POs out', 'Total out', 'Net'].map(h => (
+                          {['Month', 'Cash in', 'Sub billings', 'Direct costs', 'POs (owed + paid)', 'Total out', 'Net'].map(h => (
                             <th key={h} style={{ padding: '8px 12px', textAlign: h === 'Month' ? 'left' : 'right', color: 'var(--nv-text-secondary)', fontSize: '13px', fontWeight: '600' }}>{h}</th>
                           ))}
                         </tr>
@@ -16075,7 +16114,8 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                 const fmt = n => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
                 const issuedPOs = purchaseOrders.filter(p => p.status === 'issued')
                 const receivedPOs = purchaseOrders.filter(p => p.status === 'received')
-                const totalCommitted = [...issuedPOs, ...receivedPOs].reduce((a, p) => a + Number(p.amount || 0), 0)
+                // Prompt 128: every non-draft PO is committed, legacy closed ones included.
+                const totalCommitted = purchaseOrders.filter(isCommittedPO).reduce((a, p) => a + Number(p.amount || 0), 0)
 
                 const POLineItemsTable = ({ items, small }) => {
                   const lineTotal = (items || []).reduce((a, i) => a + Number(i.amount || 0), 0)
@@ -16198,18 +16238,22 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                         <button style={{ ...s.btnSmallGreen, opacity: (updatingPOId === po.id || !po.attachment_url) ? 0.6 : 1 }} disabled={updatingPOId === po.id || !po.attachment_url} title={!po.attachment_url ? 'Attach a document before issuing' : ''} onClick={() => updatePOStatus(po.id, 'issued')}>Issue PO</button>
                                         {!po.attachment_url && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Attachment required to issue</span>}
                                         <button style={s.btnSmall} onClick={() => { setEditingPOId(po.id); setExpandedPOId(null); setEditPOForm(editFormFromPO(po)) }}>Edit</button>
-                                        <button style={s.btnSmallRed} onClick={() => deletePO(po.id)}>Delete</button>
+                                        {canDeletePO(userRole) && <button style={s.btnSmallRed} onClick={() => deletePO(po)}>Delete</button>}
                                       </>}
                                       {po.status === 'issued' && <>
                                         <button style={{ ...s.btnSmallGreen, opacity: updatingPOId === po.id ? 0.6 : 1 }} disabled={updatingPOId === po.id} onClick={() => updatePOStatus(po.id, 'received')}>Mark Received</button>
                                         <button style={s.btnSmall} onClick={() => { setEditingPOId(po.id); setExpandedPOId(null); setEditPOForm(editFormFromPO(po)) }}>Edit</button>
-                                        <button style={{ ...s.btnSmallRed, opacity: updatingPOId === po.id ? 0.6 : 1 }} disabled={updatingPOId === po.id} onClick={() => updatePOStatus(po.id, 'closed')}>Cancel PO</button>
+                                        {canDeletePO(userRole) && <button style={{ ...s.btnSmallRed, opacity: updatingPOId === po.id ? 0.6 : 1 }} disabled={updatingPOId === po.id} onClick={() => deletePO(po)}>Delete</button>}
                                       </>}
                                       {po.status === 'received' && <>
-                                        <button style={{ ...s.btnSmall, opacity: updatingPOId === po.id ? 0.6 : 1 }} disabled={updatingPOId === po.id} onClick={() => updatePOStatus(po.id, 'closed')}>Close PO</button>
                                         <button style={s.btnSmall} onClick={() => { if (!window.confirm(RECEIVED_EDIT_WARNING)) return; setEditingPOId(po.id); setExpandedPOId(null); setEditPOForm(editFormFromPO(po)) }}>Edit</button>
+                                        {canDeletePO(userRole) && <button style={{ ...s.btnSmallRed, opacity: updatingPOId === po.id ? 0.6 : 1 }} disabled={updatingPOId === po.id} onClick={() => deletePO(po)}>Delete</button>}
                                       </>}
-                                      {po.status === 'closed' && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{CLOSED_LOCKED_MESSAGE}</span>}
+                                      {po.status === 'closed' && <>
+                                        <span style={chipStyle('neutral')}>{PO_CLOSED_LEGACY_LABEL}</span>
+                                        <button style={{ ...s.btnSmall, opacity: updatingPOId === po.id ? 0.6 : 1 }} disabled={updatingPOId === po.id} onClick={() => updatePOStatus(po.id, 'received')}>Reopen</button>
+                                        {canDeletePO(userRole) && <button style={{ ...s.btnSmallRed, opacity: updatingPOId === po.id ? 0.6 : 1 }} disabled={updatingPOId === po.id} onClick={() => deletePO(po)}>Delete</button>}
+                                      </>}
                                     </div>
                                   </div>
                                 )}

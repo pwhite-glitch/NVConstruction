@@ -310,7 +310,7 @@ describe('payables, POs, payroll', () => {
     expect(r.ownerPaid).toEqual({ total: 500, count: 1 })
   })
 
-  test('open POs: issued/received estimated at issued + 30 days; draft/closed excluded; owner check POs disclosed; overlap note', () => {
+  test('open POs: issued/received/legacy closed estimated at issued + 30 days; draft excluded (prompt 128: closed counts); owner check POs disclosed; overlap note', () => {
     const r = poItems({ jobsById: jobs, pos: [
       { id: 'i', job_id: 'J', status: 'issued', amount: 1200, issued_date: '2026-11-01', payment_type: 'reimbursement', draw_request_id: 'DR' },
       { id: 'r', job_id: 'J', status: 'received', amount: 300, issued_date: null, payment_type: 'reimbursement' },
@@ -318,10 +318,12 @@ describe('payables, POs, payroll', () => {
       { id: 'c', job_id: 'J', status: 'closed', amount: 999, payment_type: 'reimbursement' },
       { id: 'k', job_id: 'J', status: 'issued', amount: 50, payment_type: 'check' },
     ] })
-    expect(r.items).toHaveLength(2)
+    expect(r.items).toHaveLength(3)
     expect(r.items[0]).toMatchObject({ amount: 1200, date: '2026-12-01', dateBasis: 'assumed', confidence: 'estimated' })
     expect(r.items[0].notes).toEqual(expect.arrayContaining(['po_estimate', 'po_on_draw']))
     expect(r.items[1]).toMatchObject({ date: null })
+    expect(r.items.find(i => i.id === 'po-c')).toMatchObject({ amount: 999 })
+    expect(r.items.find(i => i.id === 'po-d')).toBeUndefined()
     expect(r.ownerCheck).toEqual({ total: 50, count: 1 })
     expect(PO_PAY_DAYS).toBe(30)
   })

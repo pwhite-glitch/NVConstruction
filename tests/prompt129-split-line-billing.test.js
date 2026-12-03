@@ -92,8 +92,16 @@ describe('billingLineWarning (prompt 129)', () => {
     expect(billingSplitLineCount(b, { contracts: cs, alloc: allocFor(cs, [b]) })).toBe(0)
   })
 
-  test('contract with a main line: no warning and no split chip', () => {
+  test('stale main line + 2 allocations (prompt 130): no warning, split chip still counts 2', () => {
     const cs = [{ ...etrContract(), budget_item_id: HVAC }]
+    const b = etrBilling()
+    const alloc = allocFor(cs, [b])
+    expect(billingLineWarning(b, { contracts: cs, alloc })).toBe('')
+    expect(billingSplitLineCount(b, { contracts: cs, alloc })).toBe(2)
+  })
+
+  test('contract with a main line and no allocations: no warning and no split chip', () => {
+    const cs = [{ ...etrContract(), budget_item_id: HVAC, budget_allocations: [] }]
     const b = etrBilling()
     const alloc = allocFor(cs, [b])
     expect(billingLineWarning(b, { contracts: cs, alloc })).toBe('')
@@ -277,12 +285,13 @@ describe('source checks', () => {
     expect(s).toMatch(/if \(headsUp\.length\) alert\('Added\. Heads up: '/)
   })
 
-  test('applyBillingToAia uses the shared helper for the no-main-line path and keeps the picker fallback', () => {
+  test('applyBillingToAia uses the shared helper for every billing and keeps the picker fallback', () => {
+    // Prompt 130: the main line is no longer placed first (see prompt130-stale-single-line.test.js).
     const f = fnBody(jd, 'async function applyBillingToAia')
-    expect(f).toMatch(/subcontract_sov_lines\(subcontract_id, budget_item_id, subcontracts\(budget_item_id\)\)/)
-    expect(f).toMatch(/payAppNoMainLinePlacement\(\{ billing, lines: noMainLine, contracts \}\)/)
-    expect(f).toMatch(/if \(contract\?\.budget_item_id\) \{\s*\n\s*byBudgetItem\[contract\.budget_item_id\] = Number\(billing\.amount_billed \|\| 0\)/)
-    expect(f).toMatch(/payAppNoMainLinePlacement\(\{ billing, contract, contracts \}\)/)
+    expect(f).toMatch(/subcontract_sov_lines\(subcontract_id, budget_item_id, subcontracts\(budget_item_id, budget_allocations\)\)/)
+    expect(f).toMatch(/payAppBillingPlacement\(\{ billing, lines: sovLines, contracts \}\)/)
+    expect(f).not.toMatch(/byBudgetItem\[contract\.budget_item_id\]/)
+    expect(f).toMatch(/payAppBillingPlacement\(\{ billing, contract, contracts \}\)/)
     expect(f).toMatch(/if \(Object\.keys\(byBudgetItem\)\.length === 0\) \{\s*\n\s*setManualMapBillingId\(billing\.id\)/)
     expect(f).not.toMatch(/\.(update|insert|upsert|delete)\(/)
   })
@@ -294,8 +303,8 @@ describe('source checks', () => {
     expect(billingPicker.slice(0, 1500)).toMatch(/\{needsManual && \([\s\S]*No budget line linked — pick one manually<\/p>\s*\n\s*<p[^>]*>To auto-map in future, assign a budget line item to this subcontract in the Contracts tab\./)
     const gcPicker = jd.slice(jd.indexOf('onClick={() => applyGCToAia(e)}'))
     expect(gcPicker.slice(0, 1500)).toMatch(/No budget line linked — pick one manually<\/p>\s*\n\s*<p[^>]*>Assign a budget line to this GC entry to auto-map in future\./)
-    expect(fnBody(jd, 'function applyGCToAia')).not.toMatch(/payAppNoMainLinePlacement|placeSubBilling/)
-    expect(fnBody(jd, 'function applyPOToAia')).not.toMatch(/payAppNoMainLinePlacement|placeSubBilling/)
+    expect(fnBody(jd, 'function applyGCToAia')).not.toMatch(/payAppNoMainLinePlacement|payAppBillingPlacement|placeSubBilling/)
+    expect(fnBody(jd, 'function applyPOToAia')).not.toMatch(/payAppNoMainLinePlacement|payAppBillingPlacement|placeSubBilling/)
   })
 
   test('subBilledByLine uses the shared helper', () => {

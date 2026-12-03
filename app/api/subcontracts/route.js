@@ -8,6 +8,7 @@ import { stampSubcontractSigned } from '../../../lib/generated-contract'
 import { sanitizeGeneratorFields } from '../../../lib/subcontract-generator'
 import { writeWithMissingColumnRetry, isMissingColumnError, missingColumnName } from '../../../lib/missing-column-retry'
 import { sanitizeExhibitList, exhibitFileTypeError, fileBaseName, BILLING_SCHEDULE_CATEGORY } from '../../../lib/subcontract-exhibits'
+import { clearSplitMainLine } from '../../../lib/contract-billing'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -121,7 +122,10 @@ export async function POST(request) {
   const auth = await requirePM(request)
   if (auth.error) return auth.error
   try {
-    const body = pick(await request.json())
+    // Prompt 130: split over 2+ budget lines → budget_item_id null in this same insert
+    // (a leftover single line from the form is not saved). A new row had no main line, so
+    // nothing is logged.
+    const body = clearSplitMainLine(pick(await request.json())).fields
     const denied = await denyJob(adminSupabase, auth, body.job_id)
     if (denied) return denied
     const bidErr = bidProposalError(body.bid_proposal_url)
@@ -238,12 +242,21 @@ export async function PUT(request) {
 
     // Fetch current values for auditing changed fields
     const { data: current, error: curErr } = await adminSupabase.from('subcontracts')
-      .select('contract_value, description, special_terms, status, signed_at, vendor_name, job_id, company_id, sub_id, signed_contract_url, bid_proposal_url, budget_allocations').eq('id', id).maybeSingle()
+      .select('contract_value, description, special_terms, status, signed_at, vendor_name, job_id, company_id, sub_id, signed_contract_url, bid_proposal_url, budget_item_id, budget_allocations').eq('id', id).maybeSingle()
     if (curErr) return Response.json({ error: curErr.message }, { status: 500 })
     if (!current) return Response.json({ error: 'Subcontract not found.' }, { status: 404 })
     const denied = await denyJob(adminSupabase, auth, current?.job_id) ||
       (fields.job_id && fields.job_id !== current?.job_id ? await denyJob(adminSupabase, auth, fields.job_id) : null)
     if (denied) return denied
+
+    // Prompt 130: a save that sends budget_allocations or budget_item_id, where the resulting
+    // allocations (this PUT's, else the saved ones) cover 2+ budget lines, clears the stale
+    // single line in the SAME update as the allocations. Keyed on what the caller sent, before
+    // applyOverageLinePick may set fields.budget_allocations itself (an overage pick, status,
+    // exhibits or generator save never clears). Logged below only after the update succeeds.
+    const splitClear = clearSplitMainLine(fields, { sent: Object.keys(fields), savedAllocations: current.budget_allocations })
+    if (splitClear.clear) fields.budget_item_id = null
+    const mainLineCleared = splitClear.clear && !!current.budget_item_id
 
     // Prompt 114c: which budget line a billed-over-contract overage goes to (split contracts).
     let overageLog = null
@@ -310,6 +323,11 @@ export async function PUT(request) {
       return Response.json({ error: error.message }, { status: 500 })
     }
     if (dropped.includes('generator_fields')) extraSkipped.generator_fields_skipped = true
+
+    // Prompt 130: the update above (allocations + budget_item_id: null together) succeeded.
+    if (mainLineCleared) {
+      logChange({ job_id: current.job_id, entity_type: 'subcontract', entity_id: id, field_name: 'budget_item_id', old_value: current.budget_item_id, new_value: null, changed_by: auth.userId, note: `Main budget line cleared — subcontract is split across ${splitClear.lines} budget lines — ${current.vendor_name || ''}` })
+    }
 
     // Became non-draft (draft/null → active, …), or a non-draft contract moved job / company / sub:
     // make sure the sub is on the job (billing off unless they already billed on this job;

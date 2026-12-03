@@ -8,7 +8,7 @@ import { authFetch } from '../../lib/client-fetch'
 import { isSubcontractSigned } from '../../lib/signing'
 import { safePageTab, wrongPageHref } from '../../lib/job-links'
 import { contractCommittedForItem } from '../../lib/residential-money'
-import { committedForBudgetLine, laborCostForLine, jobEacSummary, eacBlurAction, subBilledByLine, contractsBilledOver, contractOverage, overageLineFor, unassignedOverage, unplacedSubOverage, payAppNoMainLinePlacement } from '../../lib/eac-forecast'
+import { committedForBudgetLine, laborCostForLine, jobEacSummary, eacBlurAction, subBilledByLine, contractsBilledOver, contractOverage, overageLineFor, unassignedOverage, unplacedSubOverage, payAppBillingPlacement } from '../../lib/eac-forecast'
 import OverageLinePicker from '../components/OverageLinePicker'
 import { openFile, openStorageFile, openHtml } from '../../lib/open-file'
 import { safeFileName } from '../../lib/storage-path'
@@ -31,7 +31,7 @@ import { shiftScreenLine } from '../../lib/aia-draw'
 import { isDrawBilling, primeAppLabel, primeAppsHeading, canCreatePrimeDraw, primeBillsSource, NO_SUB_DRAWS_HINT } from '../../lib/billing-type'
 import { rollupGeneralConditions } from '../../lib/gc-rollup'
 import { parseBudgetCsv, toInsertRows } from '../../lib/budget-csv'
-import { allocateJobBillings, cumulativeOnContract, contractsForSubmissionSub, billingLineWarning, billingSplitLineCount } from '../../lib/contract-billing'
+import { allocateJobBillings, cumulativeOnContract, contractsForSubmissionSub, billingLineWarning, billingSplitLineCount, allocationLineIds } from '../../lib/contract-billing'
 import { contractSumToDate as calcContractSumToDate, totalCompletedToDate, contractCap, contractCapMessage } from '../../lib/contract-cap'
 import { CompanyPeoplePanel } from '../components/SubCompanyPeople'
 import ExpectedPayDateEditor from '../components/ExpectedPayDateEditor'
@@ -2028,38 +2028,25 @@ function JobDetailInner() {
   }
 
   async function applyBillingToAia(billing) {
-    // Try SOV lines first: billing_sov_lines → subcontract_sov_lines → subcontracts → budget_item_id
+    // Try SOV lines first: billing_sov_lines → subcontract_sov_lines → subcontracts
     const { data: sovLines } = await supabase
       .from('billing_sov_lines')
-      .select('amount, subcontract_sov_lines(subcontract_id, budget_item_id, subcontracts(budget_item_id))')
+      .select('amount, subcontract_sov_lines(subcontract_id, budget_item_id, subcontracts(budget_item_id, budget_allocations))')
       .eq('billing_submission_id', billing.id)
 
-    const byBudgetItem = {}
-    // Prompt 129: SOV lines whose subcontract has no main line are placed like the Budget tab
-    // (payAppNoMainLinePlacement: SOV line's own budget line, else the contract's split).
-    const addPlaced = placed => {
-      for (const [k, v] of Object.entries(placed)) byBudgetItem[k] = (byBudgetItem[k] || 0) + v
-    }
+    // Prompt 130: every billing is placed like the Budget tab (payAppBillingPlacement →
+    // placeSubBilling): SOV line's own budget line, else the contract's split, else its single
+    // main line. A stale main line never wins over the split.
+    let byBudgetItem = {}
     if (sovLines && sovLines.length > 0) {
-      const noMainLine = []
-      for (const l of sovLines) {
-        const budgetItemId = l.subcontract_sov_lines?.subcontracts?.budget_item_id
-        if (!budgetItemId) { noMainLine.push(l); continue }
-        byBudgetItem[budgetItemId] = (byBudgetItem[budgetItemId] || 0) + Number(l.amount || 0)
-      }
-      if (noMainLine.length) addPlaced(payAppNoMainLinePlacement({ billing, lines: noMainLine, contracts }))
+      byBudgetItem = payAppBillingPlacement({ billing, lines: sovLines, contracts })
     }
 
     // Fall back: match by sub_id first, then company_name
     if (Object.keys(byBudgetItem).length === 0) {
       const contract = (billing.sub_id && contracts.find(c => c.sub_id === billing.sub_id)) ||
         contracts.find(c => c.vendor_name && c.vendor_name.toLowerCase() === billing.company_name?.toLowerCase())
-      if (contract?.budget_item_id) {
-        byBudgetItem[contract.budget_item_id] = Number(billing.amount_billed || 0)
-      } else if (contract) {
-        // Prompt 129: split subcontract (no main line) — spread by its budget_allocations.
-        addPlaced(payAppNoMainLinePlacement({ billing, contract, contracts }))
-      }
+      if (contract) byBudgetItem = payAppBillingPlacement({ billing, contract, contracts })
     }
 
     // No automatic mapping found — open manual picker
@@ -4499,7 +4486,9 @@ ${sc.contract_number ? `<div class="block" style="margin-bottom:20px"><div class
       }
     }
     const validAllocs = normalizeBudgetAllocations(contractForm.budget_allocations)
-    const singleBudgetId = validAllocs.length === 1 ? validAllocs[0].budget_item_id : (contractForm.budget_item_id || null)
+    // Prompt 130: split over 2+ budget lines → no main line (never the leftover form value).
+    const splitLineCount = allocationLineIds({ budget_allocations: validAllocs }).length
+    const singleBudgetId = splitLineCount >= 2 ? null : validAllocs.length === 1 ? validAllocs[0].budget_item_id : (contractForm.budget_item_id || null)
     let bidProposalUrl = null
     if (contractBidFile) {
       const ext = contractBidFile.name.split('.').pop()
@@ -4593,7 +4582,9 @@ ${sc.contract_number ? `<div class="block" style="margin-bottom:20px"><div class
 
   async function updateContract() {
     const validAllocs = normalizeBudgetAllocations(editContractForm.budget_allocations)
-    const singleBudgetId = validAllocs.length === 1 ? validAllocs[0].budget_item_id : (editContractForm.budget_item_id || null)
+    // Prompt 130: split over 2+ budget lines → no main line (never the leftover form value).
+    const splitLineCount = allocationLineIds({ budget_allocations: validAllocs }).length
+    const singleBudgetId = splitLineCount >= 2 ? null : validAllocs.length === 1 ? validAllocs[0].budget_item_id : (editContractForm.budget_item_id || null)
     let bidProposalUrl = editContractForm.bid_proposal_url || null
     // Prompt 103: a new proposal file is Exhibit A, so PDF / image only (nothing uploaded or saved otherwise).
     const bidTypeErr = editContractBidFile ? exhibitFileTypeError(editContractBidFile.name, editContractBidFile.type) : null

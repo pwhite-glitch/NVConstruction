@@ -110,7 +110,8 @@ describe('job page source', () => {
       const body = fnBody(decl)
       expect(body).toMatch(/const validAllocs = normalizeBudgetAllocations\((editC|c)ontractForm\.budget_allocations\)/)
       expect(body).toContain('budget_allocations: validAllocs.length > 0 ? validAllocs : null')
-      expect(body).toContain('const singleBudgetId = validAllocs.length === 1 ? validAllocs[0].budget_item_id')
+      // Prompt 130: a 2+ line split sends null first; one allocation still sets the line.
+      expect(body).toContain('const singleBudgetId = splitLineCount >= 2 ? null : validAllocs.length === 1 ? validAllocs[0].budget_item_id')
     }
   })
 })

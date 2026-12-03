@@ -64,6 +64,13 @@ describe('subcontracts: only draft or active', () => {
     const two = validateSubcontract({ ...base, budget_allocations: [{ budget_item_id: 'b1', amount: 1 }, { budget_item_id: 'b2', amount: 2 }] }).row
     expect(two.budget_item_id).toBeNull()
     expect(linkedBudgetItemIds(two)).toEqual(['b1', 'b2'])
+    // Prompt 130: a stale budget_item_id in the body does not survive a 2+ allocation split.
+    const stale = validateSubcontract({ ...base, budget_item_id: 'b1', budget_allocations: [{ budget_item_id: 'b1', amount: 1 }, { budget_item_id: 'b2', amount: 2 }] }).row
+    expect(stale.budget_item_id).toBeNull()
+    expect(stale.budget_allocations).toEqual([{ budget_item_id: 'b1', amount: 1 }, { budget_item_id: 'b2', amount: 2 }])
+    expect(linkedBudgetItemIds(stale)).toEqual(['b1', 'b2'])
+    // One allocation still sets budget_item_id to that line, even over a different body id.
+    expect(validateSubcontract({ ...base, budget_item_id: 'b9', budget_allocations: [{ budget_item_id: 'b1', amount: 5 }] }).row.budget_item_id).toBe('b1')
     expect(linkedBudgetItemIds(validateSubcontract({ ...base, budget_item_id: 'b9' }).row)).toEqual(['b9'])
     expect(validateSubcontract({ ...base, budget_allocations: [{ budget_item_id: 'b1', amount: 0 }] }).error).toMatch(/amount/)
     expect(validateSubcontract({ ...base, budget_allocations: 'b1' }).error).toMatch(/array/)

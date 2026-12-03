@@ -1,7 +1,9 @@
 /**
  * Prompt 112 — warn (never block) when a sub billing's subcontract has no budget line.
- *  - billingLineWarning (lib/contract-billing.js): commercial = G703 parity (only
- *    subcontracts.budget_item_id places a billing); residential = unlinkedContracts test.
+ *  - billingLineWarning (lib/contract-billing.js): warns when the subcontract has no main
+ *    budget_item_id and no budget_allocations totalling > 0 (prompt 129: a split is placed by
+ *    contractShare on G703 and the Budget tab, so it no longer warns in either mode).
+ *    Commercial wording names the G703 line, residential the budget line.
  *  - Source checks: both draw screens show the "No budget line" pill and alert "Heads up"
  *    only after a successful add; no API route behaviour changes.
  */
@@ -35,16 +37,22 @@ describe('billingLineWarning', () => {
     expect(warn(sub(), cs, 'residential')).toBe('Subcontract Acme Dirt has no budget line — assign one so this billing lands on the right budget line.')
   })
 
-  test('explicit allocations only -> commercial allocations wording, residential no warning', () => {
+  test('explicit allocations only (positive total) -> no warning in either mode (prompt 129)', () => {
     const cs = [contract({ budget_allocations: [{ budget_item_id: 'BI1', amount: 500 }] })]
-    expect(warn(sub(), cs, 'commercial')).toBe("Subcontract Acme Dirt has budget allocations but no main budget line — the pay app won't place this billing automatically. Set the main line on the subcontract, or pick it on the pay app.")
+    expect(warn(sub(), cs, 'commercial')).toBe('')
     expect(warn(sub(), cs, 'residential')).toBe('')
   })
 
   test('SOV-derived allocations (commercial loadContracts merge) count as allocations', () => {
     // loadContracts puts SOV-line budget items into budget_allocations when there are no explicit ones.
     const cs = [contract({ budget_allocations: [{ budget_item_id: 'BI2', amount: 1200 }] })]
-    expect(warn(sub(), cs, 'commercial')).toMatch(/has budget allocations but no main budget line/)
+    expect(warn(sub(), cs, 'commercial')).toBe('')
+  })
+
+  test('zero-total allocations still warn with the no-budget-line wording (prompt 129)', () => {
+    const cs = [contract({ budget_allocations: [{ budget_item_id: 'BI1', amount: 0 }] })]
+    expect(warn(sub(), cs, 'commercial')).toBe('Subcontract Acme Dirt has no budget line — assign one so this billing lands on the right G703 line.')
+    expect(warn(sub(), cs, 'residential')).toBe('Subcontract Acme Dirt has no budget line — assign one so this billing lands on the right budget line.')
   })
 
   test('unassigned + pay-app fallback (first contract by sub_id) finds a lined contract -> no warning', () => {
@@ -99,8 +107,11 @@ describe('billingLineWarning', () => {
     ]
     const alloc = { bySubmission: { B1: { contractAmounts: { C1: 1, C2: 2 }, unassigned: false } } }
     const w = warn(sub(), cs, 'commercial', alloc)
-    expect(w).toBe("Subcontract A has budget allocations but no main budget line — the pay app won't place this billing automatically. Set the main line on the subcontract, or pick it on the pay app. Subcontract B has no budget line — assign one so this billing lands on the right G703 line.")
+    // Prompt 129: A is split (allocations total > 0) -> no sentence for it.
+    expect(w).toBe('Subcontract B has no budget line — assign one so this billing lands on the right G703 line.')
     expect(warn(sub(), cs, 'residential', alloc)).toBe('Subcontract B has no budget line — assign one so this billing lands on the right budget line.')
+    const cs2 = [contract({ id: 'C1', vendor_name: 'A' }), contract({ id: 'C2', vendor_name: 'B' })]
+    expect(warn(sub(), cs2, 'commercial', alloc)).toBe('Subcontract A has no budget line — assign one so this billing lands on the right G703 line. Subcontract B has no budget line — assign one so this billing lands on the right G703 line.')
   })
 })
 
@@ -112,7 +123,8 @@ describe('source checks', () => {
   test('pill component says "No budget line" with the full warning as title', () => {
     expect(pill).toMatch(/No budget line/)
     expect(pill).toMatch(/title=\{warning\}/)
-    expect(pill).toMatch(/if \(!warning\) return null/)
+    // Prompt 129: no warning -> the neutral Split chip (2+ lines) or nothing; never "No budget line".
+    expect(pill).toMatch(/if \(!warning\) \{[\s\S]*?if \(n < 2\) return null/)
   })
 
   test('both pages import billingLineWarning and the pill', () => {
@@ -124,7 +136,7 @@ describe('source checks', () => {
 
   test('commercial draw billing rows and Draw: select show the pill', () => {
     const drawRows = commercial.slice(commercial.indexOf('Billing submissions ({drawBillings.length})'))
-    expect(drawRows.slice(0, 2000)).toMatch(/<NoBudgetLinePill warning=\{billingLineWarning\(b, \{ contracts, alloc: billingAlloc \}\)\} \/>/)
+    expect(drawRows.slice(0, 2400)).toMatch(/<NoBudgetLinePill warning=\{billingLineWarning\(b, \{ contracts, alloc: billingAlloc \}\)\} splitLines=\{billingSplitLineCount\(b, \{ contracts, alloc: billingAlloc \}\)\} \/>/)
     const sel = commercial.slice(commercial.indexOf('— Unassigned —'))
     expect(sel.slice(0, 800)).toMatch(/\(b\.draw_request_id \|\| b\.status === 'approved'\) && \(\s*<NoBudgetLinePill/)
   })
@@ -139,7 +151,7 @@ describe('source checks', () => {
   })
 
   test('residential draw billings and "Add sub billings" lists show the residential pill; checkboxes not disabled', () => {
-    const uses = residential.match(/<NoBudgetLinePill warning=\{billingLineWarning\(b, \{ contracts, alloc: billingAlloc, mode: 'residential' \}\)\} \/>/g) || []
+    const uses = residential.match(/<NoBudgetLinePill warning=\{billingLineWarning\(b, \{ contracts, alloc: billingAlloc, mode: 'residential' \}\)\} splitLines=\{billingSplitLineCount\(b, \{ contracts, alloc: billingAlloc \}\)\} \/>/g) || []
     expect(uses.length).toBe(2)
     const add = residential.slice(residential.indexOf('Add sub billings'))
     expect(add.slice(0, 1500)).not.toMatch(/type="checkbox"[^>]*disabled/)

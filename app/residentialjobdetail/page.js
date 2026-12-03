@@ -20,7 +20,7 @@ import { buildDrawPackageHtml, buildOwnerDrawHtml, buildChangeOrderHtml, buildBi
 import { safePageTab, wrongPageHref } from '../../lib/job-links'
 import { safeFileName } from '../../lib/storage-path'
 import { JOB_DOC_CATEGORIES, docCategoryLabel } from '../../lib/job-docs'
-import { allocateJobBillings, billingLineWarning } from '../../lib/contract-billing'
+import { allocateJobBillings, billingLineWarning, billingSplitLineCount } from '../../lib/contract-billing'
 import { subBilledByLine, overageForLine, contractsBilledOver, unassignedOverage, unplacedSubOverage } from '../../lib/eac-forecast'
 import OverageLinePicker from '../components/OverageLinePicker'
 import NoBudgetLinePill from '../components/NoBudgetLinePill'
@@ -3535,7 +3535,7 @@ function ResidentialJobDetailInner() {
                                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                                   <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums' }}>${fmt(b.amount_billed)}</span>
                                   <span style={s.badge(statusColor[b.status] || 'gray')}>{b.status === 'pending' ? 'awaiting approval' : b.status}</span>
-                                  <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc, mode: 'residential' })} />
+                                  <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc, mode: 'residential' })} splitLines={billingSplitLineCount(b, { contracts, alloc: billingAlloc })} />
                                   {dr.status === 'open' && <button style={{ ...s.btnSmGray, fontSize: '12px' }} onClick={() => removeBillingFromDraw(b.id)}>Remove</button>}
                                 </div>
                               </div>
@@ -3549,7 +3549,7 @@ function ResidentialJobDetailInner() {
                                     <input type="checkbox" checked={drawAddBillingIds.includes(b.id)} onChange={e => setDrawAddBillingIds(ids => e.target.checked ? [...ids, b.id] : ids.filter(x => x !== b.id))} />
                                     <span style={{ fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{b.company_name}</span>
                                     {b.work_description ? <span style={{ fontSize: '12px', color: 'var(--nv-text-secondary)' }}>{b.work_description}</span> : null}
-                                    <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc, mode: 'residential' })} />
+                                    <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc, mode: 'residential' })} splitLines={billingSplitLineCount(b, { contracts, alloc: billingAlloc })} />
                                     <span style={{ fontSize: '14px', fontVariantNumeric: 'tabular-nums', marginLeft: 'auto' }}>${fmt(b.amount_billed)}</span>
                                   </label>
                                 ))}

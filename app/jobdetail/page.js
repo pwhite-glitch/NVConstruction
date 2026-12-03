@@ -8,7 +8,7 @@ import { authFetch } from '../../lib/client-fetch'
 import { isSubcontractSigned } from '../../lib/signing'
 import { safePageTab, wrongPageHref } from '../../lib/job-links'
 import { contractCommittedForItem } from '../../lib/residential-money'
-import { committedForBudgetLine, laborCostForLine, jobEacSummary, eacBlurAction, subBilledByLine, contractsBilledOver, contractOverage, overageLineFor, unassignedOverage, unplacedSubOverage } from '../../lib/eac-forecast'
+import { committedForBudgetLine, laborCostForLine, jobEacSummary, eacBlurAction, subBilledByLine, contractsBilledOver, contractOverage, overageLineFor, unassignedOverage, unplacedSubOverage, payAppNoMainLinePlacement } from '../../lib/eac-forecast'
 import OverageLinePicker from '../components/OverageLinePicker'
 import { openFile, openStorageFile, openHtml } from '../../lib/open-file'
 import { safeFileName } from '../../lib/storage-path'
@@ -31,7 +31,7 @@ import { shiftScreenLine } from '../../lib/aia-draw'
 import { isDrawBilling, primeAppLabel, primeAppsHeading, canCreatePrimeDraw, primeBillsSource, NO_SUB_DRAWS_HINT } from '../../lib/billing-type'
 import { rollupGeneralConditions } from '../../lib/gc-rollup'
 import { parseBudgetCsv, toInsertRows } from '../../lib/budget-csv'
-import { allocateJobBillings, cumulativeOnContract, contractsForSubmissionSub, billingLineWarning } from '../../lib/contract-billing'
+import { allocateJobBillings, cumulativeOnContract, contractsForSubmissionSub, billingLineWarning, billingSplitLineCount } from '../../lib/contract-billing'
 import { contractSumToDate as calcContractSumToDate, totalCompletedToDate, contractCap, contractCapMessage } from '../../lib/contract-cap'
 import { CompanyPeoplePanel } from '../components/SubCompanyPeople'
 import ExpectedPayDateEditor from '../components/ExpectedPayDateEditor'
@@ -2023,16 +2023,23 @@ function JobDetailInner() {
     // Try SOV lines first: billing_sov_lines → subcontract_sov_lines → subcontracts → budget_item_id
     const { data: sovLines } = await supabase
       .from('billing_sov_lines')
-      .select('amount, subcontract_sov_lines(subcontract_id, subcontracts(budget_item_id))')
+      .select('amount, subcontract_sov_lines(subcontract_id, budget_item_id, subcontracts(budget_item_id))')
       .eq('billing_submission_id', billing.id)
 
     const byBudgetItem = {}
+    // Prompt 129: SOV lines whose subcontract has no main line are placed like the Budget tab
+    // (payAppNoMainLinePlacement: SOV line's own budget line, else the contract's split).
+    const addPlaced = placed => {
+      for (const [k, v] of Object.entries(placed)) byBudgetItem[k] = (byBudgetItem[k] || 0) + v
+    }
     if (sovLines && sovLines.length > 0) {
+      const noMainLine = []
       for (const l of sovLines) {
         const budgetItemId = l.subcontract_sov_lines?.subcontracts?.budget_item_id
-        if (!budgetItemId) continue
+        if (!budgetItemId) { noMainLine.push(l); continue }
         byBudgetItem[budgetItemId] = (byBudgetItem[budgetItemId] || 0) + Number(l.amount || 0)
       }
+      if (noMainLine.length) addPlaced(payAppNoMainLinePlacement({ billing, lines: noMainLine, contracts }))
     }
 
     // Fall back: match by sub_id first, then company_name
@@ -2041,6 +2048,9 @@ function JobDetailInner() {
         contracts.find(c => c.vendor_name && c.vendor_name.toLowerCase() === billing.company_name?.toLowerCase())
       if (contract?.budget_item_id) {
         byBudgetItem[contract.budget_item_id] = Number(billing.amount_billed || 0)
+      } else if (contract) {
+        // Prompt 129: split subcontract (no main line) — spread by its budget_allocations.
+        addPlaced(payAppNoMainLinePlacement({ billing, contract, contracts }))
       }
     }
 
@@ -11661,7 +11671,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                                     )
                                   })()}
                                   <span style={s.coBadge(b.status)}>{sentenceLabel(b.status)}</span>
-                                  <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc })} />
+                                  <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc })} splitLines={billingSplitLineCount(b, { contracts, alloc: billingAlloc })} />
                                   {dr.status === 'open' && <button
                                     style={{ ...s.btnSmallRed, fontSize: '12px', padding: '3px 8px' }}
                                     onClick={async () => {
@@ -11925,7 +11935,7 @@ ${totalUnassignedOverage > 0 ? `<tr class="over"><td class="mono">—</td><td cl
                               ))}
                             </select>
                             {(b.draw_request_id || b.status === 'approved') && (
-                              <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc })} />
+                              <NoBudgetLinePill warning={billingLineWarning(b, { contracts, alloc: billingAlloc })} splitLines={billingSplitLineCount(b, { contracts, alloc: billingAlloc })} />
                             )}
                           </div>
                         )}

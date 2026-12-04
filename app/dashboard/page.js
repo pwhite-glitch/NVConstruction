@@ -36,6 +36,7 @@ import { estimatorSubFromSearch, estimateHrefFromPipeline } from '../../lib/esti
 import { jobHref, jobHrefById, isResidentialJob } from '../../lib/job-links'
 import { ownerDrawFunding, pctFunded } from '../../lib/owner-draws'
 import CashOutlookCard from '../components/CashOutlookCard'
+import { SHOW_CASH_OUTLOOK } from '../../lib/feature-flags'
 import { statusTone, pillStyle, pillClassName } from '../components/statusTones'
 import JobNumberHint from '../components/JobNumberHint'
 import { useJobNumbers, confirmJobNumberFree } from '../../lib/use-job-numbers'
@@ -4058,8 +4059,9 @@ ${planLinks.map(p => p.url
                 <div style={s.ovValue(pendingApps > 0 ? 'var(--nv-orange-text)' : null)}>{pendingApps}</div>
               </div>
             </div>
-            {/* Owner-only company cash outlook: its own Owner-gated fetch, not part of loadAll */}
-            {isPrincipal(profile?.role) && <CashOutlookCard />}
+            {/* Owner-only company cash outlook: its own Owner-gated fetch, not part of loadAll.
+                Prompt 131: hidden while SHOW_CASH_OUTLOOK (lib/feature-flags.js) is false. */}
+            {SHOW_CASH_OUTLOOK && isPrincipal(profile?.role) && <CashOutlookCard />}
             <p style={s.ovSectionTitle}>Billing Calendar</p>
           </>
         )}

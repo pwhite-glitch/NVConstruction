@@ -5,8 +5,17 @@
 // everyone else anyway. Planning date only — never unlocks or changes money.
 import { useState, useEffect } from 'react'
 import { authFetch } from '../../lib/client-fetch'
+import { SHOW_CASH_OUTLOOK } from '../../lib/feature-flags'
 
-export default function ExpectedPayDateEditor({ entity, id, value, onSaved, label = 'Expected pay', compact = false }) {
+// Prompt 131: hidden behind SHOW_CASH_OUTLOOK (lib/feature-flags.js). While the
+// flag is false nothing renders and no hooks run. Flip the flag to true to bring
+// the input back (call sites keep their Owner / status gates).
+export default function ExpectedPayDateEditor(props) {
+  if (!SHOW_CASH_OUTLOOK) return null
+  return <ExpectedPayDateEditorInner {...props} />
+}
+
+function ExpectedPayDateEditorInner({ entity, id, value, onSaved, label = 'Expected pay', compact = false }) {
   const [draft, setDraft] = useState(value || '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')

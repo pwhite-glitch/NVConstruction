@@ -36,6 +36,7 @@ import { allocateJobBillings, cumulativeOnContract, contractsForSubmissionSub, b
 import { contractSumToDate as calcContractSumToDate, totalCompletedToDate, contractCap, contractCapMessage } from '../../lib/contract-cap'
 import { CompanyPeoplePanel } from '../components/SubCompanyPeople'
 import ExpectedPayDateEditor from '../components/ExpectedPayDateEditor'
+import { SHOW_CASH_OUTLOOK } from '../../lib/feature-flags'
 import MeetingsTab from './MeetingsTab'
 import PaymentTypeSelector from './PaymentTypeSelector'
 import NewPOForm from './NewPOForm'
@@ -11935,8 +11936,8 @@ ${unassignedPOs.total > 0 ? `<tr><td class="mono">—</td><td>${escapeHtml(unass
                         {b.work_description && (
                           <div style={{ fontSize: '13px', color: 'var(--nv-text-primary)', marginTop: '4px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{b.work_description}</div>
                         )}
-                        {/* Owner-only planning date for the company cash outlook (approved, unpaid only) */}
-                        {isPrincipal(userRole) && b.status === 'approved' && !b.paid_at && (
+                        {/* Owner-only planning date for the company cash outlook (approved, unpaid only); Prompt 131: hidden while SHOW_CASH_OUTLOOK is false */}
+                        {SHOW_CASH_OUTLOOK && isPrincipal(userRole) && b.status === 'approved' && !b.paid_at && (
                           <div style={{ marginTop: '4px' }}>
                             <ExpectedPayDateEditor entity="billing_submission" id={b.id} value={b.expected_payment_date || ''} label="Planned pay date"
                               onSaved={v => setBillingSubmissions(prev => prev.map(x => x.id === b.id ? { ...x, expected_payment_date: v } : x))} />
@@ -15236,8 +15237,8 @@ ${unassignedPOs.total > 0 ? `<tr><td class="mono">—</td><td>${escapeHtml(unass
                           {primeAppLabel(a)}
                           {a.period_to && <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginLeft: '8px' }}>{new Date(a.period_to + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>}
                         </div>
-                        {/* Owner-only planning date for the company cash outlook; does not unlock or change the app */}
-                        {isPrincipal(userRole) && !a.payment_received && a.status !== 'draft' && (
+                        {/* Owner-only planning date for the company cash outlook; does not unlock or change the app. Prompt 131: hidden while SHOW_CASH_OUTLOOK is false */}
+                        {SHOW_CASH_OUTLOOK && isPrincipal(userRole) && !a.payment_received && a.status !== 'draft' && (
                           <div style={{ marginTop: '4px' }}>
                             <ExpectedPayDateEditor entity="aia_application" id={a.id} value={a.expected_payment_date || ''}
                               onSaved={v => setAiaApplications(prev => prev.map(x => x.id === a.id ? { ...x, expected_payment_date: v } : x))} />

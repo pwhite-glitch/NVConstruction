@@ -9,6 +9,7 @@ import { escapeHtml } from '../../lib/email'
 import { bucketize, outlookSummaryText, outlookViewState, NOTE_TEXT, WEEK_OPTIONS, DEFAULT_WEEKS, PO_PAY_DAYS } from '../../lib/cash-outlook'
 import ExpectedPayDateEditor from './ExpectedPayDateEditor'
 import { netColor } from './statusTones'
+import { SHOW_CASH_OUTLOOK } from '../../lib/feature-flags'
 
 const money = n => n === null || n === undefined ? '—' : (n < 0 ? '−' : '') + '$' + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
 const dayLabel = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -43,7 +44,15 @@ function Section({ title, items, subtitle, children, defaultOpen = false }) {
   )
 }
 
+// Prompt 131: hidden behind SHOW_CASH_OUTLOOK (lib/feature-flags.js). While the
+// flag is false the inner card never mounts, so no hooks run and
+// /api/cash-outlook is never fetched. Flip the flag to true to bring it back.
 export default function CashOutlookCard() {
+  if (!SHOW_CASH_OUTLOOK) return null
+  return <CashOutlookCardInner />
+}
+
+function CashOutlookCardInner() {
   const [state, setState] = useState({ status: 'loading', data: null, error: '' })
   const [weeks, setWeeks] = useState(DEFAULT_WEEKS)
   const [openingText, setOpeningText] = useState('')

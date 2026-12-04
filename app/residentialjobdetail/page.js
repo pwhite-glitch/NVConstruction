@@ -16,6 +16,7 @@ import CompanyCamLinkBar from '../components/CompanyCamLinkBar'
 import { amountsDiffer, packagedDrawTotal, packagedDrawToLenderLines, drawAwaitingBillings, approvedCOTotal, revisedContract, bankAmount, coBudgetDeltas, budgetContractCheck, signedDcAmount, approvedDcTotal, contractCommittedForItem, unlinkedContracts, contractRevisedValue } from '../../lib/residential-money'
 import { ownerDrawFunding, pctFunded, priorDrawnByLine, buildDrawSchedule, drawFundedAmount, isDrawEditable, round2, canUseOwnerDraws } from '../../lib/owner-draws'
 import ExpectedPayDateEditor from '../components/ExpectedPayDateEditor'
+import { SHOW_CASH_OUTLOOK } from '../../lib/feature-flags'
 import { buildDrawPackageHtml, buildOwnerDrawHtml, buildChangeOrderHtml, buildBillingWaiverHtml, buildCompletionReportHtml } from '../../lib/residential-print'
 import { safePageTab, wrongPageHref } from '../../lib/job-links'
 import { safeFileName } from '../../lib/storage-path'
@@ -4133,8 +4134,8 @@ function ResidentialJobDetailInner() {
                         </div>
                       </div>
                       {linkedDR && <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', marginTop: '8px' }}>Packaged Draw Request: {linkedDR.title} · ${fmt(linkedTotal)}</div>}
-                      {/* Owner-only planning date for the company cash outlook; does not change amounts, status or funding */}
-                      {isOwnerRole && d.status !== 'void' && (
+                      {/* Owner-only planning date for the company cash outlook; does not change amounts, status or funding. Prompt 131: hidden while SHOW_CASH_OUTLOOK is false */}
+                      {SHOW_CASH_OUTLOOK && isOwnerRole && d.status !== 'void' && (
                         <div style={{ marginTop: '8px' }}>
                           <ExpectedPayDateEditor entity="res_owner_draw" id={d.id} value={d.expected_payment_date || ''} label="Expected funding"
                             onSaved={v => setOwnerDraws(prev => prev.map(x => x.id === d.id ? { ...x, expected_payment_date: v } : x))} />

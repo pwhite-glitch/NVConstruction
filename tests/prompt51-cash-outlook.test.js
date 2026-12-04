@@ -570,16 +570,18 @@ describe('migration 047 and page wiring', () => {
 
   test('dashboard renders the card only for principals, outside loadAll', () => {
     const dash = read('app/dashboard/page.js')
-    expect(dash).toMatch(/\{isPrincipal\(profile\?\.role\) && <CashOutlookCard \/>\}/)
+    // Prompt 131: also hidden behind SHOW_CASH_OUTLOOK (lib/feature-flags.js)
+    expect(dash).toMatch(/\{SHOW_CASH_OUTLOOK && isPrincipal\(profile\?\.role\) && <CashOutlookCard \/>\}/)
     const loadAll = dash.slice(dash.indexOf('async function loadAll('), dash.indexOf('async function loadAll(') + 6000)
     expect(loadAll).not.toMatch(/cash-outlook|employees/)
   })
 
   test('job pages render the date editor only for principals', () => {
     const jd = read('app/jobdetail/page.js')
-    expect(jd).toMatch(/isPrincipal\(userRole\) && !a\.payment_received && a\.status !== 'draft' && \(\s*<div[^>]*>\s*<ExpectedPayDateEditor entity="aia_application"/)
-    expect(jd).toMatch(/isPrincipal\(userRole\) && b\.status === 'approved' && !b\.paid_at && \(\s*<div[^>]*>\s*<ExpectedPayDateEditor entity="billing_submission"/)
+    // Prompt 131: each is also hidden behind SHOW_CASH_OUTLOOK (lib/feature-flags.js)
+    expect(jd).toMatch(/\{SHOW_CASH_OUTLOOK && isPrincipal\(userRole\) && !a\.payment_received && a\.status !== 'draft' && \(\s*<div[^>]*>\s*<ExpectedPayDateEditor entity="aia_application"/)
+    expect(jd).toMatch(/\{SHOW_CASH_OUTLOOK && isPrincipal\(userRole\) && b\.status === 'approved' && !b\.paid_at && \(\s*<div[^>]*>\s*<ExpectedPayDateEditor entity="billing_submission"/)
     const rj = read('app/residentialjobdetail/page.js')
-    expect(rj).toMatch(/isOwnerRole && d\.status !== 'void' && \(\s*<div[^>]*>\s*<ExpectedPayDateEditor entity="res_owner_draw"/)
+    expect(rj).toMatch(/\{SHOW_CASH_OUTLOOK && isOwnerRole && d\.status !== 'void' && \(\s*<div[^>]*>\s*<ExpectedPayDateEditor entity="res_owner_draw"/)
   })
 })

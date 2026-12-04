@@ -1153,6 +1153,18 @@ function ItbPrepScreen({ pkg, plans, scopeItems, profile, onClose }) {
 
 // ── Invitations & Quotes ──────────────────────────────────────────────────────
 
+// JSON write to /api/bid-invitations or /api/bid-submissions → { error } (null on success).
+async function saveBidRecord(url, method, body) {
+  try {
+    const res = await authFetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok || json.error) return { error: json.error || `Save failed (${res.status}).` }
+    return { error: null }
+  } catch (e) {
+    return { error: e.message || 'Save failed.' }
+  }
+}
+
 function InvitationsSection({ bidId, pkg, plans, invitations, submissions, scopeItems, profile, reload, canEdit }) {
   const [itbOpen, setItbOpen] = useState(false)
   const [newEmail, setNewEmail] = useState('')
@@ -1171,14 +1183,17 @@ function InvitationsSection({ bidId, pkg, plans, invitations, submissions, scope
     submission: submissions.find(s => s.sub_email === inv.sub_email),
   }))
 
+  // Prompt 135: these three office writes go through service-role routes (live
+  // RLS allows SELECT only). The routes write live columns only — Company and
+  // Trade on an invitation, and Trade on a quote, are not stored. No email is sent.
   async function sendInvitation() {
     if (!newEmail.trim()) { setErr('Enter an email address.'); return }
     setSending(true); setErr('')
-    const { error } = await supabase.from('bid_invitations').insert({
+    const { error } = await saveBidRecord('/api/bid-invitations', 'POST', {
       bid_package_id: bidId, sub_email: newEmail.trim().toLowerCase(), sent_at: new Date().toISOString(),
       company_name: newCompany.trim() || null, trade: newTrade || null,
     })
-    if (error) { setErr(error.message); setSending(false); return }
+    if (error) { setErr(error); setSending(false); return }
     await reload()
     setNewEmail(''); setNewCompany(''); setNewTrade('')
     setSending(false)
@@ -1187,23 +1202,25 @@ function InvitationsSection({ bidId, pkg, plans, invitations, submissions, scope
   async function recordSubmission() {
     if (!subData.amount || isNaN(Number(subData.amount))) { setErr('Enter a valid amount.'); return }
     setSavingSub(true); setErr('')
-    const { error } = await supabase.from('bid_submissions').insert({
+    const { error } = await saveBidRecord('/api/bid-submissions', 'POST', {
       bid_package_id: bidId,
       sub_email: subForm.sub_email,
       company_name: subData.company_name || subForm.company_name || subForm.sub_email,
       amount: Number(subData.amount),
       trade: subData.trade || null,
-      status: 'pending',
+      notes: subData.notes || null,
       submitted_at: new Date().toISOString(),
     })
-    if (error) { setErr(error.message); setSavingSub(false); return }
+    if (error) { setErr(error); setSavingSub(false); return }
     await reload()
     setSubForm(null); setSubData({ company_name: '', amount: '', trade: '', notes: '' })
     setSavingSub(false)
   }
 
   async function setSubmissionStatus(subId, status) {
-    await supabase.from('bid_submissions').update({ status }).eq('id', subId)
+    setErr('')
+    const { error } = await saveBidRecord('/api/bid-submissions', 'PATCH', { id: subId, status })
+    if (error) { setErr(error); return }
     await reload()
   }
 

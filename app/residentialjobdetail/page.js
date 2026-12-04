@@ -50,7 +50,8 @@ import { canExportReports } from '../../lib/daily-report-export'
 import NewPOForm from '../jobdetail/NewPOForm'
 import EditPOForm from '../jobdetail/EditPOForm'
 import POInvoicesPanel, { usePOInvoices, POPaymentBadge, POPayerTag } from '../jobdetail/POInvoicesPanel'
-import { jobPOPayer } from '../../lib/po-invoices'
+import { jobPOPayer, poPaymentStatus, effectivePOPayer, STATUS_LABELS as PO_PAY_STATUS_LABELS } from '../../lib/po-invoices'
+import { confirmCoiForCompany } from '../../lib/coi-warning'
 import PaymentTypeSelector from '../jobdetail/PaymentTypeSelector' // eslint-disable-line no-unused-vars -- used inside the shared PO forms
 import { confirmPOEdit, editFormFromPO, RECEIVED_EDIT_WARNING, poDeleteConfirmMessage, canDeletePO, PO_CLOSED_LEGACY_LABEL } from '../../lib/po-edit-guards'
 import { isCommittedPO, poCommittedOnLine, unassignedCommittedPOs } from '../../lib/po-cash'
@@ -295,6 +296,7 @@ function ResidentialJobDetailInner() {
 
   // Billing
   const [billingSubmissions, setBillingSubmissions] = useState([])
+  const [togglingReadyToPay, setTogglingReadyToPay] = useState(null)
   const [drawRequests, setDrawRequests] = useState([])
   const [showCreateDraw, setShowCreateDraw] = useState(false)
   const [drawForm, setDrawForm] = useState({ title: '' })
@@ -320,6 +322,7 @@ function ResidentialJobDetailInner() {
   const [editPOFile, setEditPOFile] = useState(null)
   // PO vendor invoices / Ready to pay (prompt 99, migration 082)
   const poInv = usePOInvoices(id)
+  const [poPayFilter, setPOPayFilter] = useState('')
   const [editingCostId, setEditingCostId] = useState(null)
   const [editCostForm, setEditCostForm] = useState({})
   // Inline amount errors (lib/dc-amount.js): add-cost form and the edit form.
@@ -1225,6 +1228,23 @@ function ResidentialJobDetailInner() {
     else if (status === 'approved' && result.waiverSent) flash(true, 'Approved. Approval email and lien waiver sent to the sub.')
     if (result.untagged) flash(true, 'Rejected and taken off the draw request.')
     await Promise.all([loadBillingSubmissions(), ...(result.untagged ? [loadDrawRequests()] : [])])
+  }
+
+  // Prompt 138: same Ready to pay toggle as commercial (billing-entry PATCH decides permissions).
+  // Billing company: its company_name, else the linked subcontract's vendor.
+  const billingCoiCompany = b => String(b?.company_name || '').trim() || (b?.sub_id && contracts.find(c => c.sub_id === b.sub_id)?.vendor_name) || ''
+
+  async function toggleReadyToPay(billingId, current) {
+    const bill = billingSubmissions.find(x => x.id === billingId)
+    // Same COI warning as commercial (lib/coi-warning.js 'ready' action; fails open)
+    if (!current && !confirmCoiForCompany(subDirectory, billingCoiCompany(bill), 'ready')) return
+    setTogglingReadyToPay(billingId)
+    const r = await fetchJson(authFetch, '/api/billing-entry', jsonInit('PATCH', { id: billingId, ready_to_pay: !current }))
+    if (!r.ok) alert('Could not change ready to pay: ' + r.error)
+    else if (r.data?.readyToPayEmailError) alert(`Marked ready to pay. The office email did not send: ${r.data.readyToPayEmailError}`)
+    else if (r.data?.readyToPayFyiError) alert(`Marked ready to pay. The office FYI email did not send: ${r.data.readyToPayFyiError}`)
+    setTogglingReadyToPay(null)
+    await loadBillingSubmissions()
   }
 
   // Send (or resend) the conditional lien waiver for an approved billing.
@@ -3156,7 +3176,17 @@ function ResidentialJobDetailInner() {
               <div style={s.card}>
                 {poLoadError && <div style={{ ...s.errMsg, marginBottom: '10px' }}>Purchase orders could not load — refresh to try again.</div>}
                 {!poLoadError && purchaseOrders.length === 0 && <p style={{ color: 'var(--nv-text-secondary)', fontSize: '14px', margin: 0 }}>No purchase orders yet. Click "+ New PO" to create one.</p>}
-                {purchaseOrders.map(po => {
+                {poInv.migrationMissing && purchaseOrders.length > 0 && <p style={{ color: 'var(--nv-yellow)', fontSize: '13px', margin: '0 0 8px' }}>Payment tracking (vendor invoices / Ready to pay) needs database migration 082.</p>}
+                {!poInv.migrationMissing && purchaseOrders.length > 0 && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Payment status:</span>
+                    <select style={{ ...s.input, width: 'auto', padding: '5px 8px', fontSize: '13px' }} value={poPayFilter} onChange={e => setPOPayFilter(e.target.value)}>
+                      <option value="">All</option>
+                      {['no_invoice', 'needs_approval', 'ready_to_pay', 'paid', 'owner_to_pay', 'paid_by_owner'].map(k => <option key={k} value={k}>{PO_PAY_STATUS_LABELS[k]}</option>)}
+                    </select>
+                  </div>
+                )}
+                {purchaseOrders.filter(po => !poPayFilter || poPaymentStatus(poInv.byPO[po.id] || [], effectivePOPayer(po, job)) === poPayFilter).map(po => {
                   const isExpanded = expandedPOId === po.id
                   const bi = budgetItems.find(b => b.id === po.budget_item_id)
                   const dr = po.draw_request_id ? drawRequests.find(d => d.id === po.draw_request_id) : null
@@ -3429,6 +3459,7 @@ function ResidentialJobDetailInner() {
                             <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)' }}>{b.company_name}</div>
                             <div style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>{period}{b.work_description ? ' · ' + b.work_description : ''}</div>
                             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
+                              {b.ready_to_pay && <span style={chipStyle('ready')} className={pillClassName('ready')}>Ready to pay</span>}
                               {b.lien_waiver_signed_at
                                 ? <span style={chipStyle('approved')} className={pillClassName('approved')}>Waiver signed</span>
                                 : b.status === 'approved' && b.lien_waiver_sent_at ? <span style={chipStyle('pending')} className={pillClassName('pending')}>Waiver sent</span>
@@ -3448,6 +3479,16 @@ function ResidentialJobDetailInner() {
                               <button onClick={() => updateBillingStatus(b.id, 'approved')} style={s.btnGreen}>Approve</button>
                               <button onClick={() => updateBillingStatus(b.id, 'rejected')} style={s.btnRed}>Reject</button>
                             </>)}
+                            {b.status === 'approved' && (
+                              <button
+                                title={b.ready_to_pay ? 'Mark as not ready' : 'Mark as ready to pay'}
+                                disabled={togglingReadyToPay === b.id}
+                                onClick={() => toggleReadyToPay(b.id, b.ready_to_pay)}
+                                style={{ ...s.btnSmall, fontSize: '12px', padding: '4px 10px', opacity: togglingReadyToPay === b.id ? 0.5 : 1 }}
+                              >
+                                {b.ready_to_pay ? 'Ready to pay' : 'Mark ready to pay'}
+                              </button>
+                            )}
                             {b.doc_url && <button style={s.btnSmGray} title="Open the sub's invoice" onClick={() => openStorageFile(supabase, 'billing-docs', b.doc_url, 3600).then(u => { if (!u) alert('Could not open the invoice.') })}>Invoice</button>}
                             {b.lien_waiver_signed_at && <button style={s.btnSmGray} onClick={() => viewBillingWaiver(b)}>View Waiver</button>}
                             {b.status === 'approved' && !b.lien_waiver_signed_at && isOffice && (

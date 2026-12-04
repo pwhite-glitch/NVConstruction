@@ -367,7 +367,8 @@ describe('prompt127 A: print / PDF / email untouched', () => {
 describe('prompt127 A: JSX event handlers unchanged (styling only)', () => {
   const KEYS = ['onClick', 'onChange', 'onSubmit', 'onKeyDown', 'onFocus', 'onBlur', 'onMouseEnter', 'onMouseLeave', 'onDrop', 'onDragOver', 'onDragStart', 'onDragEnd', 'onDragLeave', 'onError']
   const total = src => KEYS.reduce((a, k) => a + (src.match(new RegExp(`\\b${k}\\s*=`, 'g')) || []).length, 0)
-  const BASE = { 'app/jobdetail/page.js': 809, 'app/residentialjobdetail/page.js': 280, 'app/admin/page.js': 114, 'app/components/DevRoleSwitcher.js': 7, 'app/components/ActionsMenu.js': 6, 'app/layout.js': 0, 'app/components/statusTones.js': 0 }
+  // Prompt 138: +1 onClick (Mark ready to pay), +1 onChange (PO payment filter)
+  const BASE = { 'app/jobdetail/page.js': 809, 'app/residentialjobdetail/page.js': 282, 'app/admin/page.js': 114, 'app/components/DevRoleSwitcher.js': 7, 'app/components/ActionsMenu.js': 6, 'app/layout.js': 0, 'app/components/statusTones.js': 0 }
   for (const [rel, n] of Object.entries(BASE)) test(`${rel}: ${n}`, () => expect(total(read(rel))).toBe(n))
 })
 
@@ -972,7 +973,8 @@ describe('prompt127 C: print / PDF / email untouched; handlers unchanged across 
     'app/owner/page.js': 8,
     'app/portal/[token]/page.js': 3,
     'app/register/page.js': 12,
-    'app/residentialjobdetail/page.js': 280,
+    // Prompt 138: +1 onClick (Mark ready to pay), +1 onChange (PO payment filter)
+    'app/residentialjobdetail/page.js': 282,
     'app/sales/MbCommissionTabs.js': 11,
     'app/sales/[id]/MbWorkflowPanel.js': 17,
     'app/sales/[id]/page.js': 110,

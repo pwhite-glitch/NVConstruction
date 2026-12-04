@@ -217,8 +217,9 @@ describe('9. source checks', () => {
     expect(fn.indexOf('readyToPayFyiError')).toBeLessThan(fn.indexOf('setTogglingReadyToPay(null)'))
   })
 
-  test('residential and admin pages have no FYI (or check-email) alert', () => {
-    for (const f of ['app/residentialjobdetail/page.js', 'app/admin/page.js']) {
+  // Prompt 138: residential now intentionally carries both alerts (tests/prompt138-residential-ready-to-pay.test.js)
+  test('admin page has no FYI (or check-email) alert', () => {
+    for (const f of ['app/admin/page.js']) {
       const src = read(f)
       expect(src).not.toMatch(/readyToPayFyiError/)
       expect(src).not.toMatch(/readyToPayEmailError/)

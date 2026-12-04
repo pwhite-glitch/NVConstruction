@@ -319,10 +319,11 @@ describe('prompt125: JSX event handlers unchanged (styling only)', () => {
     expect(c).toEqual({ onClick: 407, onChange: 369, onSubmit: 13, onKeyDown: 4, onFocus: 5, onBlur: 3, onMouseEnter: 1, onMouseLeave: 1, onDrop: 1, onDragOver: 1, onDragStart: 1, onDragEnd: 1, onDragLeave: 1, onError: 1 })
     expect(total(c)).toBe(809)
   })
-  test('app/residentialjobdetail/page.js: 280', () => {
+  // Prompt 138: +1 onClick (Mark ready to pay), +1 onChange (PO payment filter)
+  test('app/residentialjobdetail/page.js: 282', () => {
     const c = count(residential)
-    expect(c).toEqual({ onClick: 165, onChange: 112, onSubmit: 2, onKeyDown: 1 })
-    expect(total(c)).toBe(280)
+    expect(c).toEqual({ onClick: 166, onChange: 113, onSubmit: 2, onKeyDown: 1 })
+    expect(total(c)).toBe(282)
   })
   test('app/admin/page.js: 114 (not touched)', () => {
     const c = count(admin)

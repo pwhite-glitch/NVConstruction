@@ -372,9 +372,12 @@ export default function Submit() {
     return list
   }
 
+  // Prompt 137: through /api/submit-quote (bid_packages is staff-only under RLS, so a
+  // browser select returned the invites without their package). The email argument is
+  // kept for existing callers; the server matches the signed-in sub.
   async function loadBidInvitations(email) {
-    const { data } = await supabase.from('bid_invitations').select('*, bid_packages(*), bid_submissions(*)').ilike('sub_email', email).order('sent_at', { ascending: false })
-    setBidInvitations(data || [])
+    const r = await fetchJson(authFetch, '/api/submit-quote')
+    setBidInvitations(r.ok ? (r.data?.invitations || []) : [])
   }
 
   async function loadMyRfis() {
@@ -545,12 +548,12 @@ export default function Submit() {
     }
   }
 
+  // Prompt 137: plans, the caller's own bid, and the 'invited' → 'viewed' mark all come
+  // from /api/submit-quote (live RLS: bid_plans staff-only, no UPDATE on bid_invitations).
   async function loadBidPackageDetail(bidPackageId) {
-    const { data: plans } = await supabase.from('bid_plans').select('*').eq('bid_package_id', bidPackageId).order('uploaded_at')
-    const { data: myBid } = await supabase.from('bid_submissions').select('*').eq('bid_package_id', bidPackageId).eq('sub_id', user.id).maybeSingle()
-    setBidPackageDetails(prev => ({ ...prev, [bidPackageId]: { plans: plans || [], myBid } }))
-    // mark as viewed if still 'invited'
-    await supabase.from('bid_invitations').update({ status: 'viewed' }).eq('bid_package_id', bidPackageId).ilike('sub_email', user.email).eq('status', 'invited')
+    const r = await fetchJson(authFetch, `/api/submit-quote?id=${encodeURIComponent(bidPackageId)}`)
+    if (!r.ok) return
+    setBidPackageDetails(prev => ({ ...prev, [bidPackageId]: { plans: r.data?.plans || [], myBid: r.data?.myBid || null } }))
   }
 
   // Tap-safe: window reserved in the click turn, signed URL fetched inside the getter.
@@ -570,30 +573,37 @@ export default function Submit() {
   async function submitBid(bidPackageId) {
     if (!bidSubmitForm.amount) return
     setSubmittingBidFor(bidPackageId)
-    let doc_url = null
-    if (bidFile) {
-      const path = `${bidPackageId}/${user.id}-${Date.now()}-${bidFile.name}`
-      const { error: upErr } = await supabase.storage.from('bid-docs').upload(path, bidFile)
-      if (!upErr) doc_url = path
-    }
-    const { error } = await supabase.from('bid_submissions').insert({
-      bid_package_id: bidPackageId,
-      sub_id: user.id,
-      sub_email: user.email.toLowerCase(),
-      company_name: profile?.company_name || 'Unknown',
-      amount: parseFloat(bidSubmitForm.amount),
-      notes: bidSubmitForm.notes || null,
-      doc_url,
-    })
-    if (!error) {
-      await supabase.from('bid_invitations').update({ status: 'submitted' }).eq('bid_package_id', bidPackageId).ilike('sub_email', user.email)
+    try {
+      // Prompt 137: the quote (and the optional estimate upload, to a server-chosen
+      // bid-docs path) goes through /api/submit-quote. Live RLS has no INSERT on
+      // bid_submissions and no UPDATE on bid_invitations for a sub.
+      let doc_url = null
+      if (bidFile) {
+        const urlRes = await fetchJson(authFetch, '/api/submit-quote', jsonInit('POST', { action: 'upload-url', bid_package_id: bidPackageId, file_name: bidFile.name }))
+        if (!urlRes.ok || !urlRes.data?.signedUrl || !urlRes.data?.path) throw new Error(urlRes.ok ? 'Could not get an upload URL for the estimate.' : urlRes.error)
+        const up = await putToSignedUrl(fetch, urlRes.data.signedUrl, bidFile)
+        if (!up.ok) throw new Error(up.error)
+        doc_url = urlRes.data.path
+      }
+      const r = await fetchJson(authFetch, '/api/submit-quote', jsonInit('POST', {
+        action: 'submit',
+        bid_package_id: bidPackageId,
+        amount: parseFloat(bidSubmitForm.amount),
+        notes: bidSubmitForm.notes || null,
+        doc_url,
+      }))
+      if (!r.ok) throw new Error(r.error || 'Could not submit your bid.')
       await notifyBidSubmitted(bidPackageId)
       await loadBidPackageDetail(bidPackageId)
       await loadBidInvitations(user.email)
       setBidSubmitForm({ amount: '', notes: '' })
       setBidFile(null)
+      if (r.data?.warning) alert(r.data.warning)
+    } catch (err) {
+      alert(err?.message || 'Could not submit your bid.')
+    } finally {
+      setSubmittingBidFor(null)
     }
-    setSubmittingBidFor(null)
   }
 
   async function loadMyContracts(userId, companyId, companyName) {

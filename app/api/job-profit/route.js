@@ -207,6 +207,8 @@ export async function POST(request) {
       // on no budget line (split contract with no pick + untied sub billings past the sub's
       // contracts). The 'no_line' part is an unlinked contract, already counted below at
       // max(revised, billed), so it is taken back out here (no double count).
+      // Prompt 139: totals.costEac already includes non-draft POs with no budget line
+      // (totals.unassignedPOs), so they are not added again below.
       let totalEac = totals.costEac - totals.unassignedOverageNoLine
       const totalRevenue = totals.revenue
 

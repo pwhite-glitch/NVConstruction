@@ -81,6 +81,7 @@ import { findDuplicateBillings, duplicateTooltip, duplicateDate, duplicateMoney 
 import { signedWaiverTerms, throughLabel, safeSignatureSrc, LEGACY_WAIVER_NOTE, waiverTermChanges } from '../../lib/lien-waiver-terms'
 import { escapeHtml } from '../../lib/email'
 import { poCashOutByMonth, poPaidOutByMonth, summarizeOwnerCheckPOs, isCommittedPO, unassignedCommittedPOs, isMissingPoLinkColumn } from '../../lib/po-cash'
+import { completionReportPOs, dcsAfterPOLinks, purchaseOrdersSectionHtml } from '../../lib/completion-report-pos'
 import { contractTimeSummary, weatherDelayCount, parseDaysAdded, formatDaysAdded, DAYS_ADDED_NEEDS_069 } from '../../lib/contract-time'
 import { buildWeatherDayLogHtml } from '../../lib/weather-day-log-print'
 import { writeWithMissingColumnRetry, isMissingColumnError } from '../../lib/missing-column-retry'
@@ -6910,13 +6911,35 @@ ${attachmentHtml}
         { data: aiaApps },
         { data: budgets },
         { data: primeCOData },
+        poRes,
+        invRes,
       ] = await Promise.all([
         supabase.from('billing_submissions').select('*').eq('job_id', id).eq('status', 'approved').order('company_name'),
         supabase.from('direct_costs').select('*').eq('job_id', id).eq('status', 'approved').order('cost_date'),
         supabase.from('aia_applications').select('*').eq('job_id', id).order('app_number'),
         supabase.from('budget_items').select('*').eq('job_id', id).order('cost_code'),
         supabase.from('prime_change_orders').select('*').eq('job_id', id).eq('status', 'approved'),
+        // Prompt 139: the report loads its own POs / PO invoices (page state only fills on some tabs).
+        fetchJson(authFetch, `/api/purchase-orders?job_id=${id}`),
+        fetchJson(authFetch, `/api/po-invoices?job_id=${id}`),
       ])
+      // A failed PO load must not block the report: it says so in red and leaves POs out.
+      const poLoadError = !poRes.ok || !Array.isArray(poRes.data?.purchase_orders) ? (poRes.error || 'could not load') : ''
+      const reportPOs = poLoadError ? [] : poRes.data.purchase_orders
+      // 082 not applied -> migration_required: no invoices (not an error). A real invoice error
+      // keeps PO amounts only; the max() rule just has no invoice side.
+      const reportInvoices = invRes.ok && !invRes.data?.migration_required ? (invRes.data?.invoices || []) : []
+      // Pre-067 (no direct_costs.purchase_order_id): nothing can be excluded; the PO section says so.
+      let linkMissing = false
+      if (dcs && dcs.length > 0) linkMissing = !('purchase_order_id' in dcs[0])
+      else {
+        const { error: linkErr } = await supabase.from('direct_costs').select('purchase_order_id').eq('job_id', id).limit(1)
+        linkMissing = isMissingPoLinkColumn(linkErr)
+      }
+      const poReport = completionReportPOs({ purchaseOrders: reportPOs, directCosts: dcs || [], poInvoices: reportInvoices, job, budgetItemIds: (budgets || []).map(b => b.id) })
+      // Approved DCs linked to a committed PO are counted through the PO, not again as direct costs.
+      const dcsNet = dcsAfterPOLinks(dcs || [], poReport)
+      const poTotal = poReport.total
 
       const fmt = n => '$' + Math.abs(Number(n || 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
       const fmtSigned = n => (n < 0 ? '-' : '') + fmt(n)
@@ -6937,9 +6960,9 @@ ${attachmentHtml}
       // Sum received via AIA: calculate from the apps that were payment_received
       // We'll compute received total from billing submissions as a proxy, plus direct costs
       const subCostsTotal = (billings || []).reduce((a, b) => a + Number(b.amount_billed || 0), 0)
-      const dcTotal = (dcs || []).reduce((a, c) => a + (c.is_credit ? -1 : 1) * Number(c.amount || 0), 0)
+      const dcTotal = dcsNet.reduce((a, c) => a + (c.is_credit ? -1 : 1) * Number(c.amount || 0), 0)
       const laborTotal = laborAllocations.reduce((a, al) => a + allocCost(al), 0)
-      const totalCosts = subCostsTotal + dcTotal + laborTotal
+      const totalCosts = subCostsTotal + dcTotal + poTotal + laborTotal
 
       // Group subs
       const subMap = {}
@@ -6950,14 +6973,14 @@ ${attachmentHtml}
 
       // Group direct costs by category
       const dcByCategory = {}
-      ;(dcs || []).forEach(c => {
+      ;dcsNet.forEach(c => {
         if (!dcByCategory[c.category]) dcByCategory[c.category] = 0
         dcByCategory[c.category] += (c.is_credit ? -1 : 1) * Number(c.amount || 0)
       })
 
       // Budget vs actual per line
       const dcByBudgetItem = {}
-      ;(dcs || []).forEach(c => {
+      ;dcsNet.forEach(c => {
         if (c.budget_item_id) {
           if (!dcByBudgetItem[c.budget_item_id]) dcByBudgetItem[c.budget_item_id] = 0
           dcByBudgetItem[c.budget_item_id] += (c.is_credit ? -1 : 1) * Number(c.amount || 0)
@@ -7073,6 +7096,8 @@ ${Object.keys(subMap).length > 0 ? `
   </table>
 </div>` : ''}
 
+${purchaseOrdersSectionHtml(poReport, { fmt, linkMissing, loadError: poLoadError })}
+
 ${Object.keys(dcByCategory).length > 0 ? `
 <div class="section">
   <div class="section-title">Direct Costs — ${fmt(dcTotal)} approved</div>
@@ -7083,6 +7108,7 @@ ${Object.keys(dcByCategory).length > 0 ? `
       <tr class="subtotal"><td>Total direct costs</td><td class="r">${fmt(dcTotal)}</td></tr>
     </tbody>
   </table>
+  ${poReport.excludedDcTotal !== 0 ? `<p style="font-size:10.5px;color:#888;margin-top:8px">Excludes ${fmt(poReport.excludedDcTotal)} linked to purchase orders</p>` : ''}
 </div>` : ''}
 
 <div class="section">
@@ -7091,6 +7117,8 @@ ${Object.keys(dcByCategory).length > 0 ? `
     <span class="k">Contract sum to date (revenue)</span><span class="v">${fmt(contractSumToDate)}</span>
     <span class="k">Subcontractor costs</span><span class="v">(${fmt(subCostsTotal)})</span>
     <span class="k">Direct costs</span><span class="v">(${fmt(dcTotal)})</span>
+    ${poTotal > 0 ? `<span class="k">Purchase orders</span><span class="v">(${fmt(poTotal)})</span>` : ''}
+    ${poReport.ownerTotal > 0 ? `<span class="k" style="color:#888;padding-left:12px">incl. Paid by owner</span><span class="v" style="color:#888">(${fmt(poReport.ownerTotal)})</span>` : ''}
     ${laborTotal > 0 ? `<span class="k">Labor costs</span><span class="v">(${fmt(laborTotal)})</span>` : ''}
     <span class="k total-row ${grossProfit >= 0 ? 'highlight' : 'loss'}">Gross profit</span><span class="v total-row ${grossProfit >= 0 ? 'highlight' : 'loss'}">${fmtSigned(grossProfit)}</span>
     <span class="k">Gross margin</span><span class="v">${grossMargin.toFixed(1)}%</span>
@@ -7106,6 +7134,7 @@ ${(budgets || []).length > 0 ? `
       <th class="r">Owner Budget</th>
       <th class="r">Sub Cost (AIA)</th>
       <th class="r">Direct Costs</th>
+      <th class="r">Purchase Orders</th>
       <th class="r">Total Actual</th>
       <th class="r">Variance</th>
     </tr></thead>
@@ -7114,7 +7143,8 @@ ${(budgets || []).length > 0 ? `
         const ownerAmt = Number(b.owner_amount ?? b.budget_amount ?? 0)
         const subAmt = subByBudgetItem[b.id] || 0
         const dcAmt = dcByBudgetItem[b.id] || 0
-        const actual = subAmt + dcAmt
+        const poAmt = poReport.byLine[b.id] || 0
+        const actual = subAmt + dcAmt + poAmt
         const variance = ownerAmt - actual
         const over = variance < 0
         return `<tr>
@@ -7123,15 +7153,18 @@ ${(budgets || []).length > 0 ? `
           <td class="r">${ownerAmt > 0 ? fmt(ownerAmt) : '<span style="color:#ccc">—</span>'}</td>
           <td class="r">${subAmt > 0 ? fmt(subAmt) : '<span style="color:#ccc">—</span>'}</td>
           <td class="r">${dcAmt > 0 ? fmt(dcAmt) : '<span style="color:#ccc">—</span>'}</td>
+          <td class="r">${poAmt > 0 ? fmt(poAmt) : '<span style="color:#ccc">—</span>'}</td>
           <td class="r">${actual > 0 ? fmt(actual) : '<span style="color:#ccc">—</span>'}</td>
           <td class="r ${over ? 'red' : ''}" style="${over ? 'color:#cc0000' : 'color:#1a7a3a'}">${ownerAmt > 0 || actual > 0 ? (over ? '-' : '+') + fmt(Math.abs(variance)) : '—'}</td>
         </tr>`
       }).join('')}
+      ${poReport.unassigned.count > 0 ? `<tr><td></td><td>Unassigned purchase orders (${poReport.unassigned.count} with no budget line)</td><td class="r"></td><td class="r"></td><td class="r"></td><td class="r">${fmt(poReport.unassigned.total)}</td><td class="r">${fmt(poReport.unassigned.total)}</td><td class="r">—</td></tr>` : ''}
       <tr class="subtotal">
         <td></td><td>Totals</td>
         <td class="r">${fmt((budgets || []).reduce((a, b) => a + Number(b.owner_amount ?? b.budget_amount ?? 0), 0))}</td>
         <td class="r">${fmt(Object.values(subByBudgetItem).reduce((a, v) => a + v, 0))}</td>
         <td class="r">${fmt(Object.values(dcByBudgetItem).reduce((a, v) => a + v, 0))}</td>
+        <td class="r">${fmt(Object.values(poReport.byLine).reduce((a, v) => a + v, 0))}</td>
         <td class="r">${fmt(totalCosts)}</td>
         <td class="r ${grossProfit >= 0 ? 'green' : 'red'}">${grossProfit >= 0 ? '+' : '-'}${fmt(Math.abs(grossProfit))}</td>
       </tr>
@@ -9220,6 +9253,7 @@ ${unassignedPOs.total > 0 ? `<tr><td class="mono">—</td><td>${escapeHtml(unass
                 items: budgetItems, directCosts, isProfitItem,
                 committedFor: item => committedForItem(item.id),
                 contracts, subCOs: allCOs, billed: subBilled, submissions: billingSubmissions, billingLines: jobBillingLines, alloc: billingAlloc,
+                purchaseOrders,
               })
               const hdr = { fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', textAlign: 'right' }
               const col = { display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr 1.2fr 1fr 1fr', gap: '8px', padding: '8px 12px' }
@@ -9303,6 +9337,7 @@ ${unassignedPOs.total > 0 ? `<tr><td class="mono">—</td><td>${escapeHtml(unass
                       Includes ${fmtCents(T.unassignedOverage)} overage not on a budget line
                     </p>
                   )}
+                  {T.unassignedPOs > 0 && (<p style={{ fontSize: '13px', color: 'var(--nv-text-secondary)', margin: '0.5rem 0 0', textAlign: 'right' }}>Includes ${fmtCents(T.unassignedPOs)} of purchase orders not on a budget line</p>)}
                   {forecastRows.some(r => r.profit) && (
                     <p style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', margin: '0.5rem 0 0', textAlign: 'right' }}>
                       Cost variance and EAC exclude profit line items. Proj. profit = revenue − cost EAC.

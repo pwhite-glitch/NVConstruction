@@ -82,6 +82,7 @@ import { signedWaiverTerms, throughLabel, safeSignatureSrc, LEGACY_WAIVER_NOTE, 
 import { escapeHtml } from '../../lib/email'
 import { poCashOutByMonth, poPaidOutByMonth, summarizeOwnerCheckPOs, isCommittedPO, unassignedCommittedPOs, isMissingPoLinkColumn } from '../../lib/po-cash'
 import { completionReportPOs, dcsAfterPOLinks, purchaseOrdersSectionHtml } from '../../lib/completion-report-pos'
+import { laborAllocWeeks, laborAllocWeeklyRate, laborAllocCost, completionReportLabor, laborWarningHtml } from '../../lib/completion-report-labor'
 import { contractTimeSummary, weatherDelayCount, parseDaysAdded, formatDaysAdded, DAYS_ADDED_NEEDS_069 } from '../../lib/contract-time'
 import { buildWeatherDayLogHtml } from '../../lib/weather-day-log-print'
 import { writeWithMissingColumnRetry, isMissingColumnError } from '../../lib/missing-column-retry'
@@ -4342,20 +4343,12 @@ ${sc.contract_number ? `<div class="block" style="margin-bottom:20px"><div class
     setLaborLoaded(true)
   }
 
-  function allocWeeks(alloc) {
-    const ms = new Date(alloc.end_date) - new Date(alloc.start_date)
-    return Math.max(0, Math.round(ms / (7 * 24 * 60 * 60 * 1000) * 10) / 10)
-  }
+  // Prompt 140: the Labor tab and the completion report share lib/completion-report-labor math.
+  function allocWeeks(alloc) { return laborAllocWeeks(alloc) }
 
-  function allocWeeklyRate(alloc) {
-    const e = alloc.employees
-    if (!e) return 0
-    return Number(e.weekly_salary || 0) + Number(e.weekly_truck || 0) + Number(e.weekly_healthcare || 0) + Number(e.weekly_taxes || 0)
-  }
+  function allocWeeklyRate(alloc) { return laborAllocWeeklyRate(alloc) }
 
-  function allocCost(alloc) {
-    return allocWeeklyRate(alloc) * allocWeeks(alloc)
-  }
+  function allocCost(alloc) { return laborAllocCost(alloc) }
 
   function allocDrawn(alloc) {
     const today = new Date()
@@ -6913,6 +6906,7 @@ ${attachmentHtml}
         { data: primeCOData },
         poRes,
         invRes,
+        laborRes,
       ] = await Promise.all([
         supabase.from('billing_submissions').select('*').eq('job_id', id).eq('status', 'approved').order('company_name'),
         supabase.from('direct_costs').select('*').eq('job_id', id).eq('status', 'approved').order('cost_date'),
@@ -6922,6 +6916,8 @@ ${attachmentHtml}
         // Prompt 139: the report loads its own POs / PO invoices (page state only fills on some tabs).
         fetchJson(authFetch, `/api/purchase-orders?job_id=${id}`),
         fetchJson(authFetch, `/api/po-invoices?job_id=${id}`),
+        // Prompt 140: labor is loaded here too (page state only fills on the Labor / Warranty tab).
+        fetchJson(authFetch, `/api/employee-allocations?job_id=${id}`),
       ])
       // A failed PO load must not block the report: it says so in red and leaves POs out.
       const poLoadError = !poRes.ok || !Array.isArray(poRes.data?.purchase_orders) ? (poRes.error || 'could not load') : ''
@@ -6961,7 +6957,12 @@ ${attachmentHtml}
       // We'll compute received total from billing submissions as a proxy, plus direct costs
       const subCostsTotal = (billings || []).reduce((a, b) => a + Number(b.amount_billed || 0), 0)
       const dcTotal = dcsNet.reduce((a, c) => a + (c.is_credit ? -1 : 1) * Number(c.amount || 0), 0)
-      const laborTotal = laborAllocations.reduce((a, al) => a + allocCost(al), 0)
+      // A failed labor load must not block the report: it says so in red and leaves labor out.
+      // Non-Owners get payHidden (no pay fields), so labor cannot be counted and the report says so.
+      const laborLoadError = !laborRes.ok || !Array.isArray(laborRes.data?.allocations) ? (laborRes.error || 'could not load') : ''
+      const laborPayHidden = !laborLoadError && !!laborRes.data?.payHidden
+      const reportLabor = completionReportLabor({ allocations: laborLoadError || laborPayHidden ? [] : laborRes.data.allocations, payHidden: laborPayHidden })
+      const laborTotal = reportLabor.total
       const totalCosts = subCostsTotal + dcTotal + poTotal + laborTotal
 
       // Group subs
@@ -7067,6 +7068,7 @@ tr.subtotal td.green { color: #1a7a3a; }
   ${job.start_date ? `<span class="badge">Started ${new Date(job.start_date + 'T12:00:00').toLocaleDateString()}</span>` : ''}
 </div>
 
+${laborWarningHtml({ loadError: laborLoadError, payHidden: laborPayHidden })}
 <div class="summary-grid">
   <div class="stat-box"><div class="stat-label">Contract Sum to Date</div><div class="stat-value">${fmt(contractSumToDate)}</div></div>
   <div class="stat-box"><div class="stat-label">Total Project Costs</div><div class="stat-value">${fmt(totalCosts)}</div></div>

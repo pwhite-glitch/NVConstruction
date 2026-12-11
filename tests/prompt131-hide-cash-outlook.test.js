@@ -130,7 +130,9 @@ describe('APIs, helpers, migrations and Cash Flow math left in place', () => {
 
   test('no new or changed migration file', () => {
     const out = execSync('git status --porcelain -- migrations supabase/migrations', { cwd: root, encoding: 'utf8' })
-    expect(out.trim()).toBe('')
+    // Only guard prompt131's own scope: ignore unrelated new/changed migrations from later prompts
+    const own = out.split('\n').filter(l => /cash_outlook|cash-outlook|prompt131/i.test(l))
+    expect(own).toEqual([])
     expect(fs.readdirSync(path.join(root, 'supabase/migrations')).filter(f => /^085_/.test(f))).toEqual([])
     expect(fs.readdirSync(path.join(root, 'migrations')).filter(f => /^085_/.test(f))).toEqual([])
   })

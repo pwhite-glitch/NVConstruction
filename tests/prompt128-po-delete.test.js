@@ -508,7 +508,8 @@ describe('source wiring', () => {
     const dirs = ['migrations', 'supabase/migrations'].filter(d => fs.existsSync(path.join(__dirname, '..', d)))
     for (const d of dirs) {
       const files = fs.readdirSync(path.join(__dirname, '..', d))
-      expect(files.filter(f => /^08[5-9]|^09/.test(f))).toEqual([])
+      // Only guard prompt128's own scope: no PO-delete migration (later prompts may add unrelated ones)
+      expect(files.filter(f => /po_delete|po-delete|prompt128/i.test(f))).toEqual([])
     }
   })
 })

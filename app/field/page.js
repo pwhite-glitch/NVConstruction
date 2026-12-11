@@ -29,7 +29,7 @@ import { openLookaheadPrint } from '../../lib/lookahead-print'
 import { openMaintenanceReportPrint } from '../../lib/maintenance-report-print'
 import * as lookaheadApi from '../../lib/lookahead-client'
 import { statusTone, pillStyle } from '../components/statusTones'
-import { StatusChip, DayWeather, RainTag, ColdTag, WorkflowBar, ActivityDateFields, FormHint, MoveToDaySelect, useLookaheadForecast } from '../components/lookahead/LookaheadShared'
+import { StatusChip, DayWeather, RainTag, ColdTag, WorkflowBar, ActivityDateFields, FormHint, MoveToDaySelect, useLookaheadForecastInfo, ForecastUnavailableNote } from '../components/lookahead/LookaheadShared'
 
 // Unique storage file name for the i-th photo of a batch picked at `ts`.
 const uniquePhotoName = (ts, i) => `${ts}-${i}-${Math.random().toString(36).slice(2, 8)}.jpg`
@@ -269,7 +269,8 @@ export default function Field() {
   const [newLACoName, setNewLACoName] = useState('')
   const [newLACoManpower, setNewLACoManpower] = useState('')
   const [copyingLA, setCopyingLA] = useState(false)
-  const laForecast = useLookaheadForecast(activeTab === 'lookahead' ? selectedJobId : null)
+  const laForecastInfo = useLookaheadForecastInfo(activeTab === 'lookahead' ? selectedJobId : null)
+  const laForecast = laForecastInfo.days
 
   // Maintenance report (Landon Moore / JaxEm Fabrication LLC)
   const [maintenanceReports, setMaintenanceReports] = useState([])
@@ -3019,6 +3020,7 @@ export default function Field() {
                             </div>
                           </div>
 
+                          <ForecastUnavailableNote info={laForecastInfo} />
                           {[0, 1].map(w => {
                             const wkDays = weekDays.slice(w * 7, w * 7 + 7)
                             const wkActs = activitiesInDays(lookaheadActivities, wkDays)

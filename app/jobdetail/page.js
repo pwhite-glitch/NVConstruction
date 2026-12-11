@@ -42,7 +42,7 @@ import PaymentTypeSelector from './PaymentTypeSelector'
 import NewPOForm from './NewPOForm'
 import LookaheadActivityModal from './LookaheadActivityModal'
 import FieldInspections from '../field/FieldInspections'
-import { StatusChip, DayWeather, RainTag, ColdTag, WorkflowBar, SendToSubsDialog, useLookaheadForecast } from '../components/lookahead/LookaheadShared'
+import { StatusChip, DayWeather, RainTag, ColdTag, WorkflowBar, SendToSubsDialog, useLookaheadForecastInfo, ForecastUnavailableNote } from '../components/lookahead/LookaheadShared'
 import { hasOpenConstraint, responsibleLabel, lookaheadStage } from '../../lib/lookahead-fields'
 import { addDays, localToday, mondayOf, lookaheadDays, activitiesForDay, activitiesInDays, shiftActivity, dayOfRange, isWeekend } from '../../lib/lookahead-dates'
 import { rainFlagged, coldFlagged } from '../../lib/lookahead-weather'
@@ -809,7 +809,8 @@ function JobDetailInner() {
   const [copyingLookahead, setCopyingLookahead] = useState(false)
   const [showSendToSubs, setShowSendToSubs] = useState(false)
   const [dragOverDay, setDragOverDay] = useState(null)
-  const lookaheadForecast = useLookaheadForecast(activeTab === 'lookahead' ? id : null)
+  const lookaheadForecastInfo = useLookaheadForecastInfo(activeTab === 'lookahead' ? id : null)
+  const lookaheadForecast = lookaheadForecastInfo.days
   const [companyEquipment, setCompanyEquipment] = useState([]) // active + retired (active === false)
   const activeCompanyEquipment = companyEquipment.filter(e => e.active !== false)
   const [showEquipmentMgr, setShowEquipmentMgr] = useState(false)
@@ -8100,7 +8101,7 @@ ${unassignedPOs.total > 0 ? `<tr><td class="mono">—</td><td>${escapeHtml(unass
                 <div style={{ ...s.grid3, marginBottom: '12px' }} className="rx-grid-3">
                   <div><label style={s.label}>Job number</label><input style={s.input} value={form.job_number || ''} onChange={e => update('job_number', e.target.value)} required /></div>
                   <div><label style={s.label}>Project name</label><input style={s.input} value={form.project_name || ''} onChange={e => update('project_name', e.target.value)} required /></div>
-                  <div><label style={s.label}>Location</label><input style={s.input} value={form.location || ''} onChange={e => update('location', e.target.value)} /></div>
+                  <div><label style={s.label}>Location</label><input style={s.input} placeholder="Street, City, ST ZIP" value={form.location || ''} onChange={e => update('location', e.target.value)} /><div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', marginTop: '4px' }}>Use commas: Street, City, ST ZIP (the Lookahead weather uses the city)</div></div>
                 </div>
                 <div style={{ ...s.grid3, marginBottom: '12px' }} className="rx-grid-3">
                   <div>
@@ -15521,7 +15522,8 @@ ${unassignedPOs.total > 0 ? `<tr><td class="mono">—</td><td>${escapeHtml(unass
 
               {lookahead && (
                 <>
-                  {renderWeekGrid(week1, `Week 1 — ${new Date(week1[0]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})} – ${new Date(week1[week1.length - 1]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}`)}
+                  <ForecastUnavailableNote info={lookaheadForecastInfo} />
+                  {renderWeekGrid(week1,`Week 1 — ${new Date(week1[0]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})} – ${new Date(week1[week1.length - 1]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}`)}
                   {renderWeekGrid(week2, `Week 2 — ${new Date(week2[0]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})} – ${new Date(week2[week2.length - 1]+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}`)}
                 </>
               )}

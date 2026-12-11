@@ -1,7 +1,7 @@
 'use client'
 import React, { useState, useEffect, useRef } from 'react'
 import { ACTIVITY_STATUSES, statusInfo, LOOKAHEAD_STAGES, lookaheadStage, stageHistory, isReturned } from '../../../lib/lookahead-fields'
-import { forecastText, isRainRisk, isColdRisk, COLD_RISK_F } from '../../../lib/lookahead-weather'
+import { forecastText, isRainRisk, isColdRisk, COLD_RISK_F, forecastUnavailableMessage } from '../../../lib/lookahead-weather'
 import { loadForecast, loadSendPreview, sendToSubs } from '../../../lib/lookahead-client'
 
 // Lookahead pieces used by both the job page (PM) and the field app (super),
@@ -10,16 +10,29 @@ import { loadForecast, loadSendPreview, sendToSubs } from '../../../lib/lookahea
 const fmtDay = s => new Date(s + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
 const fmtWhen = ts => new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
-// Daily forecast for the job, keyed by date. {} until loaded or when unavailable.
-export function useLookaheadForecast(jobId) {
-  const [days, setDays] = useState({})
+// Daily forecast for the job plus why it is missing: { days, reason, error, loaded }.
+export function useLookaheadForecastInfo(jobId) {
+  const [info, setInfo] = useState({ days: {}, reason: '', error: '', loaded: false })
   useEffect(() => {
+    setInfo({ days: {}, reason: '', error: '', loaded: false })
     if (!jobId) return
     let live = true
-    loadForecast(jobId).then(r => { if (live) setDays(r?.days || {}) })
+    loadForecast(jobId).then(r => { if (live) setInfo({ days: r?.days || {}, reason: r?.reason || '', error: r?.error || '', loaded: true }) })
     return () => { live = false }
   }, [jobId])
-  return days
+  return info
+}
+
+// Daily forecast for the job, keyed by date. {} until loaded or when unavailable.
+export function useLookaheadForecast(jobId) {
+  return useLookaheadForecastInfo(jobId).days
+}
+
+// Shown above the lookahead weeks when the forecast could not be loaded. Display only.
+export function ForecastUnavailableNote({ info }) {
+  const msg = forecastUnavailableMessage(info || {})
+  if (!msg) return null
+  return <div role="status" style={{ fontSize: '13px', color: 'var(--nv-yellow)', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '8px 12px', marginBottom: '10px' }}>⚠ {msg}</div>
 }
 
 export function DayWeather({ day, align = 'center' }) {

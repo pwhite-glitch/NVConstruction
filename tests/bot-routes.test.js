@@ -31,12 +31,20 @@ describe('Bot API routes', () => {
       'jobs/route.js', 'route.js', 'subcontracts/route.js',
       'estimates/route.js', 'estimates/[id]/route.js', 'estimates/[id]/line-items/route.js',
       'estimates/[id]/line-items/[lineId]/route.js',
+      'bid-packages/route.js', 'bid-packages/[id]/route.js', 'bid-scope-items/route.js', 'bid-scope-items/[id]/route.js',
+      'bid-invitations/route.js', 'bid-invitations/[id]/route.js', 'bid-submissions/route.js', 'bid-submissions/[id]/route.js',
     ].sort())
   })
 
-  // Prompt 143a: PATCH is a real (bot-key) endpoint on these two routes only; DELETE and PUT stay 403 everywhere.
-  const ALLOWED = { PATCH: ['estimates/[id]/route.js', 'estimates/[id]/line-items/[lineId]/route.js'], DELETE: [], PUT: [] }
-  it('refuses DELETE, PUT and PATCH everywhere with 403 (except the allow-listed PATCH routes)', async () => {
+  // Prompt 143a: PATCH is a real (bot-key) endpoint on these routes only; PUT stays 403 everywhere.
+  // Prompt 143b: PATCH on the 4 bid [id] routes; DELETE only on bid-scope-items/[id].
+  const ALLOWED = {
+    PATCH: ['estimates/[id]/route.js', 'estimates/[id]/line-items/[lineId]/route.js',
+      'bid-packages/[id]/route.js', 'bid-scope-items/[id]/route.js', 'bid-invitations/[id]/route.js', 'bid-submissions/[id]/route.js'],
+    DELETE: ['bid-scope-items/[id]/route.js'],
+    PUT: [],
+  }
+  it('refuses DELETE, PUT and PATCH everywhere with 403 (except the allow-listed PATCH / DELETE routes)', async () => {
     for (const f of routeFiles) {
       for (const m of ['DELETE', 'PUT', 'PATCH']) {
         expect(typeof mods[f][m]).toBe('function')
@@ -49,7 +57,8 @@ describe('Bot API routes', () => {
 
   it('POST exists only on the write endpoints; elsewhere it is refused', async () => {
     const writes = ['attachments/route.js', 'billings/route.js', 'job-companies/route.js', 'subcontracts/route.js',
-      'estimates/route.js', 'estimates/[id]/line-items/route.js']
+      'estimates/route.js', 'estimates/[id]/line-items/route.js',
+      'bid-packages/route.js', 'bid-scope-items/route.js', 'bid-invitations/route.js', 'bid-submissions/route.js']
     for (const f of routeFiles) {
       if (writes.includes(rel(f))) continue
       const res = await mods[f].POST({ headers: { get: () => null } })
@@ -60,13 +69,20 @@ describe('Bot API routes', () => {
   it('never imports email, notification or e-signature code', () => {
     const bannedImport = /email|notify|notification|resend|sign|invite|draw/i
     const bannedCall = /\bnotify\(|\bsendEmail\(|resend\.|\/api\/(send-email|notify-sub|invite-sub|sub-initiate-sign|signing-requests|draw-requests)/i
-    const sources = [...routeFiles, ...['bot-api.js', 'bot-auth.js', 'bot-v1-shared.js', 'bot-owners.js', 'bot-estimate-rules.js', 'bot-estimate-api.js']
+    const sources = [...routeFiles, ...['bot-api.js', 'bot-auth.js', 'bot-v1-shared.js', 'bot-owners.js', 'bot-estimate-rules.js', 'bot-estimate-api.js',
+      'bot-bid-api.js', 'bot-bid-rules.js']
       .map(f => path.join(__dirname, '..', 'lib', f))]
+    // Prompt 143b: the ONE exception — POST /bid-invitations may send the invitation email
+    // (send_email: true), through lib/bot-bid-invite-email only.
+    const EXCEPTION = { 'bid-invitations/route.js': ['../../../../../lib/bot-bid-invite-email'] }
     for (const f of sources) {
       const src = fs.readFileSync(f, 'utf8')
       const imports = [...src.matchAll(/^import .* from ['"]([^'"]+)['"]/gm)].map(m => m[1])
-      expect([f, imports.filter(i => bannedImport.test(i))]).toEqual([f, []])
+      const allowed = routeFiles.includes(f) ? EXCEPTION[rel(f)] || [] : []
+      expect([f, imports.filter(i => bannedImport.test(i))]).toEqual([f, allowed])
       expect([f, bannedCall.test(src)]).toEqual([f, false])
+      // No route imports lib/email or resend directly
+      expect([f, imports.filter(i => /(^|\/)email$|^resend$/.test(i))]).toEqual([f, []])
     }
   })
 
@@ -76,7 +92,8 @@ describe('Bot API routes', () => {
     const files = [
       ...routeFiles,
       ...['lib/bot-auth.js', 'lib/bot-api.js', 'lib/bot-rules.js', 'app/api/admin/bot-keys/route.js', 'scripts/create-bot-users.js',
-        'lib/bot-v1-shared.js', 'lib/bot-owners.js', 'lib/bot-estimate-rules.js', 'lib/bot-estimate-api.js']
+        'lib/bot-v1-shared.js', 'lib/bot-owners.js', 'lib/bot-estimate-rules.js', 'lib/bot-estimate-api.js',
+        'lib/bot-bid-api.js', 'lib/bot-bid-rules.js', 'lib/bot-bid-invite-email.js']
         .map(f => path.join(repo, f)),
     ]
     const hasEmail = (text) => /(^|[^\w])email\b/.test(text.replace(/\b\w+_email\b/g, ''))
@@ -97,6 +114,9 @@ describe('Bot API routes', () => {
       ['attachments', 'POST'], ['billings', 'POST'], ['job-companies', 'POST'], ['subcontracts', 'POST'],
       ['estimates', 'POST'], ['estimates/[id]', 'PATCH'], ['estimates/[id]/line-items', 'POST'],
       ['estimates/[id]/line-items/[lineId]', 'PATCH'],
+      ['bid-packages', 'POST'], ['bid-packages/[id]', 'PATCH'], ['bid-scope-items', 'POST'], ['bid-scope-items/[id]', 'PATCH'],
+      ['bid-scope-items/[id]', 'DELETE'], ['bid-invitations', 'POST'], ['bid-invitations/[id]', 'PATCH'],
+      ['bid-submissions', 'POST'], ['bid-submissions/[id]', 'PATCH'],
     ]
     for (const [name, m] of writes) {
       const f = routeFiles.find(p => rel(p) === `${name}/route.js`)
@@ -116,6 +136,22 @@ describe('Bot API routes', () => {
     for (const [name, m] of handlers) {
       const f = routeFiles.find(p => rel(p) === `${name}/route.js`)
       const res = await mods[f][m]({ headers: { get: () => null } }, { params: { id: 'e1', lineId: 'l1' } })
+      expect([name, m, res.status]).toEqual([name, m, 401])
+    }
+  })
+
+  // Prompt 143b test 4: no key → 401 on every new bid handler (reads and writes)
+  it('every bid handler (GET, POST, PATCH, DELETE) requires a bot key', async () => {
+    const handlers = [
+      ['bid-packages', 'GET'], ['bid-packages', 'POST'], ['bid-packages/[id]', 'GET'], ['bid-packages/[id]', 'PATCH'],
+      ['bid-scope-items', 'GET'], ['bid-scope-items', 'POST'], ['bid-scope-items/[id]', 'PATCH'], ['bid-scope-items/[id]', 'DELETE'],
+      ['bid-invitations', 'GET'], ['bid-invitations', 'POST'], ['bid-invitations/[id]', 'PATCH'],
+      ['bid-submissions', 'GET'], ['bid-submissions', 'POST'], ['bid-submissions/[id]', 'PATCH'],
+    ]
+    process.env.SUPABASE_JWT_SECRET = 'x'.repeat(40)
+    for (const [name, m] of handlers) {
+      const f = routeFiles.find(p => rel(p) === `${name}/route.js`)
+      const res = await mods[f][m]({ headers: { get: () => null } }, { params: { id: 'b1' } })
       expect([name, m, res.status]).toEqual([name, m, 401])
     }
   })

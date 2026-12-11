@@ -3,7 +3,7 @@
 A small, scoped server API for the portal bots ("Portal Bot (Peyton)", "(Nishil)", "(Vivek)"). Each bot has its own key. Every change is recorded in history under the bot's name with the note "via Bot API".
 
 - **Base URL:** `https://portal.nv.construction/api/bot/v1`
-- **Auth:** `Authorization: Bearer nvb_<key>`. Partners generate, rotate, turn off and revoke keys on **/admin → Bot Access**. A key is shown once, when it's created.
+- **Auth:** `Authorization: Bearer nvb_<key>`. Partners generate, rotate, turn off and revoke keys on the hidden page **/bot-access** (partners only). A key is shown once, when it's created.
 - **Format:** JSON in, JSON out. Errors are `{ "error": "..." }` with a 4xx/5xx status.
 - **Permissions:** a bot acts as an office user (role `pm`), and database row-level security applies to every read and write.
 - **Rate limit:** 120 requests per minute per key. Over the limit you get `429` with a `Retry-After` header.
@@ -241,7 +241,7 @@ curl -X POST -H "Authorization: Bearer $NVB_KEY" \
 
 1. Apply `migrations/036_bot_api_keys.sql`. Run `scripts/bot-api-audit.sql` blocks 1–3 first.
 2. Set `SUPABASE_JWT_SECRET` on the server. This is the project's **legacy JWT secret**, from Supabase → Project Settings → JWT Keys (older dashboards: API → JWT Settings).
-3. Open `/admin?tab=bots` (partners only: Peyton, Nishil, Vivek) and click **Generate my key**. The first click creates your own bot user. `scripts/create-bot-users.js` still works as a manual fallback.
+3. Open `/bot-access` (partners only: Peyton, Nishil, Vivek; it isn't linked from any menu; the old /admin?tab=bots link redirects there) and click **Generate my key**. The first click creates your own bot user. `scripts/create-bot-users.js` still works as a manual fallback.
 4. Copy the key (it is shown once), paste it into your bot's settings as `NVB_KEY`, and test with `GET /api/bot/v1`.
 
 ### How a request is authorised

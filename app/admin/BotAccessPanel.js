@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { authFetch } from '../../lib/client-fetch'
 
-// Bot Access tab on /admin. Shown only to partners (lib/partners.js);
+// Hidden page /bot-access. Shown only to partners (lib/partners.js);
 // /api/admin/bot-keys checks the same list on the server. Each partner sees their
 // own bot first and can generate its key; the first Generate also creates the bot user.
 

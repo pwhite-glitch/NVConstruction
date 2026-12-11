@@ -1,7 +1,8 @@
 /**
  * Prompt 144: Bot Access "Generate my key".
  *
- * Each partner (Peyton, Nishil, Vivek) generates a key for their OWN bot on /admin?tab=bots.
+ * Each partner (Peyton, Nishil, Vivek) generates a key for their OWN bot on the hidden /bot-access page
+ * (prompt 145; the old /admin?tab=bots link redirects there).
  * The first Generate creates that partner's bot user (lib/bot-provision.js ensureBotUser), so
  * nobody has to run scripts/create-bot-users.js. All Supabase calls here are mocks: no network,
  * no DB, no real key, no email.
@@ -152,12 +153,12 @@ function seedAllBots() {
 const allWrites = () => JSON.stringify([calls.createUser, calls.updateUserById, calls.upsert, calls.insert, calls.update])
 
 describe('1. non-partners are refused before any admin call', () => {
-  test.each([['principal'], ['admin']])('role %s, not a partner id: GET and POST 403, zero writes', async (role) => {
+  test.each([['principal'], ['admin']])('role %s, not a partner id: GET and POST 404 (prompt 145), zero writes', async (role) => {
     for (const id of [OTHER_VIVEK, 'random-user']) {
       as(id, role)
-      expect((await call('GET')).status).toBe(403)
+      expect((await call('GET')).status).toBe(404)
       for (const body of [{ action: 'generate' }, { action: 'rotate' }, { action: 'set_enabled', key_id: 'k', enabled: false }, { action: 'revoke', key_id: 'k' }]) {
-        expect((await call('POST', body)).status).toBe(403)
+        expect((await call('POST', body)).status).toBe(404)
       }
     }
     expect(writeCount()).toBe(0)
@@ -350,15 +351,15 @@ describe('6. GET', () => {
 })
 
 describe('7. set_enabled / revoke (kill switch for any bot) and unknown action', () => {
-  test('any partner can turn off and revoke any bot\'s key; non-partner 403', async () => {
+  test('any partner can turn off and revoke any bot\'s key; non-partner 404', async () => {
     as(PEYTON)
     const { json } = await call('POST', { action: 'generate' })
     as(VIVEK)
     expect((await call('POST', { action: 'set_enabled', key_id: json.key_id, enabled: false })).status).toBe(200)
     expect(db.bot_api_keys[0].enabled).toBe(false)
     as(OTHER_VIVEK, 'admin')
-    expect((await call('POST', { action: 'revoke', key_id: json.key_id })).status).toBe(403)
-    expect((await call('POST', { action: 'set_enabled', key_id: json.key_id, enabled: true })).status).toBe(403)
+    expect((await call('POST', { action: 'revoke', key_id: json.key_id })).status).toBe(404)
+    expect((await call('POST', { action: 'set_enabled', key_id: json.key_id, enabled: true })).status).toBe(404)
     expect(db.bot_api_keys[0].revoked_at ?? null).toBeNull()
     as(NISHIL)
     expect((await call('POST', { action: 'revoke', key_id: json.key_id })).status).toBe(200)

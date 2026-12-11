@@ -8,7 +8,6 @@ import { putToSignedUrl } from '../../lib/file-upload-client'
 import { openFile, openStorageFile } from '../../lib/open-file'
 import { isPartner } from '../../lib/partners'
 import { jobHrefById } from '../../lib/job-links'
-import BotAccessPanel from './BotAccessPanel'
 import MobileTopBar from '../components/MobileTopBar'
 import NotificationBell from '../components/NotificationBell'
 import { adminTarget } from '../../lib/notification-labels'
@@ -25,8 +24,8 @@ import { statusTone, pillStyle, pillClassName } from '../components/statusTones'
 import { isBlankAddress } from '../../lib/sub-address'
 import { ownerPaysBilling } from '../../lib/payment-route'
 
-// Tab keys a ?tab= / bell link may open (same keys as navItems below; 'bots' only for
-// partners) and the Purchase Orders chip keys a ?view= may pick (prompt 104).
+// Tab keys a ?tab= / bell link may open (same keys as navItems below) and the Purchase
+// Orders chip keys a ?view= may pick (prompt 104). Bot Access lives on the hidden /bot-access page.
 const ADMIN_TAB_KEYS = ['calendar', 'costs', 'billing', 'payments', 'orders', 'coi', 'liens', 'permissions']
 const PO_VIEW_KEYS = ['ready_to_pay', 'needs_approval', 'paid', 'owner', 'all_pos']
 
@@ -282,10 +281,14 @@ export default function AdminPortal() {
     async function load() {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) { router.push('/login'); return }
+      // Old /admin?tab=bots links (prompt 144) now go to the hidden /bot-access page, partners only
+      if (isPartner(session.user.id) && new URLSearchParams(window.location.search).get('tab') === 'bots') {
+        router.replace('/bot-access'); return
+      }
       const { data: prof } = await supabase.from('profiles').select('*').eq('id', session.user.id).single()
       const devRole = localStorage.getItem('nvc_dev_role')
       const devIsAdminOverride = devRole === 'admin' && prof?.role === 'principal'
-      // Partners may open /admin for the Bot Access tab whatever their role
+      // Admins, and the partners whatever their role, may open /admin
       if (!devIsAdminOverride && (!prof || (prof.role !== 'admin' && !isPartner(prof.id)))) { router.push('/login'); return }
       setProfile(devIsAdminOverride ? { ...prof, role: 'admin' } : prof)
       const [{ data: jobList }, { data: dir }, { data: team }, { data: cos }, membersRes] = await Promise.all([
@@ -312,7 +315,7 @@ export default function AdminPortal() {
   // Open the tab / PO view named in a link: the page's own ?tab=&view= on load, or a bell
   // notice's '/admin?tab=orders&view=ready_to_pay'. Unknown values are ignored.
   function openAdminTarget(linkOrSearch) {
-    const t = adminTarget(linkOrSearch, [...ADMIN_TAB_KEYS, ...(isPartner(profile?.id) ? ['bots'] : [])], PO_VIEW_KEYS)
+    const t = adminTarget(linkOrSearch, ADMIN_TAB_KEYS, PO_VIEW_KEYS)
     if (t.view) setPoView(t.view)
     if (t.tab === 'orders' && activeTab === 'orders') { loadPurchaseOrders(); loadPOInvoices() }
     if (t.tab) setActiveTab(t.tab)
@@ -946,7 +949,6 @@ export default function AdminPortal() {
     { tab: 'coi',         label: 'Companies',     icon: <IconUsers /> },
     { tab: 'liens',        label: 'Lien Waivers',  icon: <IconLien /> },
     { tab: 'permissions',  label: 'Permissions',   icon: <IconKey /> },
-    ...(isPartner(profile?.id) ? [{ tab: 'bots', label: 'Bot Access', icon: <IconKey /> }] : []),
   ]
 
   return (
@@ -2238,9 +2240,6 @@ export default function AdminPortal() {
                 )}
               </div>
             )}
-
-            {/* ── BOT ACCESS (partners only) ── */}
-            {activeTab === 'bots' && isPartner(profile?.id) && <BotAccessPanel />}
 
       </div>
     </div>

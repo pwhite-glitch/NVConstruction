@@ -14,10 +14,11 @@ const adminSupabase = createClient(
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
 // Partners only (lib/partners.js), checked here on the server, not just in the UI.
+// Anyone else signed in gets 404, as if the route didn't exist (the page is hidden too).
 async function requirePartner(request) {
   const auth = await requireAuth(request)
   if (auth.error) return auth
-  if (!isPartner(auth.userId)) return { error: Response.json({ error: 'Forbidden' }, { status: 403 }) }
+  if (!isPartner(auth.userId)) return { error: Response.json({ error: 'Not found' }, { status: 404 }) }
   return auth
 }
 

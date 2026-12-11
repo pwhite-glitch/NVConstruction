@@ -241,8 +241,8 @@ curl -X POST -H "Authorization: Bearer $NVB_KEY" \
 
 1. Apply `migrations/036_bot_api_keys.sql`. Run `scripts/bot-api-audit.sql` blocks 1–3 first.
 2. Set `SUPABASE_JWT_SECRET` on the server. This is the project's **legacy JWT secret**, from Supabase → Project Settings → JWT Keys (older dashboards: API → JWT Settings).
-3. Run `node --env-file=.env.local scripts/create-bot-users.js`.
-4. On /admin → Bot Access, generate a key for each bot.
+3. Open `/admin?tab=bots` (partners only: Peyton, Nishil, Vivek) and click **Generate my key**. The first click creates your own bot user. `scripts/create-bot-users.js` still works as a manual fallback.
+4. Copy the key (it is shown once), paste it into your bot's settings as `NVB_KEY`, and test with `GET /api/bot/v1`.
 
 ### How a request is authorised
 

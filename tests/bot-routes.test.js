@@ -29,21 +29,27 @@ describe('Bot API routes', () => {
       '[...path]/route.js', 'attachments/route.js', 'billings/route.js', 'budgets/route.js',
       'change-orders/route.js', 'contracts/route.js', 'job-companies/route.js', 'jobs/[id]/route.js',
       'jobs/route.js', 'route.js', 'subcontracts/route.js',
+      'estimates/route.js', 'estimates/[id]/route.js', 'estimates/[id]/line-items/route.js',
+      'estimates/[id]/line-items/[lineId]/route.js',
     ].sort())
   })
 
-  it('refuses DELETE, PUT and PATCH everywhere with 403', async () => {
+  // Prompt 143a: PATCH is a real (bot-key) endpoint on these two routes only; DELETE and PUT stay 403 everywhere.
+  const ALLOWED = { PATCH: ['estimates/[id]/route.js', 'estimates/[id]/line-items/[lineId]/route.js'], DELETE: [], PUT: [] }
+  it('refuses DELETE, PUT and PATCH everywhere with 403 (except the allow-listed PATCH routes)', async () => {
     for (const f of routeFiles) {
       for (const m of ['DELETE', 'PUT', 'PATCH']) {
         expect(typeof mods[f][m]).toBe('function')
+        if (ALLOWED[m].includes(rel(f))) continue
         const res = await mods[f][m]({ headers: { get: () => null } })
         expect([rel(f), m, res.status]).toEqual([rel(f), m, 403])
       }
     }
   })
 
-  it('POST exists only on the four write endpoints; elsewhere it is refused', async () => {
-    const writes = ['attachments/route.js', 'billings/route.js', 'job-companies/route.js', 'subcontracts/route.js']
+  it('POST exists only on the write endpoints; elsewhere it is refused', async () => {
+    const writes = ['attachments/route.js', 'billings/route.js', 'job-companies/route.js', 'subcontracts/route.js',
+      'estimates/route.js', 'estimates/[id]/line-items/route.js']
     for (const f of routeFiles) {
       if (writes.includes(rel(f))) continue
       const res = await mods[f].POST({ headers: { get: () => null } })
@@ -54,7 +60,8 @@ describe('Bot API routes', () => {
   it('never imports email, notification or e-signature code', () => {
     const bannedImport = /email|notify|notification|resend|sign|invite|draw/i
     const bannedCall = /\bnotify\(|\bsendEmail\(|resend\.|\/api\/(send-email|notify-sub|invite-sub|sub-initiate-sign|signing-requests|draw-requests)/i
-    const sources = [...routeFiles, path.join(__dirname, '..', 'lib', 'bot-api.js'), path.join(__dirname, '..', 'lib', 'bot-auth.js')]
+    const sources = [...routeFiles, ...['bot-api.js', 'bot-auth.js', 'bot-v1-shared.js', 'bot-owners.js', 'bot-estimate-rules.js', 'bot-estimate-api.js']
+      .map(f => path.join(__dirname, '..', 'lib', f))]
     for (const f of sources) {
       const src = fs.readFileSync(f, 'utf8')
       const imports = [...src.matchAll(/^import .* from ['"]([^'"]+)['"]/gm)].map(m => m[1])
@@ -68,7 +75,8 @@ describe('Bot API routes', () => {
     const repo = path.join(__dirname, '..')
     const files = [
       ...routeFiles,
-      ...['lib/bot-auth.js', 'lib/bot-api.js', 'lib/bot-rules.js', 'app/api/admin/bot-keys/route.js', 'scripts/create-bot-users.js']
+      ...['lib/bot-auth.js', 'lib/bot-api.js', 'lib/bot-rules.js', 'app/api/admin/bot-keys/route.js', 'scripts/create-bot-users.js',
+        'lib/bot-v1-shared.js', 'lib/bot-owners.js', 'lib/bot-estimate-rules.js', 'lib/bot-estimate-api.js']
         .map(f => path.join(repo, f)),
     ]
     const hasEmail = (text) => /(^|[^\w])email\b/.test(text.replace(/\b\w+_email\b/g, ''))
@@ -85,11 +93,30 @@ describe('Bot API routes', () => {
   })
 
   it('every write route requires a bot key', async () => {
-    for (const name of ['attachments', 'billings', 'job-companies', 'subcontracts']) {
+    const writes = [
+      ['attachments', 'POST'], ['billings', 'POST'], ['job-companies', 'POST'], ['subcontracts', 'POST'],
+      ['estimates', 'POST'], ['estimates/[id]', 'PATCH'], ['estimates/[id]/line-items', 'POST'],
+      ['estimates/[id]/line-items/[lineId]', 'PATCH'],
+    ]
+    for (const [name, m] of writes) {
       const f = routeFiles.find(p => rel(p) === `${name}/route.js`)
       process.env.SUPABASE_JWT_SECRET = 'x'.repeat(40)
-      const res = await mods[f].POST({ headers: { get: () => null } })
-      expect([name, res.status]).toEqual([name, 401])
+      const res = await mods[f][m]({ headers: { get: () => null } }, { params: { id: 'e1', lineId: 'l1' } })
+      expect([name, m, res.status]).toEqual([name, m, 401])
+    }
+  })
+
+  // Prompt 143a test 1: no key → 401 on every new estimate handler, reads included
+  it('every estimate handler (GET, POST, PATCH) requires a bot key', async () => {
+    const handlers = [
+      ['estimates', 'GET'], ['estimates', 'POST'], ['estimates/[id]', 'GET'], ['estimates/[id]', 'PATCH'],
+      ['estimates/[id]/line-items', 'GET'], ['estimates/[id]/line-items', 'POST'], ['estimates/[id]/line-items/[lineId]', 'PATCH'],
+    ]
+    process.env.SUPABASE_JWT_SECRET = 'x'.repeat(40)
+    for (const [name, m] of handlers) {
+      const f = routeFiles.find(p => rel(p) === `${name}/route.js`)
+      const res = await mods[f][m]({ headers: { get: () => null } }, { params: { id: 'e1', lineId: 'l1' } })
+      expect([name, m, res.status]).toEqual([name, m, 401])
     }
   })
 })

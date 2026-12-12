@@ -1,6 +1,7 @@
 /**
  * Prompt 146a: a partner bot key works on the normal portal /api routes (lib/bot-bridge.js
- * via lib/server-auth.js requireAuth), with a send gate and one audit row per write;
+ * via lib/server-auth.js requireAuth), with one audit row per write (and per GET /api/rfi-notify);
+ * prompt148: send routes need no X-Bot-Allow-Send header;
  * /api/admin/bot-keys never takes a bot key; live docs at GET /api/bot/v1/docs.
  * All Supabase, change-log and email calls are mocks: no network, no DB, no real key, no email.
  */
@@ -85,7 +86,7 @@ jest.mock('../lib/change-log', () => ({ logChange: jest.fn(async () => ({ ok: tr
 jest.mock('resend', () => ({ Resend: function Resend() { this.emails = { send: (...a) => mockSend(...a) } } }))
 
 const { logChange } = require('../lib/change-log')
-const { authenticatePartnerBot, BOT_SEND_ROUTES, BOT_SEND_GET_ROUTES } = require('../lib/bot-bridge')
+const { authenticatePartnerBot, BOT_SEND_ROUTES, BOT_SEND_GET_ROUTES, AUDIT_FAILED_MESSAGE } = require('../lib/bot-bridge')
 const { requireAuth, requirePM, requireRole } = require('../lib/server-auth')
 const { BOT_API_DOCS_MD } = require('../lib/bot-api-docs')
 const { BOT_API_ENDPOINTS, refuse } = require('../lib/bot-api')
@@ -235,7 +236,7 @@ describe('3. audit: one row per bot write, before the handler', () => {
     // A real route: the 503 comes back before the handler touches anything
     const route = require('../app/api/send-email/route')
     calls.writes = []
-    const res = await route.POST(botReq({ method: 'POST', url: 'https://portal.nv.construction/api/send-email', headers: { 'x-bot-allow-send': 'true' }, body: { to: 'a@example.com', subject: 's', html: 'h' } }))
+    const res = await route.POST(botReq({ method: 'POST', url: 'https://portal.nv.construction/api/send-email', body: { to: 'a@example.com', subject: 's', html: 'h' } }))
     expect(res.status).toBe(503)
     expect(mockSend).not.toHaveBeenCalled()
     expect(calls.writes.filter(w => w[0] !== 'bot_api_keys')).toEqual([])
@@ -248,7 +249,7 @@ describe('3. audit: one row per bot write, before the handler', () => {
   })
 })
 
-describe('4. send gate', () => {
+describe('4. send routes (no header needed)', () => {
   test('BOT_SEND_ROUTES: 34 inventory routes, with the key ones', () => {
     expect(BOT_SEND_ROUTES).toHaveLength(34)
     expect(new Set(BOT_SEND_ROUTES).size).toBe(34)
@@ -264,55 +265,74 @@ describe('4. send gate', () => {
     expect(BOT_SEND_GET_ROUTES).toEqual(['/api/rfi-notify'])
   })
 
-  test('POST /api/send-email without the header → 403 send_confirm_required, no audit row, no email', async () => {
-    const req = () => botReq({ method: 'POST', url: 'https://portal.nv.construction/api/send-email', body: { to: 'a@example.com', subject: 's', html: 'h' } })
-    const r = await requireAuth(req())
-    expect(r.error.status).toBe(403)
-    expect(await body(r.error)).toEqual({
-      error: 'This action can send email, notifications or e-signature. Repeat the request with header X-Bot-Allow-Send: true to send.',
-      code: 'send_confirm_required',
-    })
-    expect(logChange).not.toHaveBeenCalled()
-    const res = await require('../app/api/send-email/route').POST(req())
-    expect(res.status).toBe(403)
-    expect(mockSend).not.toHaveBeenCalled()
-  })
+  const SEND_NOTE = 'via Bot API (portal route), send route'
 
-  test('trailing slash and other methods are gated too', async () => {
-    for (const m of ['PUT', 'PATCH', 'DELETE']) {
-      const r = await requireAuth(botReq({ method: m, url: 'https://portal.nv.construction/api/notify-sub/' }))
-      expect([m, r.error?.status]).toEqual([m, 403])
-    }
-  })
-
-  test('with X-Bot-Allow-Send: true (any case) → passes, audit notes send allowed', async () => {
-    const r = await requireAuth(botReq({ method: 'POST', url: 'https://portal.nv.construction/api/send-email', headers: { 'x-bot-allow-send': 'TRUE' } }))
+  test('POST /api/send-email with no header → passes as principal, one audit row with the send-route note', async () => {
+    const r = await requireAuth(botReq({ method: 'POST', url: 'https://portal.nv.construction/api/send-email', body: { to: 'a@example.com', subject: 's', html: 'h' } }))
     expect(r.error).toBeNull()
     expect(r.role).toBe('principal')
     expect(logChange).toHaveBeenCalledTimes(1)
-    expect(logChange.mock.calls[0][0].note).toBe('via Bot API (portal route), send allowed')
+    expect(logChange).toHaveBeenCalledWith({
+      entity_type: 'bot_api_request', field_name: 'POST', new_value: '/api/send-email',
+      changed_by: BOT_ID, note: SEND_NOTE,
+    })
     // Through the real route: auth passes, the body is then validated (missing fields → 400, nothing sent)
-    const res = await require('../app/api/send-email/route').POST(botReq({ method: 'POST', url: 'https://portal.nv.construction/api/send-email', headers: { 'x-bot-allow-send': 'true' }, body: {} }))
+    const res = await require('../app/api/send-email/route').POST(botReq({ method: 'POST', url: 'https://portal.nv.construction/api/send-email', body: {} }))
     expect(res.status).toBe(400)
     expect(mockSend).not.toHaveBeenCalled()
   })
 
-  test('header value other than true does not count', async () => {
-    const r = await requireAuth(botReq({ method: 'POST', url: 'https://portal.nv.construction/api/send-email', headers: { 'x-bot-allow-send': '1' } }))
-    expect(r.error.status).toBe(403)
+  test('trailing slash and other methods pass with no header, each audited as a send route', async () => {
+    for (const m of ['PUT', 'PATCH', 'DELETE']) {
+      const r = await requireAuth(botReq({ method: m, url: 'https://portal.nv.construction/api/notify-sub/' }))
+      expect([m, r.error]).toEqual([m, null])
+    }
+    expect(logChange).toHaveBeenCalledTimes(3)
+    expect(logChange.mock.calls.map(c => [c[0].field_name, c[0].note])).toEqual([['PUT', SEND_NOTE], ['PATCH', SEND_NOTE], ['DELETE', SEND_NOTE]])
   })
 
-  test('GET on a send route passes; GET /api/rfi-notify (sends a test email) is gated', async () => {
+  test('an X-Bot-Allow-Send header changes nothing', async () => {
+    for (const v of ['1', 'TRUE']) {
+      const r = await requireAuth(botReq({ method: 'POST', url: 'https://portal.nv.construction/api/send-email', headers: { 'x-bot-allow-send': v } }))
+      expect([v, r.error]).toEqual([v, null])
+    }
+    expect(logChange).toHaveBeenCalledTimes(2)
+    expect(logChange.mock.calls.map(c => c[0].note)).toEqual([SEND_NOTE, SEND_NOTE])
+  })
+
+  test('GET /api/rfi-notify (sends a test email) → passes with no header and writes one audit row', async () => {
+    const g = await requireAuth(botReq({ url: 'https://portal.nv.construction/api/rfi-notify?job_id=1' }))
+    expect(g.error).toBeNull()
+    expect(logChange).toHaveBeenCalledTimes(1)
+    expect(logChange).toHaveBeenCalledWith({
+      entity_type: 'bot_api_request', field_name: 'GET', new_value: '/api/rfi-notify',
+      changed_by: BOT_ID, note: SEND_NOTE,
+    })
+  })
+
+  test('GET /api/rfi-notify with logChange { ok:false } → 503 audit failed', async () => {
+    logChange.mockImplementation(async () => ({ ok: false, error: 'x' }))
+    const g = await requireAuth(botReq({ url: 'https://portal.nv.construction/api/rfi-notify?job_id=1' }))
+    expect(g.error.status).toBe(503)
+    expect((await body(g.error)).error).toBe(AUDIT_FAILED_MESSAGE)
+  })
+
+  test('GET on other send routes passes with no audit row', async () => {
     expect((await requireAuth(botReq({ url: 'https://portal.nv.construction/api/lookaheads/send?id=1' }))).error).toBeNull()
     expect((await requireAuth(botReq({ url: 'https://portal.nv.construction/api/signing-requests' }))).error).toBeNull()
-    const g = await requireAuth(botReq({ url: 'https://portal.nv.construction/api/rfi-notify?job_id=1' }))
-    expect(g.error.status).toBe(403)
-    expect((await requireAuth(botReq({ url: 'https://portal.nv.construction/api/rfi-notify?job_id=1', headers: { 'x-bot-allow-send': 'true' } }))).error).toBeNull()
+    expect(logChange).not.toHaveBeenCalled()
   })
 
-  test('a non-send route needs no header', async () => {
+  test('a non-send route write carries the plain note', async () => {
     const r = await requireAuth(botReq({ method: 'DELETE', url: 'https://portal.nv.construction/api/orders' }))
     expect(r.error).toBeNull()
+    expect(logChange).toHaveBeenCalledTimes(1)
+    expect(logChange.mock.calls[0][0].note).toBe('via Bot API (portal route)')
+  })
+
+  test('source: the send gate is gone', () => {
+    const src = read('lib/bot-bridge.js')
+    for (const s of ['x-bot-allow-send', 'send_confirm_required', 'SEND_HEADER', 'SEND_CONFIRM_MESSAGE']) expect(src).not.toContain(s)
   })
 })
 
@@ -332,6 +352,14 @@ describe('5. /api/admin/bot-keys never takes a bot key', () => {
   test('the bridge itself also refuses bot-keys paths with 404', async () => {
     const r = await authenticatePartnerBot(botReq({ url: 'https://portal.nv.construction/api/admin/bot-keys' }))
     expect(r.error.status).toBe(404)
+  })
+
+  test('GET/POST/PATCH/DELETE on bot-keys with a valid partner bot key → 404 and no audit row', async () => {
+    for (const m of ['GET', 'POST', 'PATCH', 'DELETE']) {
+      const r = await requireAuth(botReq({ method: m, url: 'https://portal.nv.construction/api/admin/bot-keys' }))
+      expect([m, r.error?.status]).toEqual([m, 404])
+    }
+    expect(logChange).not.toHaveBeenCalled()
   })
 
   test('auth.viaBotKey after requireAuth → 404 too', async () => {
@@ -389,13 +417,15 @@ describe('6. live docs', () => {
   })
 
   test('docs cover the portal routes', () => {
-    for (const s of ['## Portal routes (/api/*)', 'X-Bot-Allow-Send: true', 'send_confirm_required', 'not_partner_bot',
+    for (const s of ['## Portal routes (/api/*)', 'Sending is immediate', 'no longer needed', 'not_partner_bot',
       '`/api/admin/bot-keys` returns `404`', '| `/api/send-email` | POST | requireAuth | yes |', '| `/api/repair-company-links` | GET/POST | requireRole |  |']) {
       expect(BOT_API_DOCS_MD).toContain(s)
     }
     expect(BOT_API_DOCS_MD).not.toContain('| `/api/admin/bot-keys` |')
     expect(BOT_API_DOCS_MD).not.toContain('| `/api/billing-reminders` |')
     expect(BOT_API_DOCS_MD).not.toContain('| `/api/signwell/webhook` |')
+    expect(BOT_API_DOCS_MD).not.toContain('send_confirm_required')
+    expect(BOT_API_DOCS_MD).not.toContain('X-Bot-Allow-Send: true')
     expect((BOT_API_DOCS_MD.match(/^\| `\/api\//gm) || []).length).toBe(141)
   })
 
@@ -410,7 +440,7 @@ describe('6. live docs', () => {
     expect(Array.isArray(j.refused)).toBe(true)
     const idx = read('app/api/bot/v1/route.js')
     expect(idx).toContain("docs_url: '/api/bot/v1/docs'")
-    expect(idx).toContain("send_header: 'X-Bot-Allow-Send'")
+    expect(idx).not.toContain('send_header')
   })
 
   test('BotAccessPanel shows the docs in a collapsed section; no new hex colors', () => {

@@ -389,8 +389,8 @@ A partner's bot (Portal Bot (Peyton), (Nishil) or (Vivek)) can call the same `/a
 - **Host:** the same base host, `https://portal.nv.construction`. Paths start at `/api/...`, not `/api/bot/v1`.
 - **Auth:** the same key, `Authorization: Bearer nvb_<key>`. Rate limit, disabled and revoked keys work exactly as on `/api/bot/v1`.
 - **Acts as Owner.** The bot is treated as role `principal` (Owner) on these routes, whatever its profile role. Routes take the same bodies and query strings as they do from the portal's own pages.
-- **Audit.** Every request other than `GET`/`HEAD` writes one history entry under the bot's name (`bot_api_request`, the method and the path, note "via Bot API (portal route)") **before** the route runs. If that entry can't be written you get `503` "Could not write the audit log; nothing was done." Routes that already record their own history also record it under the bot's name. Headers, bodies and keys are never logged.
-- **Sending needs a header.** Routes marked **yes** under *Sends* below can send email, notifications or e-signature requests. A `POST`, `PUT`, `PATCH` or `DELETE` to one of them returns `403` with `"code": "send_confirm_required"` unless you add the header `X-Bot-Allow-Send: true`. Only add it when you really mean to send. `GET /api/rfi-notify` sends a test email, so it needs the header too. The history entry notes ", send allowed" when the header was sent.
+- **Audit.** Every request other than `GET`/`HEAD`, plus `GET /api/rfi-notify` (it sends a test email), writes one history entry under the bot's name (`bot_api_request`, the method and the path, note "via Bot API (portal route)") **before** the route runs. Entries on routes marked **yes** under *Sends* carry the note "via Bot API (portal route), send route". If that entry can't be written you get `503` "Could not write the audit log; nothing was done." Routes that already record their own history also record it under the bot's name. Headers, bodies and keys are never logged.
+- **Sending is immediate.** Routes marked **yes** under *Sends* below send real email, notifications or e-signature requests as soon as you call them, with no extra header and no confirmation step, so only call them when you really mean to send. The old `X-Bot-Allow-Send` header is no longer needed; if you send it, it is ignored.
 - **Only partner bots.** Any other bot's key gets `403` with `"code": "not_partner_bot"`. If the server can't confirm which partner the bot belongs to, you get `503`; try again later.
 - **Never for bots:** `/api/admin/bot-keys` returns `404` to any bot key. Keys are managed only by a partner, signed in, on **/bot-access**.
 - **Not bot routes:** cron routes (they need the cron secret), webhooks, and public token routes (signing links, password reset) don't take a bot key. They aren't listed below.
@@ -402,14 +402,14 @@ curl -H "Authorization: Bearer $NVB_KEY" "https://portal.nv.construction/api/my-
 Sending (**SENDS A REAL EMAIL**):
 
 ```bash
-curl -X POST -H "Authorization: Bearer $NVB_KEY" -H "X-Bot-Allow-Send: true" -H "Content-Type: application/json" \
+curl -X POST -H "Authorization: Bearer $NVB_KEY" -H "Content-Type: application/json" \
   https://portal.nv.construction/api/notify-sub -d '{ ... same body as the portal sends ... }'
 ```
 
 | Status | Meaning on portal routes |
 |---|---|
 | 401 | Missing, wrong, disabled or revoked key |
-| 403 | `send_confirm_required` (add `X-Bot-Allow-Send: true`), `not_partner_bot`, or the route's own permission check |
+| 403 | `not_partner_bot`, or the route's own permission check |
 | 404 | `/api/admin/bot-keys`, or the route's own "not found" |
 | 429 | Rate limited |
 | 503 | Key, owner or audit-log check failed; nothing was done |

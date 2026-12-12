@@ -241,8 +241,8 @@ const s = {
 
   // ── Budget table ──
   // Prompt 125: warm header band (12px/600 secondary, nowrap); 52px body rows, 14px 10px cells (14px first col).
-  budgetTableHeader: { display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 72px 130px', gap: '12px', padding: '11px 10px 11px 14px', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)', borderBottom: '1px solid var(--nv-border)', marginBottom: '0', alignItems: 'center', background: 'var(--nv-tint-header)', whiteSpace: 'nowrap' },
-  budgetTableRow: { display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 72px 130px', gap: '12px', padding: '14px 10px 14px 14px', minHeight: '52px', boxSizing: 'border-box', borderBottom: '1px solid var(--nv-border-dim)', alignItems: 'center' },
+  budgetTableHeader: { display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 72px 130px', gap: '12px', padding: '11px 10px 11px 14px', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)', borderBottom: '1px solid var(--nv-border)', marginBottom: '0', alignItems: 'center', background: 'var(--nv-tint-header)', whiteSpace: 'nowrap', minWidth: '1080px' },
+  budgetTableRow: { display: 'grid', gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr 1fr 72px 130px', gap: '12px', padding: '14px 10px 14px 14px', minHeight: '52px', boxSizing: 'border-box', borderBottom: '1px solid var(--nv-border-dim)', alignItems: 'center', minWidth: '1080px' },
 
   // ── Misc ──
   emptyMsg: { fontSize: '14px', color: 'var(--nv-text-secondary)', textAlign: 'center', padding: '2rem 1rem' },
@@ -9199,7 +9199,7 @@ ${unassignedPOs.total > 0 ? `<tr><td class="mono">—</td><td>${escapeHtml(unass
                           </div>
                         )
                         return (
-                          <div style={{ gridColumn: '1 / -1', background: 'var(--nv-surface-alt)', borderBottom: '1px solid var(--nv-border)', padding: '12px 16px' }}>
+                          <div style={{ gridColumn: '1 / -1', background: 'var(--nv-surface-alt)', borderBottom: '1px solid var(--nv-border)', padding: '12px 16px', minWidth: '1080px', boxSizing: 'border-box' }}>
                             <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', marginBottom: '10px' }}>Committed breakdown — {item.description}</div>
                             <DrillSection label="Subcontracts" color={undefined} rows={contractLines} />
                             <DrillSection label="Direct Costs" color={undefined} rows={dcLines} />

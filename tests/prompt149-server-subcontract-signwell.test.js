@@ -103,6 +103,8 @@ function seed({ sc = {}, extra = {} } = {}) {
     signing_requests: [],
     profiles: [],
     change_log: [],
+    companies: [],
+    job_assignments: [],
     ...extra,
   })
 }
@@ -319,11 +321,8 @@ describe('guards (nothing sent)', () => {
     expect(mockState.db.signing_requests).toHaveLength(0)
   })
 
-  test('12. draft, signed, already out, other job, unknown, non-office roles', async () => {
-    sc1().status = 'draft'
-    let r = await json(await send(oneCall()))
-    expect(r.status).toBe(409); expect(r.body.code).toBe('subcontract_draft')
-
+  test('12. signed, already out, other job, unknown, non-office roles', async () => {
+    let r
     seed({ sc: { status: 'signed', signed_at: '2026-11-02T00:00:00Z', signed_contract_url: 'contracts/x.pdf' } })
     expect((await send(oneCall())).status).toBe(409)
 
@@ -451,6 +450,158 @@ describe('browser behavior intact', () => {
     r = await json(await send(oneCall({ document_html: 'x'.repeat(600 * 1024) })))
     expect(r.status).toBe(413); expect(r.body.code).toBe('direct_upload_required')
     expect(creates()).toHaveLength(0)
+  })
+})
+
+// ── Draft auto-activation (prompt150) ─────────────────────────────────────────
+describe('draft auto-activation (prompt150)', () => {
+  const statusRows = () => mockState.db.change_log.filter(r => r.field_name === 'status')
+  const asBot = () => { mockState.auth = { userId: 'bot-1', email: 'bot@nv.com', role: 'principal', viaBotKey: true, error: null } }
+
+  test('a. draft + human principal → sent, activated by the caller, one audit and one status row', async () => {
+    seed({ sc: { status: 'draft' } })
+    const r = await json(await send(oneCall()))
+    expect(r.status).toBe(200)
+    expect(r.body.auto_activated).toBe(true)
+    expect(r.body).not.toHaveProperty('activation_error')
+    expect(r.body).not.toHaveProperty('assignment_error')
+    expect(sc1().status).toBe('active')
+    expect(sc1().activated_by).toBe('u-principal')
+    expect(sc1().activated_at).toBeTruthy()
+    expect(sc1().signwell_document_id).toBe(DOC)
+    expect(auditRows()).toHaveLength(1)
+    expect(auditRows()[0].note).toContain('will be activated on send')
+    expect(auditRows()[0].note).not.toContain('(Bot API)')
+    expect(statusRows()).toHaveLength(1)
+    expect(statusRows()[0]).toMatchObject({ entity_type: 'subcontract', entity_id: SC1, job_id: J1, old_value: 'draft', new_value: 'active', changed_by: 'u-principal' })
+    expect(statusRows()[0].note).toContain('auto-activated on SignWell send')
+    expect(statusRows()[0].note).not.toContain('(Bot API)')
+  })
+
+  test('b. draft + bot key → activated_by the bot; both history rows under the bot with (Bot API)', async () => {
+    seed({ sc: { status: 'draft' } })
+    asBot()
+    const r = await json(await send(oneCall()))
+    expect(r.status).toBe(200)
+    expect(r.body.auto_activated).toBe(true)
+    expect(sc1().status).toBe('active')
+    expect(sc1().activated_by).toBe('bot-1')
+    const rows = mockState.db.change_log.filter(x => x.entity_id === SC1)
+    expect(rows.map(x => x.field_name).sort()).toEqual(['signwell_send_attempt', 'status'])
+    for (const row of rows) {
+      expect(row.changed_by).toBe('bot-1')
+      expect(row.note).toContain('(Bot API)')
+    }
+    // The (Bot API) suffix stays at the end of the audit note.
+    expect(auditRows()[0].note).toMatch(/\(draft subcontract will be activated on send\) \(Bot API\)$/)
+  })
+
+  test('c. already active → auto_activated false, no status row, activation columns untouched', async () => {
+    const r = await json(await send(oneCall()))
+    expect(r.status).toBe(200)
+    expect(r.body.auto_activated).toBe(false)
+    expect(r.body).not.toHaveProperty('activation_error')
+    expect(r.body).not.toHaveProperty('assignment_error')
+    expect(statusRows()).toHaveLength(0)
+    expect(sc1().activated_at == null).toBe(true)
+    expect(sc1().activated_by == null).toBe(true)
+    expect(auditRows()[0].note).not.toContain('will be activated')
+    expect(mockState.calls.some(c => c.table === 'subcontracts' && c.op === 'update' && c.payload && c.payload.status === 'active')).toBe(false)
+  })
+
+  test('d. draft + SignWell fails → error, still a draft, no status row', async () => {
+    seed({ sc: { status: 'draft' } })
+    fetchOverride = c => (c.method === 'POST' && c.url.endsWith('/documents') ? res(500, { message: 'down' }) : null)
+    const r = await json(await send(oneCall()))
+    expect(r.status).toBeGreaterThanOrEqual(500)
+    expect(sc1().status).toBe('draft')
+    expect(sc1().activated_at).toBeFalsy()
+    expect(statusRows()).toHaveLength(0)
+  })
+
+  test('e. draft + audit write fails → 503, still a draft, nothing sent', async () => {
+    seed({ sc: { status: 'draft' } })
+    mockState.failWrite = { change_log: { insert: 'boom' } }
+    const r = await json(await send(oneCall()))
+    expect(r.status).toBe(503)
+    expect(sc1().status).toBe('draft')
+    expect(sc1().activated_at).toBeFalsy()
+    expect(creates()).toHaveLength(0)
+  })
+
+  test('f. draft + scope_required → 422, still a draft', async () => {
+    seed({ sc: { status: 'draft', description: '  ' } })
+    const r = await json(await send(oneCall()))
+    expect(r.status).toBe(422)
+    expect(r.body.code).toBe('scope_required')
+    expect(sc1().status).toBe('draft')
+    expect(sc1().activated_at).toBeFalsy()
+    expect(creates()).toHaveLength(0)
+  })
+
+  test('g. activation update fails after the send → 200, activation_error, still a draft, send kept', async () => {
+    seed({ sc: { status: 'draft' } })
+    mockState.failWrite = { subcontracts: (op, p) => (op === 'update' && p && p.status === 'active' ? 'boom' : null) }
+    const err = jest.spyOn(console, 'error').mockImplementation(() => {})
+    let r
+    try {
+      r = await json(await send(oneCall()))
+    } finally {
+      err.mockRestore()
+    }
+    expect(r.status).toBe(200)
+    expect(r.body.auto_activated).toBe(false)
+    expect(r.body.activation_error).toMatch(/could not be activated/)
+    expect(r.body.activation_error).toContain('boom')
+    expect(sc1().status).toBe('draft')
+    expect(sc1().signwell_document_id).toBe(DOC)
+    expect(statusRows()).toHaveLength(0)
+  })
+
+  test('h. draft with a company → the company is put on the job (billing off); nobody to add → no error, no row', async () => {
+    seed({
+      sc: { status: 'draft', company_id: 'co-1' },
+      extra: { companies: [{ id: 'co-1', name: 'Acme Plumbing', email: null, phone: null }], billing_submissions: [] },
+    })
+    let r = await json(await send(oneCall()))
+    expect(r.status).toBe(200)
+    expect(r.body.auto_activated).toBe(true)
+    expect(r.body).not.toHaveProperty('assignment_error')
+    const ins = mockState.calls.filter(c => c.table === 'job_assignments' && c.op === 'insert')
+    expect(ins).toHaveLength(1)
+    expect(ins[0].payload).toMatchObject({ job_id: J1, company_id: 'co-1', billing_enabled: false })
+
+    // No company and no sub on the contract: ok, nothing written.
+    seed({ sc: { status: 'draft' } }); installFetch(); SWSrv.resetSignwellHookCache()
+    r = await json(await send(oneCall()))
+    expect(r.status).toBe(200)
+    expect(r.body.auto_activated).toBe(true)
+    expect(r.body).not.toHaveProperty('assignment_error')
+    expect(mockState.calls.some(c => c.table === 'job_assignments' && c.op === 'insert')).toBe(false)
+  })
+
+  test('i. browser document_html on a draft → same key set as #19, no auto_activated, stays a draft', async () => {
+    seed({ sc: { status: 'draft' } })
+    const F = { sub_name: 'Acme', contract_amount: '100', job_number: '7469', subcontract_number: '2026-7469-001', pay_pct: '100' }
+    const r = await json(await send(oneCall({ document_html: buildSubcontractHtml(F, 'https://p'), document_title: 'Subcontract — Acme' })))
+    expect(r.status).toBe(200)
+    expect(Object.keys(r.body).sort()).toEqual(['data', 'exhibits_included', 'exhibits_included_letters', 'provider', 'saved_contract', 'voided'])
+    expect(r.body).not.toHaveProperty('auto_activated')
+    expect(sc1().status).toBe('draft')
+    expect(sc1().activated_at).toBeFalsy()
+    expect(statusRows()).toHaveLength(0)
+  })
+
+  test('j. source and docs pins: the draft refusal code is gone, auto-activation documented', () => {
+    // Built at runtime so a repo-wide grep for the retired code finds nothing.
+    const RETIRED = ['subcontract', 'draft'].join('_')
+    expect(read('app/api/signing-requests/route.js')).not.toContain(RETIRED)
+    const md = read('docs/bot-api.md')
+    for (const doc of [md, BOT_API_DOCS_MD]) {
+      expect(doc).not.toContain(RETIRED)
+      expect(doc).toContain('auto_activated')
+      expect(doc).toContain('activated automatically')
+    }
   })
 })
 

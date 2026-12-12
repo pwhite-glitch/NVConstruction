@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { requireAuth, requirePM, isPM, isSub } from '../../../lib/server-auth'
-import { getSubContracts } from '../../../lib/sub-access'
+import { getSubContracts, ensureContractAssignment } from '../../../lib/sub-access'
 import { isUuid, saveGeneratedContract, CONTRACT_BUCKET } from '../../../lib/generated-contract'
 import { rejectMultipart, inlineFileContentError, verifyAttachment, attachmentErrorResponse } from '../../../lib/file-upload-server'
 import { denyJob, denyJobOf } from '../../../lib/roles'
@@ -92,7 +92,6 @@ export async function POST(request) {
   // A server-built subcontract only ever goes out through SignWell (never the built-in link).
   if (autoGenerate) {
     if (!viaSignwell) return Response.json({ error: 'Server-built subcontracts are sent through SignWell, and SignWell is not turned on. Nothing was sent.', code: 'signwell_not_enabled' }, { status: 409 })
-    if (subcontract.status === 'draft') return Response.json({ error: 'This subcontract is a draft. Activate it before sending it for signature. Nothing was sent.', code: 'subcontract_draft' }, { status: 409 })
   }
 
   let document_html = inlineHtml
@@ -166,7 +165,9 @@ export async function POST(request) {
       const audit = await logChange({
         job_id, entity_type: 'subcontract', entity_id: subcontract.id, field_name: 'signwell_send_attempt',
         old_value: null, new_value: signer_email.trim().toLowerCase(), changed_by: auth.userId,
-        note: 'Server-built subcontract sent for e-signature via SignWell, one call' + (auth.viaBotKey ? ' (Bot API)' : ''),
+        note: 'Server-built subcontract sent for e-signature via SignWell, one call'
+          + (subcontract.status === 'draft' ? ' (draft subcontract will be activated on send)' : '')
+          + (auth.viaBotKey ? ' (Bot API)' : ''),
       })
       if (audit?.ok !== true) return Response.json({ error: 'Could not write the audit log; nothing was sent.' }, { status: 503 })
     }
@@ -175,6 +176,41 @@ export async function POST(request) {
       title: sendTitle, jobId: job_id,
     })
     if (sent.error) return Response.json({ error: sent.error, ...(sent.code ? { code: sent.code } : {}) }, { status: sent.status })
+    // Prompt 150: a server-built send of a draft activates it, only now that SignWell accepted
+    // the send (any failure above left it a draft). Mirrors the PATCH draft → active step in
+    // app/api/subcontracts/route.js. The send already happened, so nothing here rolls it back.
+    let auto_activated = false
+    let activation_error = null
+    let assignment_error = null
+    if (generated && subcontract.status === 'draft') {
+      const activatedAt = new Date().toISOString()
+      const { data: act, error: actErr } = await adminSupabase.from('subcontracts')
+        .update({ status: 'active', activated_at: activatedAt, activated_by: auth.userId })
+        .eq('id', subcontract.id).eq('status', 'draft')
+        .select('id, job_id, company_id, sub_id, vendor_name')
+      auto_activated = !actErr && act?.length === 1
+      if (!auto_activated) {
+        const msg = actErr ? (actErr.message || 'unknown error') : 'it is no longer a draft'
+        console.error('signing-requests: auto-activate failed:', msg)
+        activation_error = `Sent for signature, but the subcontract could not be activated (${msg}). Activate it from the job page.`
+      } else {
+        const logged = await logChange({
+          job_id, entity_type: 'subcontract', entity_id: subcontract.id, field_name: 'status',
+          old_value: 'draft', new_value: 'active', changed_by: auth.userId,
+          note: `Subcontract status changed to "active" — ${subcontract.vendor_name || ''} (auto-activated on SignWell send)` + (auth.viaBotKey ? ' (Bot API)' : ''),
+        })
+        if (logged?.ok !== true) console.error('signing-requests: could not log auto-activation:', logged?.error || 'unknown error')
+        try {
+          const a = await ensureContractAssignment(adminSupabase, {
+            jobId: act[0].job_id, companyId: act[0].company_id || null, subId: act[0].sub_id || null, vendorName: act[0].vendor_name || null,
+          })
+          if (!a?.ok) assignment_error = String(a?.error || 'Could not add the sub to the job.')
+        } catch (e) {
+          assignment_error = e?.message || String(e) || 'Could not add the sub to the job.'
+        }
+        if (assignment_error) console.error('signing-requests: job assignment failed:', assignment_error)
+      }
+    }
     // Keep a copy of exactly what was sent (best effort, as below).
     let saved_contract = null
     try {
@@ -189,7 +225,11 @@ export async function POST(request) {
       provider: 'signwell',
       data: { subcontract_id: subcontract.id, signwell_document_id: sent.document_id, signwell_status: sent.signwell_status, test_mode: !!sent.test_mode },
       saved_contract, voided: old?.length || 0, exhibits_included, exhibits_included_letters,
-      ...(generated ? { generated: true, document_title: sendTitle, subcontract_number: generated.form.subcontract_number, warnings: generated.warnings } : {}),
+      ...(generated ? { generated: true, document_title: sendTitle, subcontract_number: generated.form.subcontract_number, warnings: generated.warnings,
+        auto_activated,
+        ...(activation_error ? { activation_error } : {}),
+        ...(assignment_error ? { assignment_error } : {}),
+      } : {}),
     })
   }
 

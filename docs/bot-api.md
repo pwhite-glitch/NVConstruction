@@ -562,6 +562,41 @@ curl -X POST -H "Authorization: Bearer $NVB_KEY" -H "Content-Type: application/j
 
 `/api/delete-photo` (POST `{ path, jobId, fromReport?, reportId? }`) also accepts a partner's bot key and runs as Owner, with the same rules as in the portal.
 
+### One-call subcontract e-signature (SignWell)
+
+`POST /api/signing-requests` with `{ job_id, subcontract_id, signer_name, signer_email }` and no `document_html` or `document_attachment` builds the standard NV Construction subcontract on the server and sends it for signature through SignWell. The contract is built from the subcontract, the job, the sub's Directory entry, the job contacts and the saved generator fields, with the same template and prefill rules as **Edit & Print Contract** on the job page. The exhibits that are on file are attached (Exhibit A bid proposal, Exhibit B job billing schedule, extras C, D, ...); they are optional and missing ones are skipped. A copy of exactly what was sent is saved on the subcontract. No extra header is needed.
+
+**SENDS A REAL SIGNATURE REQUEST** to the signer. While SignWell is in test mode the request is a test one (`data.test_mode` in the response).
+
+```bash
+curl -X POST -H "Authorization: Bearer $NVB_KEY" -H "Content-Type: application/json" \
+  https://portal.nv.construction/api/signing-requests \
+  -d '{ "job_id": "<job uuid>", "subcontract_id": "<subcontract uuid>", "signer_name": "Jane Doe", "signer_email": "jane@example.com" }'
+```
+
+Optional body fields:
+
+- `document_title`: the document name in SignWell. Default `Subcontract — <vendor> — Job #<job number>`, the same name the job page uses.
+- `exhibits`: `{ "proposal": false, "billing": false, "extras": false }`, each `false` leaves that exhibit (or all extras) out. Default: all on.
+
+Response (`200`): `provider` "signwell", `data` `{ subcontract_id, signwell_document_id, signwell_status, test_mode }`, `saved_contract`, `voided` (older built-in signing links cancelled), `exhibits_included`, `exhibits_included_letters`, `generated` true, `document_title`, `subcontract_number`, `warnings` (for example no subcontractor or owner address on file; these never block the send).
+
+Refusals (nothing is sent):
+
+| Status | Meaning |
+|---|---|
+| 400 | Missing fields, bad ids, bad `signer_email`, or the subcontract is on a different job |
+| 403 | Not office staff |
+| 404 | Subcontract or job not found |
+| 409 | Already signed; already out for signature (`signwell_open`); `signwell_not_enabled`; `subcontract_draft` |
+| 413 / 502 | Exhibits too large, or an exhibit on file could not be read |
+| 422 | `scope_required` (no scope of work or description) or `contract_value_required` |
+| 503 | The audit log could not be written |
+
+**Audit.** Two history entries under the bot's name: the usual `bot_api_request` entry before the route runs, and one subcontract entry (field `signwell_send_attempt`, the signer's email) right before the send. If that second entry can't be written you get `503` and nothing is sent.
+
+Browser behavior is unchanged: sending `document_html` or `document_attachment` works as before, and calls without `subcontract_id` still require one of them.
+
 ---
 
 ## Direct table access (/api/bot/v1/tables)

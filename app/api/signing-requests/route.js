@@ -15,6 +15,8 @@ import { isSignwellEnabled } from '../../../lib/signwell'
 import { buildSignwellPacket } from '../../../lib/signwell-packet'
 import { signwellSendPreflight, sendSubcontractViaSignwell } from '../../../lib/signwell-server'
 import { SIGNED_UPLOAD_ROLES } from '../../../lib/signed-upload'
+import { buildServerSubcontractContract } from '../../../lib/server-subcontract-contract'
+import { logChange } from '../../../lib/change-log'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -49,8 +51,16 @@ export async function POST(request) {
   // signer_name is the person who will sign (not the company); never filled in for them.
   const signerName = typeof signer_name === 'string' ? signer_name.trim() : ''
   const hasAttachment = document_attachment !== undefined && document_attachment !== null
-  if (!job_id || !signer_email || !(inlineHtml || hasAttachment) || !signerName) {
+  // Prompt 149: subcontract_id with no document → the server builds the standard subcontract
+  // and sends it through SignWell (one call, e.g. from a partner bot). Calls without
+  // subcontract_id behave exactly as before.
+  const autoGenerate = !!subcontract_id && !inlineHtml && !hasAttachment
+  if (!job_id || !signer_email || !signerName || !(inlineHtml || hasAttachment || subcontract_id)) {
     return Response.json({ error: 'job_id, signer_email, signer_name, and document_html are required' }, { status: 400 })
+  }
+  if (autoGenerate) {
+    if (!isUuid(subcontract_id) || !isUuid(job_id)) return Response.json({ error: 'job_id and subcontract_id must be valid ids.' }, { status: 400 })
+    if (typeof signer_email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signer_email.trim())) return Response.json({ error: 'signer_email is not a valid email address.' }, { status: 400 })
   }
   if (inlineHtml && hasAttachment) return Response.json({ error: 'Send document_html or document_attachment, not both.' }, { status: 400 })
   if (inlineHtml && (typeof inlineHtml !== 'string' || inlineHtml.length > MAX_INLINE_SIGNING_HTML)) {
@@ -79,8 +89,23 @@ export async function POST(request) {
     const pre = await signwellSendPreflight(adminSupabase, subcontract.id)
     if (pre.error) return Response.json({ error: pre.error, ...(pre.code ? { code: pre.code } : {}) }, { status: pre.status })
   }
+  // A server-built subcontract only ever goes out through SignWell (never the built-in link).
+  if (autoGenerate) {
+    if (!viaSignwell) return Response.json({ error: 'Server-built subcontracts are sent through SignWell, and SignWell is not turned on. Nothing was sent.', code: 'signwell_not_enabled' }, { status: 409 })
+    if (subcontract.status === 'draft') return Response.json({ error: 'This subcontract is a draft. Activate it before sending it for signature. Nothing was sent.', code: 'subcontract_draft' }, { status: 409 })
+  }
 
   let document_html = inlineHtml
+  let generated = null
+  if (autoGenerate) {
+    const ex = body.exhibits
+    const include = ex && typeof ex === 'object' && !Array.isArray(ex)
+      ? { proposal: ex.proposal !== false, billing: ex.billing !== false, extras: ex.extras !== false }
+      : { proposal: true, billing: true, extras: true }
+    generated = await buildServerSubcontractContract(adminSupabase, { subcontract, jobId: job_id, baseUrl: getSiteUrl(), include })
+    if (generated.error) return Response.json({ error: generated.error, ...(generated.code ? { code: generated.code } : {}) }, { status: generated.status || 500 })
+    document_html = generated.html
+  }
   if (hasAttachment) {
     const v = await verifyAttachment(adminSupabase, document_attachment, { target: 'signing-html', subject: auth.userId, ctx: { job: job_id, rec: subcontract_id || null, user: auth.userId } })
     if (!v.ok) return attachmentErrorResponse(v)
@@ -101,7 +126,7 @@ export async function POST(request) {
   let exhibits_included = []
   let exhibits_included_letters = []
   let exhibitsBytes = null
-  if (subcontract && body.exhibits && typeof body.exhibits === 'object') {
+  if (!generated && subcontract && body.exhibits && typeof body.exhibits === 'object') {
     const include = { proposal: body.exhibits.proposal !== false, billing: body.exhibits.billing !== false, extras: body.exhibits.extras !== false }
     if (include.proposal || include.billing || include.extras) {
       let ex
@@ -121,6 +146,13 @@ export async function POST(request) {
       exhibitsBytes = ex.bytes || null
     }
   }
+  // Prompt 149: the server build already stored the exhibits (and listed them in the contract).
+  if (generated?.exhibits) {
+    document_html = withExhibitAppendix(document_html, generated.exhibits.appendix)
+    exhibits_included = generated.exhibits.included || []
+    exhibits_included_letters = (generated.exhibits.included_exhibits || []).map(e => e.letter)
+    exhibitsBytes = generated.exhibits.bytes || null
+  }
 
   if (viaSignwell) {
     if (exhibitsBytes && exhibitsBytes.length > SIGNWELL_MAX_FILE_BYTES) {
@@ -128,9 +160,19 @@ export async function POST(request) {
       return Response.json({ error: `Nothing was sent: the exhibits PDF is ${mb} MB and SignWell accepts up to 25 MB per file. Remove or shrink an exhibit, or send with the built-in e-sign link.`, code: 'exhibits_too_large' }, { status: 413 })
     }
     const packet = buildSignwellPacket({ html: document_html, exhibitsBytes, vendorName: subcontract.vendor_name, exhibitLetters: exhibits_included_letters })
+    const sendTitle = document_title || (generated ? generated.title : 'Subcontract Agreement')
+    if (generated) {
+      // Fail closed: a server-built send is recorded before anything goes out.
+      const audit = await logChange({
+        job_id, entity_type: 'subcontract', entity_id: subcontract.id, field_name: 'signwell_send_attempt',
+        old_value: null, new_value: signer_email.trim().toLowerCase(), changed_by: auth.userId,
+        note: 'Server-built subcontract sent for e-signature via SignWell, one call' + (auth.viaBotKey ? ' (Bot API)' : ''),
+      })
+      if (audit?.ok !== true) return Response.json({ error: 'Could not write the audit log; nothing was sent.' }, { status: 503 })
+    }
     const sent = await sendSubcontractViaSignwell(adminSupabase, {
       sc: subcontract, packet, signerName, signerEmail: signer_email.trim().toLowerCase(),
-      title: document_title || 'Subcontract Agreement', jobId: job_id,
+      title: sendTitle, jobId: job_id,
     })
     if (sent.error) return Response.json({ error: sent.error, ...(sent.code ? { code: sent.code } : {}) }, { status: sent.status })
     // Keep a copy of exactly what was sent (best effort, as below).
@@ -147,6 +189,7 @@ export async function POST(request) {
       provider: 'signwell',
       data: { subcontract_id: subcontract.id, signwell_document_id: sent.document_id, signwell_status: sent.signwell_status, test_mode: !!sent.test_mode },
       saved_contract, voided: old?.length || 0, exhibits_included, exhibits_included_letters,
+      ...(generated ? { generated: true, document_title: sendTitle, subcontract_number: generated.form.subcontract_number, warnings: generated.warnings } : {}),
     })
   }
 

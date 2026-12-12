@@ -33,15 +33,27 @@ describe('Bot API routes', () => {
       'estimates/[id]/line-items/[lineId]/route.js',
       'bid-packages/route.js', 'bid-packages/[id]/route.js', 'bid-scope-items/route.js', 'bid-scope-items/[id]/route.js',
       'bid-invitations/route.js', 'bid-invitations/[id]/route.js', 'bid-submissions/route.js', 'bid-submissions/[id]/route.js',
+      'tables/[table]/route.js', 'tables/[table]/[id]/route.js', 'files/route.js',
     ].sort())
   })
+
+  // Prompt 146b: the catch-all answers 404 for every method; the tables / files routes answer
+  // 405 for methods they don't support (instead of refuse()'s 403).
+  const OTHER_STATUS = {
+    '[...path]/route.js': { DELETE: 404, PUT: 404, PATCH: 404, POST: 404 },
+    'tables/[table]/route.js': { DELETE: 405, PUT: 405, PATCH: 405 },
+    'tables/[table]/[id]/route.js': { PUT: 405, POST: 405 },
+    'files/route.js': { DELETE: 405, PUT: 405, PATCH: 405, POST: 405 },
+  }
+  const expectedStatus = (f, m) => OTHER_STATUS[rel(f)]?.[m] ?? 403
 
   // Prompt 143a: PATCH is a real (bot-key) endpoint on these routes only; PUT stays 403 everywhere.
   // Prompt 143b: PATCH on the 4 bid [id] routes; DELETE only on bid-scope-items/[id].
   const ALLOWED = {
     PATCH: ['estimates/[id]/route.js', 'estimates/[id]/line-items/[lineId]/route.js',
-      'bid-packages/[id]/route.js', 'bid-scope-items/[id]/route.js', 'bid-invitations/[id]/route.js', 'bid-submissions/[id]/route.js'],
-    DELETE: ['bid-scope-items/[id]/route.js'],
+      'bid-packages/[id]/route.js', 'bid-scope-items/[id]/route.js', 'bid-invitations/[id]/route.js', 'bid-submissions/[id]/route.js',
+      'tables/[table]/[id]/route.js'],
+    DELETE: ['bid-scope-items/[id]/route.js', 'tables/[table]/[id]/route.js'],
     PUT: [],
   }
   it('refuses DELETE, PUT and PATCH everywhere with 403 (except the allow-listed PATCH / DELETE routes)', async () => {
@@ -50,7 +62,7 @@ describe('Bot API routes', () => {
         expect(typeof mods[f][m]).toBe('function')
         if (ALLOWED[m].includes(rel(f))) continue
         const res = await mods[f][m]({ headers: { get: () => null } })
-        expect([rel(f), m, res.status]).toEqual([rel(f), m, 403])
+        expect([rel(f), m, res.status]).toEqual([rel(f), m, expectedStatus(f, m)])
       }
     }
   })
@@ -58,11 +70,12 @@ describe('Bot API routes', () => {
   it('POST exists only on the write endpoints; elsewhere it is refused', async () => {
     const writes = ['attachments/route.js', 'billings/route.js', 'job-companies/route.js', 'subcontracts/route.js',
       'estimates/route.js', 'estimates/[id]/line-items/route.js',
-      'bid-packages/route.js', 'bid-scope-items/route.js', 'bid-invitations/route.js', 'bid-submissions/route.js']
+      'bid-packages/route.js', 'bid-scope-items/route.js', 'bid-invitations/route.js', 'bid-submissions/route.js',
+      'tables/[table]/route.js']
     for (const f of routeFiles) {
       if (writes.includes(rel(f))) continue
       const res = await mods[f].POST({ headers: { get: () => null } })
-      expect([rel(f), res.status]).toEqual([rel(f), 403])
+      expect([rel(f), res.status]).toEqual([rel(f), expectedStatus(f, 'POST')])
     }
   })
 

@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { denyJob, isJobLimited } from '../../../lib/roles'
 import { isDraftReport, canEditDraft, canSeeAllDrafts } from '../../../lib/daily-report-payload'
 import { canRemoveReportPhotoFile, canRemoveGalleryPhotoFile, thumbOf, PHOTO_BUCKET } from '../../../lib/report-photo-links'
+import { authenticatePartnerBot } from '../../../lib/bot-bridge'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -27,17 +28,28 @@ export async function POST(request) {
 
   if (!path || !jobId) return Response.json({ error: 'path and jobId required' }, { status: 400 })
 
-  // Verify caller is authenticated and has access to this job
-  const authHeader = request.headers.get('Authorization')
-  const token = authHeader?.replace('Bearer ', '')
-  if (!token) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+  // Prompt 146b: a partner's Bot API key (nvb_) acts as Owner (principal); null for anything else
+  let user
+  let role
+  const bot = await authenticatePartnerBot(request)
+  if (bot?.error) return bot.error
+  if (bot) {
+    user = { id: bot.userId, email: bot.email }
+    role = 'principal'
+  } else {
+    // Verify caller is authenticated and has access to this job
+    const authHeader = request.headers.get('Authorization')
+    const token = authHeader?.replace('Bearer ', '')
+    if (!token) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { data: { user }, error: authErr } = await adminSupabase.auth.getUser(token)
-  if (authErr || !user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+    const { data: { user: jwtUser }, error: authErr } = await adminSupabase.auth.getUser(token)
+    if (authErr || !jwtUser) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+    user = jwtUser
 
-  // Check user is PM/admin or assigned super / apm for this job
-  const { data: profile } = await adminSupabase.from('profiles').select('role').eq('id', user.id).single()
-  const role = profile?.role
+    // Check user is PM/admin or assigned super / apm for this job
+    const { data: profile } = await adminSupabase.from('profiles').select('role').eq('id', user.id).single()
+    role = profile?.role
+  }
   const isPmOrAdmin = role === 'principal' || role === 'pm' || role === 'admin'
   const isFieldRole = role === 'super' || role === 'apm'
 

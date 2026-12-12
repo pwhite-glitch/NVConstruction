@@ -5,7 +5,7 @@ A small, scoped server API for the portal bots ("Portal Bot (Peyton)", "(Nishil)
 - **Base URL:** `https://portal.nv.construction/api/bot/v1`
 - **Auth:** `Authorization: Bearer nvb_<key>`. Partners generate, rotate, turn off and revoke keys on the hidden page **/bot-access** (partners only). A key is shown once, when it's created.
 - **Format:** JSON in, JSON out. Errors are `{ "error": "..." }` with a 4xx/5xx status.
-- **Permissions:** on the portal routes (`/api/*`, see [Portal routes](#portal-routes-api)), a partner's bot acts as an **Owner** (`principal`) and every write is logged under the bot's name. The `/api/bot/v1` routes below still run as an office user (role `pm`), with database row-level security on every read and write.
+- **Permissions:** on the portal routes (`/api/*`, see [Portal routes](#portal-routes-api)), a partner's bot acts as an **Owner** (`principal`) and every write is logged under the bot's name. The `/api/bot/v1` routes below still run as an office user (role `pm`), with database row-level security on every read and write, except [tables](#direct-table-access-apibotv1tables) and [files](#files-apibotv1files), which are for partner bots only.
 - **Live docs:** `GET https://portal.nv.construction/api/bot/v1/docs` with the same key returns this page as Markdown.
 - **Rate limit:** 120 requests per minute per key. Over the limit you get `429` with a `Retry-After` header.
 - **Pagination:** list endpoints take `limit` (default 50, max 200) and `offset`, and return `next_offset` (`null` on the last page).
@@ -29,7 +29,7 @@ These are not built. Any of them returns `403`:
 - Adding billings to draws
 - Anything that sends email, notifications or e-signature requests, including notify-sub and Send to subs (except `POST /bid-invitations` with `"send_email": true`)
 
-These refusals apply to `/api/bot/v1` only. A partner's bot can do these through the portal routes (`/api/*`) with the same key: see [Portal routes](#portal-routes-api).
+These refusals apply to the `/api/bot/v1` endpoints listed below only. A partner's bot can do these through the matching portal routes (`/api/*`) with the same key: see [Portal routes](#portal-routes-api). A partner's bot can also read and write most tables directly: see [Direct table access](#direct-table-access-apibotv1tables).
 
 ---
 
@@ -559,6 +559,122 @@ curl -X POST -H "Authorization: Bearer $NVB_KEY" -H "X-Bot-Allow-Send: true" -H 
 | `/api/warranty-settings` | GET/POST | requirePM |  |
 
 `Auth` is the check the route runs: requireAuth (any signed-in user), requirePM (office roles) or requireRole (a listed role). A partner's bot passes all three as Owner. Each route still applies its own job and permission rules for an Owner.
+
+`/api/delete-photo` (POST `{ path, jobId, fromReport?, reportId? }`) also accepts a partner's bot key and runs as Owner, with the same rules as in the portal.
+
+---
+
+## Direct table access (/api/bot/v1/tables)
+
+Reads and writes rows of the portal's tables directly. **Partner bots only:** these routes need a partner's bot key (Portal Bot (Peyton), (Nishil) or (Vivek)). No key or a signed-in browser session gets `401` "A partner Bot API key is required"; any other bot gets `403` `not_partner_bot`. These routes use the server's own database access, so row-level security does not apply: the allow and deny lists below decide what is reachable. They never send email, notifications or e-signature requests.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/tables/{table}` | list rows; filters, `select`, `order`, `limit`, `offset` |
+| POST | `/tables/{table}` | insert one row (a JSON object) or 1–200 rows (an array); `201 { "data": [rows] }` |
+| GET | `/tables/{table}/{id}` | one row; `404` when missing |
+| PATCH | `/tables/{table}/{id}` | a JSON object of the columns to change; `id` can't be changed |
+| DELETE | `/tables/{table}/{id}` | deletes one row |
+
+`{id}` must be a UUID or a positive whole number (else `400`). A table with no `id` column returns the database's error as `400`. Other methods return `405` with an `Allow` header.
+
+### Listing and filters
+
+- **Filters:** `column=op.value`, repeatable. `op` is one of `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `is`, `ilike`.
+  - `in.(a,b,c)` matches any of the listed values.
+  - `is.null`, `is.true` or `is.false`.
+  - `ilike.%text%` is a case-insensitive match (`%` is the wildcard), up to 200 characters.
+- **`select`:** a comma list of column names (default all columns).
+- **`order`:** `column.asc` or `column.desc`, up to 3 as a comma list.
+- **`limit`:** default 100, max 1000 (larger values are capped). **`offset`:** default 0.
+- Column names must be lowercase letters, digits and underscores, starting with a letter or underscore. Anything else returns `400`. `select`, `order`, `limit` and `offset` are never filters.
+- The response is `{ "data": [rows], "count": <rows returned>, "limit", "offset" }`. A database error returns its message with `400` or `500`.
+
+```bash
+curl -H "Authorization: Bearer $NVB_KEY" \
+  "https://portal.nv.construction/api/bot/v1/tables/purchase_orders?job_id=eq.8c2f…&order=created_at.desc&limit=50"
+```
+```json
+{ "data": [{ "id": "p1…", "job_id": "8c2f…", "created_at": "2026-12-01T15:00:00.000Z" }], "count": 1, "limit": 50, "offset": 0 }
+```
+
+```bash
+curl -H "Authorization: Bearer $NVB_KEY" \
+  "https://portal.nv.construction/api/bot/v1/tables/companies?select=id,name&name=ilike.%25masonry%25"
+curl -H "Authorization: Bearer $NVB_KEY" \
+  "https://portal.nv.construction/api/bot/v1/tables/job_contacts?job_id=in.(8c2f…,9d3a…)&phone=is.null"
+```
+
+```bash
+curl -X POST -H "Authorization: Bearer $NVB_KEY" -H "Content-Type: application/json" \
+  https://portal.nv.construction/api/bot/v1/tables/job_contacts \
+  -d '[{"job_id":"8c2f…","name":"Pat Lee","role":"Architect"},{"job_id":"8c2f…","name":"Sam Ortiz","role":"Owner rep"}]'
+```
+```json
+{ "data": [{ "id": "jc1…", "job_id": "8c2f…", "name": "Pat Lee" }, { "id": "jc2…", "job_id": "8c2f…", "name": "Sam Ortiz" }] }
+```
+
+```bash
+curl -X PATCH -H "Authorization: Bearer $NVB_KEY" -H "Content-Type: application/json" \
+  https://portal.nv.construction/api/bot/v1/tables/job_contacts/jc1… -d '{"role":"Lead architect"}'
+```
+```json
+{ "data": { "id": "jc1…", "job_id": "8c2f…", "name": "Pat Lee", "role": "Lead architect" } }
+```
+
+```bash
+curl -X DELETE -H "Authorization: Bearer $NVB_KEY" https://portal.nv.construction/api/bot/v1/tables/job_contacts/jc2…
+```
+```json
+{ "ok": true }
+```
+
+### Audit (history) before every write
+
+Every write is recorded in history (`change_log`) under the bot's name with the note "via Bot API (tables)", the table as the entity type, and the row's `job_id` when it has one. Values are stored as JSON, trimmed to 8000 characters (longer values end in `...[truncated]`).
+
+- **POST:** the rows are inserted, then one `insert` entry is written per row with the new row. If any entry can't be written, the rows just inserted are deleted again and you get `503` "Could not write the audit log; the insert was rolled back."
+- **PATCH:** the old values of the changed columns and the new values are written as an `update` entry **before** the update. If the entry can't be written you get `503` "Could not write the audit log; nothing was changed." and nothing is updated.
+- **DELETE:** the **whole old row** is written as a `delete` entry **before** the delete, so it can be restored from history. If the entry can't be written you get `503` and nothing is deleted.
+- Every non-GET request also writes the usual `bot_api_request` entry first, as on the portal routes.
+
+### Allowed tables
+
+Any other name returns `404` "Unknown table".
+
+`aia_application_lines`, `aia_applications`, `aia_payment_entries`, `bd_goals`, `bd_opportunities`, `bid_invitations`, `bid_leveling_entries`, `bid_packages`, `bid_plans`, `bid_rfis`, `bid_scope_items`, `bid_submissions`, `billing_sov_lines`, `billing_submissions`, `budget_items`, `change_log`, `change_orders`, `companies`, `company_contacts`, `company_equipment`, `companycam_photo_inbox`, `daily_report_versions`, `daily_reports`, `deliveries`, `direct_costs`, `draw_requests`, `drawings`, `employee_job_allocations`, `employees`, `estimate_alternates`, `estimate_docs`, `estimate_line_items`, `estimate_proposal_defaults`, `estimates`, `general_conditions`, `job_assignments`, `job_contacts`, `job_docs`, `job_documents`, `job_messages`, `job_orders`, `job_photos`, `job_schedule_files`, `job_template_assignments`, `jobs`, `lookahead_activities`, `lookaheads`, `maintenance_reports`, `mb_order_private`, `mb_order_workflow`, `mb_suppliers`, `meeting_action_items`, `meeting_decisions`, `meetings`, `milestones`, `notifications`, `nv_subcontracts`, `order_template_items`, `order_templates`, `owner_reimb_invoice_lines`, `owner_reimb_invoices`, `owner_reimb_payments`, `pm_job_assignments`, `po_invoices`, `prelim_notices`, `prime_change_orders`, `profiles`, `punch_list`, `punch_list_items`, `purchase_order_items`, `purchase_orders`, `res_inspections`, `res_lien_waivers`, `res_owner_draws`, `res_punch_list`, `retainage_releases`, `rfi_comments`, `rfis`, `role_permissions`, `sales_attribution`, `sales_email_log`, `sales_order_docs`, `sales_order_history`, `sales_order_payments`, `sales_order_readiness_checks`, `sales_order_tasks`, `sales_order_updates`, `sales_orders`, `sales_readiness_templates`, `sales_stage_gate_log`, `sales_supplier_orders`, `sub_directory`, `sub_ratings`, `subcontract_sov_lines`, `subcontract_summary` (a view: read only), `subcontracts`, `submittals`, `tool_logs`, `tools`, `vehicle_logs`, `vehicles`, `warranty_orders`, `warranty_settings`.
+
+### Denied tables
+
+- **No access at all** (`403` `table_denied` on every method): `bot_api_keys`, `preview_sessions`, `signing_requests`, `sales_signature_requests`, `customer_portal_access`, `company_payment_settings`. These hold key hashes, signing or portal tokens, or bank details.
+- **Read only** (`403` `table_denied` on POST, PATCH and DELETE; GET works): `profiles`, `role_permissions`, `change_log`.
+
+Writing a table directly skips the portal's own rules and side effects (totals, notifications, signing). Prefer the matching portal route when there is one; use tables for what no route covers.
+
+## Files (/api/bot/v1/files)
+
+Read-only access to stored files. **Partner bots only**, as for tables. No upload, delete or move here (upload job documents with `POST /attachments`).
+
+- **Buckets:** `daily-report-photos`, `receipts`, `job-documents`, `estimate-docs`, `prime-contracts`, `drawings`, `documents`, `bid-plans`, `bid-docs`, `warranty-photos`, `purchase-order-docs`, `billing-docs`. Any other bucket returns `400` with the list in `buckets`.
+- **Download:** `GET /files?bucket=&path=` returns `{ "signed_url", "expires_in": 300 }`. The URL works for **300 seconds** without the bot key. Treat it as a secret and don't log it.
+- **List:** `GET /files?bucket=&prefix=` (the prefix may be empty for the bucket root) returns `{ "data": [{ "name", "id", "updated_at", "created_at", "metadata" }], "limit", "offset" }`, sorted by name. `limit` max 200 (the default), `offset` default 0. Folders come back with a null `id`.
+- A `path` or `prefix` containing `..`, a backslash or a control character, or starting with `/`, returns `400`. Other methods return `405`.
+
+```bash
+curl -H "Authorization: Bearer $NVB_KEY" \
+  "https://portal.nv.construction/api/bot/v1/files?bucket=job-documents&prefix=8c2f…/plans"
+```
+```json
+{ "data": [{ "name": "1761840000000-Plans_Rev_3.pdf", "id": "f1…", "updated_at": "…", "created_at": "…", "metadata": { "size": 48213377 } }], "limit": 200, "offset": 0 }
+```
+
+```bash
+curl -H "Authorization: Bearer $NVB_KEY" \
+  "https://portal.nv.construction/api/bot/v1/files?bucket=job-documents&path=8c2f…/plans/1761840000000-Plans_Rev_3.pdf"
+```
+```json
+{ "signed_url": "https://…/storage/v1/object/sign/job-documents/…?token=…", "expires_in": 300 }
+```
 
 ---
 

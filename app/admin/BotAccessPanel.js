@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { authFetch } from '../../lib/client-fetch'
+import { BOT_API_DOCS_MD } from '../../lib/bot-api-docs'
 
 // Hidden page /bot-access. Shown only to partners (lib/partners.js);
 // /api/admin/bot-keys checks the same list on the server. Each partner sees their
@@ -24,6 +25,7 @@ const st = {
   keyBox: { fontFamily: 'monospace', fontSize: '14px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '10px 12px', wordBreak: 'break-all', userSelect: 'all' },
   err: { background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', padding: '10px 12px', borderRadius: '6px', fontSize: '14px', marginBottom: '1rem' },
   howTo: { background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '12px 16px', margin: '0 0 1.5rem', fontSize: '14px', color: 'var(--nv-text-primary)' },
+  docsPre: { whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'monospace', fontSize: '13px', lineHeight: 1.5, color: 'var(--nv-text-primary)', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '12px 14px', margin: '8px 0 0', maxHeight: '600px', overflow: 'auto' },
   code: { fontFamily: 'monospace', fontSize: '13px', background: 'var(--nv-surface-inset)', borderRadius: '4px', padding: '1px 5px', wordBreak: 'break-all' },
 }
 
@@ -134,7 +136,10 @@ export default function BotAccessPanel() {
       <div style={{ marginBottom: '1.5rem' }}>
         <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Bot Access</h2>
         <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--nv-text-secondary)' }}>
-          API keys for the portal bots (docs/bot-api.md). Each bot's changes show in history under its own name. Partners only.
+          API keys for the portal bots. Each bot's changes show in history under its own name. Partners only.
+        </p>
+        <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--nv-text-secondary)' }}>
+          How bots use the portal: <a href="#bot-api-docs" style={{ color: 'var(--nv-orange)' }}>API docs</a>
         </p>
       </div>
       {error && <div style={st.err}>{error}</div>}
@@ -172,6 +177,14 @@ export default function BotAccessPanel() {
           )}
         </>
       )}
+
+      <details id="bot-api-docs" style={{ ...st.howTo, marginTop: '1.5rem' }}>
+        <summary style={{ ...st.name, cursor: 'pointer' }}>API docs</summary>
+        <p style={{ ...st.sub, marginTop: '8px' }}>
+          Bots read the same docs at GET https://portal.nv.construction/api/bot/v1/docs with their key.
+        </p>
+        <pre style={st.docsPre}>{BOT_API_DOCS_MD}</pre>
+      </details>
 
       {newKey && (
         <div style={st.overlay}>

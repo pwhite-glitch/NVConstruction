@@ -5,7 +5,8 @@ A small, scoped server API for the portal bots ("Portal Bot (Peyton)", "(Nishil)
 - **Base URL:** `https://portal.nv.construction/api/bot/v1`
 - **Auth:** `Authorization: Bearer nvb_<key>`. Partners generate, rotate, turn off and revoke keys on the hidden page **/bot-access** (partners only). A key is shown once, when it's created.
 - **Format:** JSON in, JSON out. Errors are `{ "error": "..." }` with a 4xx/5xx status.
-- **Permissions:** a bot acts as an office user (role `pm`), and database row-level security applies to every read and write.
+- **Permissions:** on the portal routes (`/api/*`, see [Portal routes](#portal-routes-api)), a partner's bot acts as an **Owner** (`principal`) and every write is logged under the bot's name. The `/api/bot/v1` routes below still run as an office user (role `pm`), with database row-level security on every read and write.
+- **Live docs:** `GET https://portal.nv.construction/api/bot/v1/docs` with the same key returns this page as Markdown.
 - **Rate limit:** 120 requests per minute per key. Over the limit you get `429` with a `Retry-After` header.
 - **Pagination:** list endpoints take `limit` (default 50, max 200) and `offset`, and return `next_offset` (`null` on the last page).
 
@@ -28,7 +29,7 @@ These are not built. Any of them returns `403`:
 - Adding billings to draws
 - Anything that sends email, notifications or e-signature requests, including notify-sub and Send to subs (except `POST /bid-invitations` with `"send_email": true`)
 
-Use the portal for these.
+These refusals apply to `/api/bot/v1` only. A partner's bot can do these through the portal routes (`/api/*`) with the same key: see [Portal routes](#portal-routes-api).
 
 ---
 
@@ -381,6 +382,186 @@ curl -X DELETE -H "Authorization: Bearer $NVB_KEY" https://portal.nv.constructio
 
 ---
 
+## Portal routes (/api/*)
+
+A partner's bot (Portal Bot (Peyton), (Nishil) or (Vivek)) can call the same `/api` routes the portal itself uses, so it can do anything an Owner can do in the portal.
+
+- **Host:** the same base host, `https://portal.nv.construction`. Paths start at `/api/...`, not `/api/bot/v1`.
+- **Auth:** the same key, `Authorization: Bearer nvb_<key>`. Rate limit, disabled and revoked keys work exactly as on `/api/bot/v1`.
+- **Acts as Owner.** The bot is treated as role `principal` (Owner) on these routes, whatever its profile role. Routes take the same bodies and query strings as they do from the portal's own pages.
+- **Audit.** Every request other than `GET`/`HEAD` writes one history entry under the bot's name (`bot_api_request`, the method and the path, note "via Bot API (portal route)") **before** the route runs. If that entry can't be written you get `503` "Could not write the audit log; nothing was done." Routes that already record their own history also record it under the bot's name. Headers, bodies and keys are never logged.
+- **Sending needs a header.** Routes marked **yes** under *Sends* below can send email, notifications or e-signature requests. A `POST`, `PUT`, `PATCH` or `DELETE` to one of them returns `403` with `"code": "send_confirm_required"` unless you add the header `X-Bot-Allow-Send: true`. Only add it when you really mean to send. `GET /api/rfi-notify` sends a test email, so it needs the header too. The history entry notes ", send allowed" when the header was sent.
+- **Only partner bots.** Any other bot's key gets `403` with `"code": "not_partner_bot"`. If the server can't confirm which partner the bot belongs to, you get `503`; try again later.
+- **Never for bots:** `/api/admin/bot-keys` returns `404` to any bot key. Keys are managed only by a partner, signed in, on **/bot-access**.
+- **Not bot routes:** cron routes (they need the cron secret), webhooks, and public token routes (signing links, password reset) don't take a bot key. They aren't listed below.
+
+```bash
+curl -H "Authorization: Bearer $NVB_KEY" "https://portal.nv.construction/api/my-work"
+```
+
+Sending (**SENDS A REAL EMAIL**):
+
+```bash
+curl -X POST -H "Authorization: Bearer $NVB_KEY" -H "X-Bot-Allow-Send: true" -H "Content-Type: application/json" \
+  https://portal.nv.construction/api/notify-sub -d '{ ... same body as the portal sends ... }'
+```
+
+| Status | Meaning on portal routes |
+|---|---|
+| 401 | Missing, wrong, disabled or revoked key |
+| 403 | `send_confirm_required` (add `X-Bot-Allow-Send: true`), `not_partner_bot`, or the route's own permission check |
+| 404 | `/api/admin/bot-keys`, or the route's own "not found" |
+| 429 | Rate limited |
+| 503 | Key, owner or audit-log check failed; nothing was done |
+
+| Route | Methods | Auth | Sends |
+|---|---|---|---|
+| `/api/aia-draw` | POST | requireAuth |  |
+| `/api/aia-payments` | GET/POST/PATCH | requireAuth |  |
+| `/api/aia-status` | POST | requirePM |  |
+| `/api/ask-ai` | POST | requireAuth |  |
+| `/api/bd` | GET/POST/PATCH/DELETE | requirePM |  |
+| `/api/bid-invitations` | POST | requirePM |  |
+| `/api/bid-leveling` | GET/PUT | requirePM |  |
+| `/api/bid-packages` | GET/POST/PATCH/DELETE | requirePM |  |
+| `/api/bid-plan` | POST | requireAuth |  |
+| `/api/bid-submissions` | POST/PATCH | requirePM |  |
+| `/api/billing-entry` | POST/PATCH/DELETE | requirePM | yes |
+| `/api/budget-items` | POST/PUT/DELETE | requirePM |  |
+| `/api/cash-outlook` | GET | requireAuth |  |
+| `/api/change-log` | GET | requirePM |  |
+| `/api/co-response` | POST | requireAuth | yes |
+| `/api/companies` | GET/POST/PATCH | requirePM |  |
+| `/api/company-equipment` | GET/POST/DELETE | requirePM |  |
+| `/api/company-job-access` | POST | requirePM |  |
+| `/api/company-members` | GET | requirePM |  |
+| `/api/company-people` | GET/POST/PATCH/DELETE | requirePM |  |
+| `/api/companycam/background-imports` | GET | requireAuth |  |
+| `/api/companycam/import` | GET/POST | requireAuth |  |
+| `/api/companycam/link` | POST | requireAuth |  |
+| `/api/companycam/register-webhook` | POST | requireAuth |  |
+| `/api/companycam/unmatched` | GET/POST | requireAuth |  |
+| `/api/daily-reports` | POST/PATCH/DELETE | requirePM |  |
+| `/api/daily-reports/export` | GET/POST | requirePM | yes |
+| `/api/daily-reports/finalize` | POST | requirePM |  |
+| `/api/daily-reports/job-photos` | GET | requirePM |  |
+| `/api/daily-reports/reopen` | POST | requirePM |  |
+| `/api/daily-reports/versions` | GET | requirePM |  |
+| `/api/dc-review` | POST | requireAuth | yes |
+| `/api/delete-sub` | POST | requirePM |  |
+| `/api/direct-costs` | GET/POST/PUT/DELETE | requirePM |  |
+| `/api/doc-request` | POST | requirePM | yes |
+| `/api/draw-requests` | GET/POST/PATCH/DELETE | requirePM |  |
+| `/api/drawings` | POST | requireAuth |  |
+| `/api/employee-allocations` | GET/POST/PUT/DELETE | requirePM |  |
+| `/api/employees` | GET/POST/PUT/PATCH/DELETE | requirePM |  |
+| `/api/estimates` | POST | requireAuth |  |
+| `/api/estimates/export` | POST | requireAuth |  |
+| `/api/estimates/proposal-defaults` | GET/PUT | requireAuth |  |
+| `/api/estimates/to-job` | POST | requireAuth |  |
+| `/api/expected-payment-date` | PATCH | requireAuth |  |
+| `/api/file-upload` | POST | requireAuth |  |
+| `/api/fix-profile` | POST | requirePM |  |
+| `/api/general-conditions` | GET/POST/PUT/DELETE | requirePM |  |
+| `/api/invite-sub` | POST | requirePM | yes |
+| `/api/invite-team` | POST/PATCH/DELETE | requirePM | yes |
+| `/api/invite-team-member` | POST | requireAuth | yes |
+| `/api/itb-export` | POST | requireAuth |  |
+| `/api/job-assignments` | POST/PATCH/DELETE | requirePM |  |
+| `/api/job-docs` | GET/POST/DELETE | requirePM |  |
+| `/api/job-profit` | POST | requirePM |  |
+| `/api/job-save` | POST | requireAuth |  |
+| `/api/jobs/archive` | POST | requirePM |  |
+| `/api/jobs/delete` | POST | requirePM |  |
+| `/api/jobs/details` | POST | requireAuth |  |
+| `/api/jobs/numbers` | GET | requireAuth |  |
+| `/api/lien-waiver` | POST | requirePM | yes |
+| `/api/lien-waiver-sign` | POST | requireAuth | yes |
+| `/api/log-change` | POST | requireAuth |  |
+| `/api/lookahead-activities` | GET/POST/PUT/DELETE | requirePM |  |
+| `/api/lookahead-weather` | GET | requirePM |  |
+| `/api/lookaheads` | GET/POST/PUT | requirePM | yes |
+| `/api/lookaheads/send` | GET/POST | requirePM | yes |
+| `/api/maintenance-reports` | GET/POST/DELETE | requireAuth |  |
+| `/api/maintenance-reports/send` | POST | requireAuth | yes |
+| `/api/manage-sub-user` | PATCH/DELETE | requirePM |  |
+| `/api/meetings` | GET/POST/PATCH/DELETE | requirePM |  |
+| `/api/merge-companies` | POST | requirePM |  |
+| `/api/merge-sub-directory` | POST | requirePM |  |
+| `/api/messages` | GET/POST | requireAuth | yes |
+| `/api/my-work` | GET | requireAuth |  |
+| `/api/notifications` | GET/PATCH | requireAuth |  |
+| `/api/notify-sub` | POST | requirePM | yes |
+| `/api/order-templates` | GET/POST/PATCH/DELETE | requirePM |  |
+| `/api/orders` | GET/POST/PATCH/DELETE | requirePM |  |
+| `/api/owner-pay-apps` | GET | requireAuth |  |
+| `/api/owner-photos` | GET | requireAuth |  |
+| `/api/owner-reimb-export` | POST | requireAuth |  |
+| `/api/owner-reimb-invoices` | GET/POST | requireAuth |  |
+| `/api/owner-reimb-invoices/[id]` | PUT | requireAuth |  |
+| `/api/owner-reimb-payments` | GET/POST/DELETE | requireAuth |  |
+| `/api/owner-res-draws` | GET | requireAuth |  |
+| `/api/parse-estimate` | POST | requirePM |  |
+| `/api/parse-meeting` | POST | requirePM |  |
+| `/api/photo-visibility` | POST | requireAuth |  |
+| `/api/pm-job-assignments` | POST/DELETE | requirePM |  |
+| `/api/po-invoices` | GET/POST/PATCH/DELETE | requirePM | yes |
+| `/api/prelim-notices` | GET/POST/PATCH/DELETE | requirePM |  |
+| `/api/preview-session` | GET/POST/DELETE | requireAuth |  |
+| `/api/preview-tests` | GET | requireAuth |  |
+| `/api/prime-change-orders/review` | POST | requireAuth |  |
+| `/api/punch-list` | GET/POST/PATCH/DELETE | requirePM | yes |
+| `/api/purchase-orders` | GET/POST/PUT/DELETE | requirePM |  |
+| `/api/register-company` | POST | requireAuth | yes |
+| `/api/repair-company-links` | GET/POST | requireRole |  |
+| `/api/res-inspections` | GET/POST/PATCH/DELETE | requireAuth |  |
+| `/api/res-owner-draws` | GET/POST/PATCH/DELETE | requireAuth |  |
+| `/api/retainage-release` | GET/POST/DELETE | requirePM | yes |
+| `/api/rfi-actions` | GET/POST | requirePM | yes |
+| `/api/rfi-comments` | GET/POST/DELETE | requirePM | yes |
+| `/api/rfi-notify` | GET/POST | requirePM | yes |
+| `/api/rfis` | GET/POST | requireAuth | yes |
+| `/api/rfis/staff` | POST | requirePM | yes |
+| `/api/role-permissions` | GET/POST/PATCH | requirePM |  |
+| `/api/sales-leaderboard` | GET | requireAuth |  |
+| `/api/sales-order-docs` | GET/POST | requireAuth |  |
+| `/api/sales-order-tasks` | GET/POST | requireAuth |  |
+| `/api/sales-order-updates` | GET/POST | requireAuth |  |
+| `/api/sales-orders` | GET/POST | requireAuth | yes |
+| `/api/schedule-files` | GET/POST | requirePM |  |
+| `/api/send-email` | POST | requireAuth | yes |
+| `/api/signing-requests` | GET/POST/PATCH | requirePM | yes |
+| `/api/sov-co-backfill` | POST | requireAuth |  |
+| `/api/sub-co-request` | GET/POST | requireAuth | yes |
+| `/api/sub-contracts` | GET | requireAuth |  |
+| `/api/sub-docs` | POST | requirePM |  |
+| `/api/sub-initiate-sign` | POST | requireAuth | yes |
+| `/api/sub-portal` | GET | requireAuth |  |
+| `/api/sub-portal/billing` | POST | requireAuth | yes |
+| `/api/sub-portal/sov` | GET/POST | requireAuth |  |
+| `/api/sub-ratings` | GET/POST | requirePM |  |
+| `/api/sub-team` | GET | requireAuth |  |
+| `/api/subcontract-contract` | GET/POST | requirePM |  |
+| `/api/subcontract-exhibits` | GET/POST | requirePM |  |
+| `/api/subcontract-sov` | POST/PATCH/DELETE | requirePM |  |
+| `/api/subcontracts` | GET/POST/PUT/DELETE | requirePM |  |
+| `/api/subcontracts/attach-bid` | GET/POST | requirePM |  |
+| `/api/subcontracts/signed-upload` | POST | requirePM |  |
+| `/api/subcontracts/signwell` | GET/POST | requirePM | yes |
+| `/api/submit-quote` | GET/POST | requireAuth |  |
+| `/api/submittals` | GET/POST/PATCH/DELETE | requirePM | yes |
+| `/api/team-members` | GET | requirePM |  |
+| `/api/tool-logs` | GET/POST | requirePM | yes |
+| `/api/tools` | GET/POST/PUT/DELETE | requirePM |  |
+| `/api/vehicle-logs` | GET/POST/DELETE | requirePM |  |
+| `/api/vehicles` | GET/POST/PUT/DELETE | requirePM |  |
+| `/api/warranty-orders` | GET/POST/PATCH/DELETE | requirePM | yes |
+| `/api/warranty-settings` | GET/POST | requirePM |  |
+
+`Auth` is the check the route runs: requireAuth (any signed-in user), requirePM (office roles) or requireRole (a listed role). A partner's bot passes all three as Owner. Each route still applies its own job and permission rules for an Owner.
+
+---
+
 ## Setup (once)
 
 1. Apply `migrations/036_bot_api_keys.sql`. Run `scripts/bot-api-audit.sql` blocks 1–3 first.
@@ -392,4 +573,4 @@ curl -X DELETE -H "Authorization: Bearer $NVB_KEY" https://portal.nv.constructio
 
 The server hashes the key (sha256) and looks the hash up in `bot_api_keys`; the raw key is never stored. This lookup and the `last_used_at` stamp are the only steps that use the service role. The server then signs a 5-minute Supabase access token for the bot user (HS256, signed with `SUPABASE_JWT_SECRET`). All reads and writes go through a client that uses that token, so row-level security applies as it would for a signed-in user.
 
-Bot users can't sign in to the portal. The auth server bans password sign-in for them, /login signs them out, and the normal `/api` routes refuse them.
+Bot users can't sign in to the portal. The auth server bans password sign-in for them and /login signs them out. On the normal `/api` routes, only a partner's bot key (`Authorization: Bearer nvb_...`) is accepted; other bots' keys and any bot's browser session get `403`.

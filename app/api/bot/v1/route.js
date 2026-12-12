@@ -7,6 +7,8 @@ export const GET = withBot(async ({ bot }) => {
     base_url: '/api/bot/v1',
     endpoints: BOT_API_ENDPOINTS,
     refused: REFUSED_ACTIONS,
+    docs_url: '/api/bot/v1/docs',
+    send_header: 'X-Bot-Allow-Send',
   })
 })
 

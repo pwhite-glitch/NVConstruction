@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { requireAuth } from '../../../../lib/server-auth'
 import { isPartner, partnerBot } from '../../../../lib/partners'
-import { generateBotKey, hashBotKey, keyDisplayPrefix } from '../../../../lib/bot-auth'
+import { generateBotKey, hashBotKey, keyDisplayPrefix, parseBotKey } from '../../../../lib/bot-auth'
 import { findAuthUserByEmail } from '../../../../lib/auth-users'
 import { ensureBotUser } from '../../../../lib/bot-provision'
 import { logChange } from '../../../../lib/change-log'
@@ -15,9 +15,12 @@ const NO_STORE = { 'Cache-Control': 'no-store' }
 
 // Partners only (lib/partners.js), checked here on the server, not just in the UI.
 // Anyone else signed in gets 404, as if the route didn't exist (the page is hidden too).
+// Bot keys never reach this route (prompt 146a): human partner sessions only.
 async function requirePartner(request) {
+  if (parseBotKey(request.headers.get('authorization'))) return { error: Response.json({ error: 'Not found' }, { status: 404 }) }
   const auth = await requireAuth(request)
   if (auth.error) return auth
+  if (auth.viaBotKey) return { error: Response.json({ error: 'Not found' }, { status: 404 }) }
   if (!isPartner(auth.userId)) return { error: Response.json({ error: 'Not found' }, { status: 404 }) }
   return auth
 }

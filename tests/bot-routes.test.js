@@ -28,7 +28,7 @@ describe('Bot API routes', () => {
     expect(routeFiles.map(rel).sort()).toEqual([
       '[...path]/route.js', 'attachments/route.js', 'billings/route.js', 'budgets/route.js',
       'change-orders/route.js', 'contracts/route.js', 'job-companies/route.js', 'jobs/[id]/route.js',
-      'jobs/route.js', 'route.js', 'subcontracts/route.js',
+      'jobs/route.js', 'route.js', 'subcontracts/route.js', 'docs/route.js',
       'estimates/route.js', 'estimates/[id]/route.js', 'estimates/[id]/line-items/route.js',
       'estimates/[id]/line-items/[lineId]/route.js',
       'bid-packages/route.js', 'bid-packages/[id]/route.js', 'bid-scope-items/route.js', 'bid-scope-items/[id]/route.js',

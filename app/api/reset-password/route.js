@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { getSiteUrl } from '../../../lib/site-url'
 import { normalizeResetEmail, clientIp, checkResetLimits, hashKey } from '../../../lib/reset-rate-limit'
+import { findAuthUserByEmail } from '../../../lib/auth-users'
+import { issuePasswordLink } from '../../../lib/password-link-tokens'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -25,17 +27,44 @@ export async function POST(request) {
 
   const siteUrl = getSiteUrl()
 
-  const { data, error } = await adminSupabase.auth.admin.generateLink({
-    type: 'recovery',
-    email,
-    options: { redirectTo: `${siteUrl}/set-password` },
-  })
-
   // Public route: answer the same whether or not the account exists, so it
   // can't be used to find out which emails have logins.
-  if (error) return Response.json({ ok: true })
+  let user = null
+  try {
+    user = await findAuthUserByEmail(adminSupabase, email)
+  } catch (e) {
+    console.error('[reset-password] account lookup failed', e?.message)
+    return Response.json({ ok: true })
+  }
+  if (!user) return Response.json({ ok: true })
+  const bannedUntil = user.banned_until ? Date.parse(user.banned_until) : NaN
+  if (Number.isFinite(bannedUntil) && bannedUntil > Date.now()) return Response.json({ ok: true })
+  try {
+    const { data: prof } = await adminSupabase.from('profiles').select('is_bot').eq('id', user.id).maybeSingle()
+    if (prof?.is_bot === true) return Response.json({ ok: true })
+  } catch (e) {
+    console.error('[reset-password] profile check failed', e?.message)
+    return Response.json({ ok: true })
+  }
 
-  const resetUrl = data.properties?.action_link
+  // prompt151: a portal-issued link good for 30 days. Until migration 097 is applied (or on
+  // any DB error) fall back to Supabase's own 1-hour recovery link, exactly as before.
+  let resetUrl = null
+  let expiryText = 'This link is good for 30 days and works once.'
+  const issued = await issuePasswordLink(adminSupabase, { userId: user.id, purpose: 'reset', createdBy: null })
+  if (issued.ok) {
+    resetUrl = issued.url
+  } else {
+    console.error(`[reset-password] portal link could not be issued (${issued.missingTable ? 'table missing, migration 097 not applied' : issued.error?.code || 'error'}); using the Supabase 1-hour link`)
+    const { data, error } = await adminSupabase.auth.admin.generateLink({
+      type: 'recovery',
+      email,
+      options: { redirectTo: `${siteUrl}/set-password` },
+    })
+    if (error) return Response.json({ ok: true })
+    resetUrl = data.properties?.action_link
+    expiryText = 'This link expires in 1 hour.'
+  }
   const logoUrl = `${siteUrl}/logo.png`
 
   const { error: emailError } = await resend.emails.send({
@@ -60,7 +89,7 @@ export async function POST(request) {
           <td style="padding:40px;">
             <h1 style="margin:0 0 8px;font-size:22px;font-weight:800;color:#f1f1f1;">Reset your password</h1>
             <p style="margin:0 0 28px;font-size:14px;color:#888;line-height:1.6;">
-              Click the button below to set a new password for your NV Construction account. This link expires in 1 hour.
+              Click the button below to set a new password for your NV Construction account. ${expiryText}
             </p>
             <table cellpadding="0" cellspacing="0" style="margin:0 0 32px;">
               <tr>

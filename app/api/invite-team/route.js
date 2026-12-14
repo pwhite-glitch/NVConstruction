@@ -4,6 +4,7 @@ import { requirePM } from '../../../lib/server-auth'
 import { findAuthUserByEmail } from '../../../lib/auth-users'
 import { isPrincipal, ownerChangeError } from '../../../lib/roles'
 import { getSiteUrl } from '../../../lib/site-url'
+import { issuePasswordLink } from '../../../lib/password-link-tokens'
 
 const logoSrc = () => `${getSiteUrl()}/logo.png`
 
@@ -43,6 +44,7 @@ export async function POST(request) {
 
   let userId = null
   let inviteUrl = null
+  let portalLink = false
 
   const { data, error } = await adminSupabase.auth.admin.generateLink({
     type: 'invite',
@@ -67,14 +69,21 @@ export async function POST(request) {
       // Re-inviting an existing Owner would change their role: never the last Owner.
       const ownerErr = await ownerChangeError(adminSupabase, auth, userId, role)
       if (ownerErr) return guardResponse(ownerErr)
-      const { data: linkData, error: linkErr } = await adminSupabase.auth.admin.generateLink({
-        type: 'recovery',
-        email,
-        options: { redirectTo: `${siteUrl}/set-password` },
-      })
-      inviteUrl = linkData?.properties?.action_link
-      if (linkErr || !inviteUrl) {
-        return Response.json({ error: `Account exists but a password-reset link could not be generated: ${linkErr?.message || 'no link returned'}` }, { status: 500 })
+      // prompt151: portal link good for 30 days; old Supabase recovery link if it can't be issued.
+      const issued = await issuePasswordLink(adminSupabase, { userId, purpose: 'reset', createdBy: auth.userId })
+      if (issued.ok) {
+        inviteUrl = issued.url
+        portalLink = true
+      } else {
+        const { data: linkData, error: linkErr } = await adminSupabase.auth.admin.generateLink({
+          type: 'recovery',
+          email,
+          options: { redirectTo: `${siteUrl}/set-password` },
+        })
+        inviteUrl = linkData?.properties?.action_link
+        if (linkErr || !inviteUrl) {
+          return Response.json({ error: `Account exists but a password-reset link could not be generated: ${linkErr?.message || 'no link returned'}` }, { status: 500 })
+        }
       }
     } else {
       return Response.json({ error: error.message }, { status: 400 })
@@ -82,6 +91,11 @@ export async function POST(request) {
   } else {
     userId = data.user.id
     inviteUrl = data.properties?.action_link
+    const issued = await issuePasswordLink(adminSupabase, { userId, purpose: 'invite', createdBy: auth.userId })
+    if (issued.ok) {
+      inviteUrl = issued.url
+      portalLink = true
+    }
   }
 
   // The signup trigger always creates the profile as 'subcontractor' (migration 029);
@@ -137,7 +151,8 @@ export async function POST(request) {
             </table>
 
             <p style="margin:0 0 8px;font-size:13px;color:#555;">Or copy this link into your browser:</p>
-            <p style="margin:0 0 32px;font-size:12px;color:#444;word-break:break-all;">${inviteUrl}</p>
+            <p style="margin:0 0 ${portalLink ? '8px' : '32px'};font-size:12px;color:#444;word-break:break-all;">${inviteUrl}</p>
+            ${portalLink ? '<p style="margin:0 0 32px;font-size:12px;color:#555;">This link stays good for 30 days.</p>' : ''}
 
             <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f0f;border:1px solid #1e1e1e;border-radius:8px;padding:0;">
               <tr>
@@ -188,12 +203,19 @@ export async function PATCH(request) {
   const roleLabel = ROLE_LABELS[role] || role
   const firstName = full_name ? full_name.split(' ')[0] : 'there'
 
-  const { data: linkData } = await adminSupabase.auth.admin.generateLink({
-    type: 'recovery',
-    email,
-    options: { redirectTo: `${siteUrl}/set-password` },
-  })
-  const resetUrl = linkData?.properties?.action_link
+  // prompt151: portal link good for 30 days; old Supabase recovery link if it can't be issued.
+  let resetUrl = null
+  const issued = await issuePasswordLink(adminSupabase, { userId: user_id, purpose: 'reset', createdBy: auth.userId })
+  if (issued.ok) {
+    resetUrl = issued.url
+  } else {
+    const { data: linkData } = await adminSupabase.auth.admin.generateLink({
+      type: 'recovery',
+      email,
+      options: { redirectTo: `${siteUrl}/set-password` },
+    })
+    resetUrl = linkData?.properties?.action_link
+  }
 
   let emailError = null
   try {

@@ -43,8 +43,14 @@ const req = (body, ip = '203.0.113.7') => new Request('http://x/api/reset-passwo
   body: typeof body === 'string' ? body : JSON.stringify(body),
 })
 
+// prompt151: the route now looks the account up and issues a portal link (password_link_tokens
+// insert) instead of calling generateLink; generateLink is only the fallback (097 not applied).
+const issuedLinks = () => mockState.calls.filter(c => c.table === 'password_link_tokens' && c.op === 'insert').length
+const KNOWN = ['foo@example.com', 'other@example.com', 'third@example.com', ...Array.from({ length: 10 }, (_, i) => `user${i}@example.com`)]
+
 beforeEach(() => {
   resetMockState({})
+  mockState.authUsers = KNOWN.map((email, i) => ({ id: `u${i}`, email }))
   windows = new Map()
   clock = Date.UTC(2026, 10, 9, 15, 0, 0) // on an hour (and day) boundary
   mockState.rpc.auth_rate_limit_hit = rateLimitRpc
@@ -77,7 +83,20 @@ describe('helpers', () => {
 })
 
 describe('POST /api/reset-password', () => {
-  test('email is trimmed + lowercased for generateLink and the Resend "to"', async () => {
+  test('email is trimmed + lowercased for the account lookup and the Resend "to"', async () => {
+    const res = await POST(req({ email: '  Foo@Example.COM ' }))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true })
+    expect(mockGenerateLink).not.toHaveBeenCalled()
+    expect(issuedLinks()).toBe(1)
+    expect(mockState.db.password_link_tokens[0]).toMatchObject({ user_id: 'u0', purpose: 'reset' })
+    expect(mockSend).toHaveBeenCalledTimes(1)
+    expect(mockSend.mock.calls[0][0].to).toBe('foo@example.com')
+    expect(mockSend.mock.calls[0][0].html).toMatch(/\/set-password\?token=[A-Za-z0-9_-]{43}/)
+  })
+
+  test('token table missing (097 not applied) → old generateLink recovery link + 1 hour copy', async () => {
+    mockState.failWrite.password_link_tokens = { insert: { code: '42P01', message: 'relation "public.password_link_tokens" does not exist' } }
     const res = await POST(req({ email: '  Foo@Example.COM ' }))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ok: true })
@@ -85,7 +104,8 @@ describe('POST /api/reset-password', () => {
     expect(mockGenerateLink.mock.calls[0][0]).toMatchObject({ type: 'recovery', email: 'foo@example.com' })
     expect(mockGenerateLink.mock.calls[0][0].options.redirectTo).toMatch(/\/set-password$/)
     expect(mockSend).toHaveBeenCalledTimes(1)
-    expect(mockSend.mock.calls[0][0].to).toBe('foo@example.com')
+    expect(mockSend.mock.calls[0][0].html).toContain('https://link/foo@example.com')
+    expect(mockSend.mock.calls[0][0].html).toContain('This link expires in 1 hour.')
   })
 
   test('only hashes reach the rate-limit RPC (no raw email or IP)', async () => {
@@ -98,13 +118,13 @@ describe('POST /api/reset-password', () => {
     }
   })
 
-  test('2nd request for the same email inside 60 s → 200 ok, generateLink not called again', async () => {
+  test('2nd request for the same email inside 60 s → 200 ok, no second link issued', async () => {
     await POST(req({ email: 'foo@example.com' }))
     clock += 30 * 1000
     const res = await POST(req({ email: 'FOO@example.com' }))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ok: true })
-    expect(mockGenerateLink).toHaveBeenCalledTimes(1)
+    expect(issuedLinks()).toBe(1)
     expect(mockSend).toHaveBeenCalledTimes(1)
     expect(console.warn).toHaveBeenCalled()
     expect(console.warn.mock.calls.flat().join(' ')).not.toMatch(/foo@example\.com/)
@@ -115,30 +135,32 @@ describe('POST /api/reset-password', () => {
       expect((await POST(req({ email: 'foo@example.com' }))).status).toBe(200)
       clock += 61 * 1000
     }
-    expect(mockGenerateLink).toHaveBeenCalledTimes(5)
+    expect(issuedLinks()).toBe(5)
     const res = await POST(req({ email: 'foo@example.com' }))
     expect(await res.json()).toEqual({ ok: true })
-    expect(mockGenerateLink).toHaveBeenCalledTimes(5)
+    expect(issuedLinks()).toBe(5)
   })
 
   test('per-IP limit blocks different emails from one IP (11th in 15 min)', async () => {
     for (let i = 0; i < 10; i++) await POST(req({ email: `user${i}@example.com` }))
-    expect(mockGenerateLink).toHaveBeenCalledTimes(10)
+    expect(issuedLinks()).toBe(10)
     const res = await POST(req({ email: 'other@example.com' }))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ok: true })
-    expect(mockGenerateLink).toHaveBeenCalledTimes(10)
+    expect(issuedLinks()).toBe(10)
     // A different IP still works (fresh email: the blocked attempt counted against 'other@' too)
     await POST(req({ email: 'third@example.com' }, '198.51.100.2'))
-    expect(mockGenerateLink).toHaveBeenCalledTimes(11)
+    expect(issuedLinks()).toBe(11)
   })
 
-  test('unknown email → ok, no email sent', async () => {
+  test('unknown email → ok, no email sent, no link issued', async () => {
     mockGenerateLink.mockResolvedValue({ data: null, error: { message: 'User not found' } })
     const res = await POST(req({ email: 'ghost@example.com' }))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ok: true })
     expect(mockSend).not.toHaveBeenCalled()
+    expect(issuedLinks()).toBe(0)
+    expect(mockGenerateLink).not.toHaveBeenCalled()
   })
 
   test('Resend failure → 200 ok (same answer), error logged', async () => {
@@ -154,11 +176,12 @@ describe('POST /api/reset-password', () => {
     ['missing email', {}],
     ['invalid email', { email: 'nope' }],
     ['non-string email', { email: ['a@b.co'] }],
-  ])('%s → 400, no generateLink', async (_, body) => {
+  ])('%s → 400, no generateLink, no link issued', async (_, body) => {
     const res = await POST(req(body))
     expect(res.status).toBe(400)
     expect((await res.json()).error).toBe('Enter a valid email address.')
     expect(mockGenerateLink).not.toHaveBeenCalled()
+    expect(issuedLinks()).toBe(0)
     expect(mockSend).not.toHaveBeenCalled()
   })
 
@@ -168,7 +191,7 @@ describe('POST /api/reset-password', () => {
     const res = await POST(req({ email: 'foo@example.com' }))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ok: true })
-    expect(mockGenerateLink).toHaveBeenCalledTimes(1)
+    expect(issuedLinks()).toBe(1)
     expect(console.error).not.toHaveBeenCalled() // missing function is expected, not an error
   })
 
@@ -176,7 +199,7 @@ describe('POST /api/reset-password', () => {
     mockState.rpc.auth_rate_limit_hit = () => ({ data: null, error: { message: 'connection reset', code: 'XX000' } })
     expect((await POST(req({ email: 'foo@example.com' }))).status).toBe(200)
     expect((await POST(req({ email: 'foo@example.com' }))).status).toBe(200)
-    expect(mockGenerateLink).toHaveBeenCalledTimes(1)
+    expect(issuedLinks()).toBe(1)
     expect(console.error).toHaveBeenCalled()
   })
 })

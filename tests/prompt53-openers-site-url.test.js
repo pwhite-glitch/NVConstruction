@@ -15,8 +15,13 @@ const path = require('path')
 let mockGenerateLinkArgs = []
 let mockSentEmails = []
 jest.mock('@supabase/supabase-js', () => ({
+  // prompt151: reset-password now looks the account up and stores a portal link token (mock-db).
   createClient: () => ({
-    auth: { admin: { generateLink: async args => { mockGenerateLinkArgs.push(args); return { data: { properties: { action_link: 'https://auth/link' } }, error: null } } } },
+    ...require('./helpers/mock-db').supabaseModule.createClient(),
+    auth: { admin: {
+      listUsers: async () => ({ data: { users: [{ id: 'u-a', email: 'a@b.com' }] }, error: null }),
+      generateLink: async args => { mockGenerateLinkArgs.push(args); return { data: { properties: { action_link: 'https://auth/link' } }, error: null } },
+    } },
   }),
 }))
 jest.mock('resend', () => ({ Resend: function () { this.emails = { send: async m => { mockSentEmails.push(m); return { data: { id: 'e' }, error: null } } } } }))
@@ -59,12 +64,14 @@ describe('item 12 — canonical site URL helper', () => {
     expect(html).toContain('href="https://x.example.com/submit"')
     expect(html).not.toMatch(/undefined\/submit|href="\/submit/)
   })
-  it('password reset requests redirectTo <canonical>/set-password with no double slash', async () => {
+  it('password reset emails a <canonical>/set-password?token= link with no double slash', async () => {
     const reset = require('../app/api/reset-password/route')
     process.env.NEXT_PUBLIC_SITE_URL = 'https://portal.nv.construction/'
     mockGenerateLinkArgs = []
     await reset.POST(new Request('http://x/api/reset-password', { method: 'POST', body: JSON.stringify({ email: 'a@b.com' }) }))
-    expect(mockGenerateLinkArgs[0].options.redirectTo).toBe('https://portal.nv.construction/set-password')
+    // prompt151: portal-issued 30-day link instead of the Supabase redirectTo link
+    expect(mockGenerateLinkArgs).toHaveLength(0)
+    expect(mockSentEmails.at(-1).html).toMatch(/href="https:\/\/portal\.nv\.construction\/set-password\?token=[A-Za-z0-9_-]{43}"/)
     expect(mockSentEmails.at(-1).html).toContain('https://portal.nv.construction/logo.png')
   })
 

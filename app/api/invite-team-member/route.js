@@ -4,6 +4,7 @@ import { requireAuth, isPM } from '../../../lib/server-auth'
 import { findAuthUserByEmail } from '../../../lib/auth-users'
 import { loadExistingProfile, existingInviteTargetError } from '../../../lib/invite-guards'
 import { getSiteUrl } from '../../../lib/site-url'
+import { issuePasswordLink } from '../../../lib/password-link-tokens'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -44,6 +45,7 @@ export async function POST(request) {
 
     let inviteUrl = null
     let userId = null
+    let portalLink = false
 
     const { data: inviteData, error: inviteErr } = await adminSupabase.auth.admin.generateLink({
       type: 'invite',
@@ -71,18 +73,30 @@ export async function POST(request) {
       if (!isPM(auth.role) && loaded.profile.company_id !== inviterProfile?.company_id) {
         return Response.json({ error: 'That email already belongs to a user outside your company.' }, { status: 403 })
       }
-      const { data: linkData, error: linkErr } = await adminSupabase.auth.admin.generateLink({
-        type: 'recovery',
-        email,
-        options: { redirectTo: `${siteUrl}/set-password` },
-      })
-      inviteUrl = linkData?.properties?.action_link
-      if (linkErr || !inviteUrl) {
-        return Response.json({ error: `Account exists but a password-reset link could not be generated: ${linkErr?.message || 'no link returned'}` }, { status: 500 })
+      // prompt151: portal link good for 30 days; old Supabase recovery link if it can't be issued.
+      const issued = await issuePasswordLink(adminSupabase, { userId, purpose: 'reset', createdBy: auth.userId })
+      if (issued.ok) {
+        inviteUrl = issued.url
+        portalLink = true
+      } else {
+        const { data: linkData, error: linkErr } = await adminSupabase.auth.admin.generateLink({
+          type: 'recovery',
+          email,
+          options: { redirectTo: `${siteUrl}/set-password` },
+        })
+        inviteUrl = linkData?.properties?.action_link
+        if (linkErr || !inviteUrl) {
+          return Response.json({ error: `Account exists but a password-reset link could not be generated: ${linkErr?.message || 'no link returned'}` }, { status: 500 })
+        }
       }
     } else {
       userId = inviteData.user.id
       inviteUrl = inviteData.properties?.action_link
+      const issued = await issuePasswordLink(adminSupabase, { userId, purpose: 'invite', createdBy: auth.userId })
+      if (issued.ok) {
+        inviteUrl = issued.url
+        portalLink = true
+      }
       // Brand-new account: the only place role / name / company are set.
       const validSubRoles = ['subcontractor', 'sub_estimator', 'sub_pm', 'sub_admin']
       const { error: profileErr } = await adminSupabase.from('profiles').upsert({
@@ -123,6 +137,7 @@ export async function POST(request) {
               <a href="${inviteUrl}" style="display:inline-block;padding:14px 32px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Accept Invitation</a>
             </td></tr>
           </table>
+          ${portalLink ? '<p style="margin:0;font-size:12px;color:#555;">This link stays good for 30 days.</p>' : ''}
         </td></tr>
         <tr><td style="border-top:1px solid #1e1e1e;padding:20px 40px;text-align:center;">
           <p style="margin:0;font-size:12px;color:#444;">Sent by NV Construction.</p>

@@ -171,7 +171,9 @@ describe('invite-sub existing account (Reset PW / Resend)', () => {
     const res = await inviteSub.POST(req('POST', { email: 'subpm@acme.co', company_name: 'Acme Concrete' }))
     expect(res.status).toBe(200)
     expect((await res.json()).action).toBe('reset')
-    expect(mockLinks.map(l => l.type)).toEqual(['invite', 'recovery'])
+    // prompt151: the existing-account branch emails a portal link (30 days), no recovery call
+    expect(mockLinks.map(l => l.type)).toEqual(['invite'])
+    expect(mockSent[0].html).toMatch(/\/set-password\?token=[A-Za-z0-9_-]{43}/)
     for (const w of profileWrites()) {
       expect(w.payload).not.toHaveProperty('role')
       expect(w.payload).not.toHaveProperty('full_name')
@@ -252,7 +254,9 @@ describe('invite-team-member', () => {
     expect(res.status).toBe(200)
     expect(profileWrites()).toHaveLength(0)
     expect(profile('subpm1')).toMatchObject({ role: 'sub_pm', full_name: 'Pat Sub PM', company_id: 'co1' })
-    expect(mockLinks.map(l => l.type)).toEqual(['invite', 'recovery'])
+    // prompt151: the existing-account branch emails a portal link (30 days), no recovery call
+    expect(mockLinks.map(l => l.type)).toEqual(['invite'])
+    expect(mockSent[0].html).toMatch(/\/set-password\?token=[A-Za-z0-9_-]{43}/)
     expect(mockSent).toHaveLength(1)
   })
 

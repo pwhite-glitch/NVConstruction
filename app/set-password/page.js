@@ -26,8 +26,28 @@ export default function SetPassword() {
   const [companyName, setCompanyName] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  // prompt151: portal-issued link (?token=…, 30 days, single use). Read straight from
+  // window.location.search (the Next search-params hook would force a Suspense boundary).
+  const [linkToken, setLinkToken] = useState(null)
 
   useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get('token')
+    if (token) {
+      setLinkToken(token)
+      let cancelled = false
+      // Verify does NOT use the link, so scanners and reloads cannot burn it.
+      fetch('/api/password-link/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      })
+        .then(r => r.json().then(j => ({ ok: r.ok, j })).catch(() => ({ ok: false, j: null })))
+        .then(({ ok, j }) => { if (!cancelled) setStep(ok && j?.ok ? 'password' : 'expired') })
+        .catch(() => { if (!cancelled) setStep('expired') })
+      return () => { cancelled = true }
+    }
+
+    // No token: an older Supabase link (session from the URL hash), exactly as before.
     supabase.auth.onAuthStateChange((event, session) => {
       if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && session) {
         setStep('password')
@@ -49,8 +69,32 @@ export default function SetPassword() {
     if (password !== confirm) { setError('Passwords do not match.'); return }
     setLoading(true)
     setError('')
-    const { error } = await supabase.auth.updateUser({ password })
-    if (error) { setError(error.message); setLoading(false); return }
+    if (linkToken) {
+      // Portal link: the server uses the link and sets the password, then we sign in.
+      let json = null
+      let ok = false
+      try {
+        const res = await fetch('/api/password-link/consume', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: linkToken, password }),
+        })
+        ok = res.ok
+        json = await res.json().catch(() => null)
+      } catch {
+        json = null
+      }
+      if (!ok || !json?.ok) {
+        setError(json?.error || 'Something went wrong. Try the link again.')
+        setLoading(false)
+        return
+      }
+      const { error: signInErr } = await supabase.auth.signInWithPassword({ email: json.email, password })
+      if (signInErr) { router.push('/login'); return }
+    } else {
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) { setError(error.message); setLoading(false); return }
+    }
 
     // Check if profile is complete
     const { data: { session } } = await supabase.auth.getSession()
@@ -107,7 +151,9 @@ export default function SetPassword() {
             <span style={s.logoText}>NV Construction</span>
           </div>
           <p style={s.title}>Link expired</p>
-          <p style={s.sub}>This invite link has expired or is no longer valid. Please contact your project manager to get a new invite sent to you.</p>
+          <p style={s.sub}>{linkToken
+            ? 'This link has expired or was already used. Go to the login page and choose Forgot password to get a new one.'
+            : 'This invite link has expired or is no longer valid. Please contact your project manager to get a new invite sent to you.'}</p>
           <a href="/login" style={{ ...s.btn, display: 'block', textAlign: 'center', textDecoration: 'none' }}>Back to login</a>
         </div>
       </div>

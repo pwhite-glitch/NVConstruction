@@ -46,7 +46,8 @@ export async function GET(request) {
     }
 
     if (prefix != null) {
-      if (prefix !== '' && !isSafeStoragePath(prefix)) return json({ error: BAD_PATH }, 400)
+      // A folder prefix may end in '/' ("<job id>/"); every segment before it must be safe.
+      if (prefix !== '' && !isSafeStoragePath(prefix.replace(/\/+$/, ''))) return json({ error: BAD_PATH }, 400)
       const limit = intParam(sp.get('limit'), FILE_LIST_MAX, FILE_LIST_MAX)
       const offset = intParam(sp.get('offset'), 0)
       if (!limit || offset == null) return json({ error: 'limit must be 1-200 and offset a whole number' }, 400)

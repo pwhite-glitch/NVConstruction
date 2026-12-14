@@ -340,6 +340,11 @@ describe('pure helpers', () => {
     for (const bad of ['0', '-1', '1.5', 'abc', "1' or 1=1", '']) expect([bad, T.isValidId(bad)]).toEqual([bad, false])
     expect(T.isSafeStoragePath('a/b/c.pdf')).toBe(true)
     for (const bad of ['../x', 'a/../b', 'a\\b', '/a', 'a\u0000b', 'a\nb']) expect([bad, T.isSafeStoragePath(bad)]).toEqual([bad, false])
+    // prompt152 addendum: whole-segment check, encoded forms refused, '..' inside a name allowed
+    for (const good of ['job/abc/Zebcon_Ready_Mix_Inc..pdf', 'a/b..c/d', '50% off.pdf', 'a/.hidden']) expect([good, T.isSafeStoragePath(good)]).toEqual([good, true])
+    for (const bad of ['job/../x.pdf', '../x.pdf', 'job/./x.pdf', '/job/x.pdf', 'job\\x.pdf', '%2e%2e/x.pdf', '%252e%252e/x.pdf', 'job%2f..%2fx', 'a/%2e/b', '..', '.', '', 'a//b', 'a/']) {
+      expect([bad, T.isSafeStoragePath(bad)]).toEqual([bad, false])
+    }
   })
 })
 
@@ -550,6 +555,29 @@ describe('GET /files', () => {
       expect([qs, (await files(qs)).status]).toEqual([qs, 400])
     }
     expect(storageCalls).toEqual([])
+  })
+
+  test("prompt152 addendum: '..' is refused only as a whole segment", async () => {
+    state.keyRow.id = 'key-152-addendum' // own rate-limit window: keeps this suite under 120 req/min per key
+    const enc = (p) => `bucket=purchase-order-docs&path=${encodeURIComponent(p)}`
+    const ok = 'job/abc/Zebcon_Ready_Mix_Inc..pdf'
+    expect((await files(enc(ok))).status).toBe(200)
+    expect((await files(enc('job/PO-7545-051_Zebcon_Ready_Mix_Inc..pdf'))).status).toBe(200)
+    expect(storageCalls).toEqual([
+      ['sign', 'purchase-order-docs', ok, 300],
+      ['sign', 'purchase-order-docs', 'job/PO-7545-051_Zebcon_Ready_Mix_Inc..pdf', 300],
+    ])
+    storageCalls.length = 0
+    const bad = ['job/../x.pdf', '../x.pdf', 'job/./x.pdf', '/job/x.pdf', 'job\\x.pdf', '%2e%2e/x.pdf', '%252e%252e/x.pdf', 'job//x.pdf', 'job/x.pdf/']
+    for (const p of bad) expect([p, (await files(enc(p))).status]).toEqual([p, 400])
+    // the same, sent un-encoded in the query string
+    for (const qs of ['bucket=receipts&path=%2e%2e/x.pdf', 'bucket=receipts&path=job/%2E%2E/x.pdf', 'bucket=receipts&prefix=job/../x']) {
+      expect([qs, (await files(qs)).status]).toEqual([qs, 400])
+    }
+    expect(storageCalls).toEqual([])
+    // a folder prefix may still end in '/'
+    expect((await files('bucket=receipts&prefix=job/abc/')).status).toBe(200)
+    expect((await files('bucket=receipts&prefix=job/Inc..d')).status).toBe(200)
   })
 
   test('sign error → JSON error, no URL', async () => {

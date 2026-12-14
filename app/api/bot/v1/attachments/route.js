@@ -1,5 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
-import { withBot, refuse, refusedMethods, badRequest, notFound, dbError, logBotChange } from '../../../../../lib/bot-api'
+import { withBot, refusedMethods, badRequest, notFound, dbError, logBotChange } from '../../../../../lib/bot-api'
+import { requireBotRole } from '../../../../../lib/bot-v1-shared'
+import { AUDIT_FAILED_MESSAGE } from '../../../../../lib/bot-bridge'
+import { BUCKET_ALLOWLIST, SIGNED_URL_SECONDS, validateDownloadPath, jobIdFromPath } from '../../../../../lib/bot-attachment-download'
 import { validateAttachment, validateAttachmentTarget, safeFileName, LEGACY_INLINE_ATTACHMENT_BYTES, LEGACY_TOO_LARGE_MESSAGE } from '../../../../../lib/bot-rules'
 import { validateIssueRequest, issueUpload, verifyAttachment, attachmentErrorResponse, privateJson, inlineFileContentError } from '../../../../../lib/file-upload-server'
 
@@ -118,5 +121,55 @@ async function jsonFlow({ bot, supabase, request }) {
   return recordDocument({ bot, supabase, row: { job_id: j.job.id, category: t.category, file_name: safeFileName(v.fileName) }, path: v.path })
 }
 
-export const GET = refuse
+// Download a stored file (prompt 152): GET ?bucket=purchase-order-docs|receipts&path=<storage path>
+// → { bucket, path, signed_url, expires_in, expires_at }. Any bot key with an office role.
+// The path's job must be visible to the bot's RLS client; every download is audited BEFORE the
+// URL is signed (fail closed), then signed with the service client for SIGNED_URL_SECONDS.
+const FILE_NOT_FOUND = 'File not found'
+const BAD_BUCKET = 'bucket must be purchase-order-docs or receipts'
+
+async function downloadHandler({ bot, supabase, request }) {
+  const denied = await requireBotRole(supabase, bot.id)
+  if (denied) return denied
+
+  const { searchParams } = new URL(request.url)
+  const buckets = searchParams.getAll('bucket')
+  if (buckets.length !== 1 || !BUCKET_ALLOWLIST.includes(buckets[0])) return badRequest(BAD_BUCKET)
+  const bucket = buckets[0]
+
+  const paths = searchParams.getAll('path')
+  if (paths.length !== 1) return badRequest('Invalid path')
+  const v = validateDownloadPath(paths[0])
+  if (v.error) return badRequest(v.error)
+  const path = v.path
+
+  const jobId = jobIdFromPath(path)
+  if (!jobId) return notFound(FILE_NOT_FOUND)
+  const { data: job, error: jobErr } = await supabase.from('jobs').select('id').eq('id', jobId).maybeSingle()
+  if (jobErr) return dbError(jobErr)
+  if (!job) return notFound(FILE_NOT_FOUND)
+
+  const store = service().storage.from(bucket)
+  const info = await store.info(path)
+  if (info?.error || !info?.data) return notFound(FILE_NOT_FOUND)
+
+  const audit = await logBotChange(bot, supabase, {
+    job_id: job.id, entity_type: 'bot_api_request', entity_id: null, field_name: 'download',
+    new_value: `${bucket}/${path}`, note: `File download (signed URL ${SIGNED_URL_SECONDS} s)`,
+  })
+  if (audit?.ok !== true) return Response.json({ error: AUDIT_FAILED_MESSAGE }, { status: 503 })
+  console.log('[bot-api] download', bot.id, bucket, path)
+
+  const { data: signed, error: signErr } = await store.createSignedUrl(path, SIGNED_URL_SECONDS)
+  if (signErr || !signed?.signedUrl) {
+    if (/not.?found/i.test(signErr?.message || '')) return notFound(FILE_NOT_FOUND)
+    return Response.json({ error: 'Could not sign the file URL' }, { status: 500 })
+  }
+  return privateJson({
+    bucket, path, signed_url: signed.signedUrl, expires_in: SIGNED_URL_SECONDS,
+    expires_at: new Date(Date.now() + SIGNED_URL_SECONDS * 1000).toISOString(),
+  })
+}
+
+export const GET = withBot(downloadHandler)
 export const { PUT, PATCH, DELETE } = refusedMethods

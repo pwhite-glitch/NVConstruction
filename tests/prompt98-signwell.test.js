@@ -236,7 +236,7 @@ describe('text tags', () => {
   })
 
   test('the job page builder has the same slots', () => {
-    const page = read('app/jobdetail/page.js')
+    const page = read('lib/buildSubcontractHtml.js') // prompt153: the job page uses the lib template
     for (const m of ['cover-signature', 'sub-signature', 'sub-title', 'sub-date']) expect(page).toContain(`data-esign="${m}"`)
   })
 

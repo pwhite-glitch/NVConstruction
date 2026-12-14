@@ -229,7 +229,7 @@ describe('6. /api/employee-allocations unchanged', () => {
 describe('7. handler counts unchanged', () => {
   const RE = /\bon(Click|DoubleClick|ContextMenu|Change|Input|Submit|KeyDown|KeyUp|KeyPress|Focus|Blur|Mouse[A-Za-z]*|Drag[A-Za-z]*|Drop|Error|Load|Paste|Copy|Cut|Scroll|Touch[A-Za-z]*|Pointer[A-Za-z]*|Wheel)=/g
   test.each([
-    ['app/jobdetail/page.js', 809],
+    ['app/jobdetail/page.js', 810], // prompt153: +1 onChange (State of organization input)
     ['app/residentialjobdetail/page.js', 282],
     ['app/admin/page.js', 114],
     ['app/dashboard/page.js', 567],

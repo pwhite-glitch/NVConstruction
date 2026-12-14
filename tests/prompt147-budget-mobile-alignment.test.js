@@ -74,8 +74,8 @@ describe('prompt147: commercial Budget table mobile alignment', () => {
     expect(tails).toHaveLength(2)
   })
 
-  test('jobdetail DOM-handler count is unchanged (809)', () => {
+  test('jobdetail DOM-handler count is unchanged (810 after prompt153)', () => {
     const re = /\bon(Click|DoubleClick|ContextMenu|Change|Input|Submit|KeyDown|KeyUp|KeyPress|Focus|Blur|Mouse[A-Za-z]*|Drag[A-Za-z]*|Drop|Error|Load|Paste|Copy|Cut|Scroll|Touch[A-Za-z]*|Pointer[A-Za-z]*|Wheel)=/g
-    expect((src.match(re) || []).length).toBe(809)
+    expect((src.match(re) || []).length).toBe(810) // prompt153: +1 onChange (State of organization input)
   })
 })

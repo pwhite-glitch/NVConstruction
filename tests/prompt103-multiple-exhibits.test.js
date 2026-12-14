@@ -170,7 +170,7 @@ describe('lettering + contract list', () => {
     expect(html.indexOf('CONTRACT DOCUMENTS:')).toBeLessThan(html.indexOf('Exhibit C – Plans'))
     expect(html.indexOf('Exhibit C – Plans')).toBeLessThan(html.indexOf('SUBMITTALS'))
     expect(buildSubcontractHtml(F)).not.toContain('EXHIBITS:')
-    const page = read('app/jobdetail/page.js')
+    const page = read('lib/buildSubcontractHtml.js')
     expect(page).toMatch(/<p>\$\{contractDocLines\}<\/p>\n {2}\$\{exhibitListHtml\(f\.exhibit_list \|\| \[\]\)\}/)
   })
 })

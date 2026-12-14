@@ -202,8 +202,9 @@ describe('JSX event handlers unchanged', () => {
   }
   const cases = [
     // Prompt 128: +2 onClick on each job page (closed PO Reopen + Delete).
-    ['app/jobdetail/page.js', jd, 809, {
-      onClick: 407, onChange: 369, onSubmit: 13, onKeyDown: 4, onFocus: 5, onBlur: 3,
+    // Prompt153: +1 onChange (State of organization input).
+    ['app/jobdetail/page.js', jd, 810, {
+      onClick: 407, onChange: 370, onSubmit: 13, onKeyDown: 4, onFocus: 5, onBlur: 3,
       onMouseEnter: 1, onMouseLeave: 1, onDrop: 1, onDragOver: 1, onDragStart: 1, onDragEnd: 1, onDragLeave: 1, onError: 1,
     }],
     // Prompt 138: +1 onClick (Mark ready to pay), +1 onChange (PO payment filter)

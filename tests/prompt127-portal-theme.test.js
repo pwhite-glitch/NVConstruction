@@ -348,7 +348,7 @@ describe('prompt127 A: hardcoded colors left on the converted files', () => {
 describe('prompt127 A: print / PDF / email untouched', () => {
   const SHA = {
     'app/print/subcontract/page.js': '2320e8101f1555d3f916db928a0d21e568838099bb6cdda76ea6bb1b801c959a',
-    'lib/buildSubcontractHtml.js': '1ad1a4a4a289618929f544242e709d937dca3bdfeaab88cbe22bb867c2d7ae64',
+    'lib/buildSubcontractHtml.js': 'd905db7324e9eba2c88eedaca709eaaf8581c380ef03a2d048c320bc8251da4e',
     'lib/residential-print.js': '518c920196ec93b184f2abb6cff6a4e7eab4dc0677e71226403b5605798e1fae',
     'lib/generate-estimate-pdf.js': 'a78c881e3d9d2654a5eaf5af741e56d70ec6ea728f7ba48617e3b5e5b9442527',
     'lib/lookahead-print.js': '612328204722d8486b88c8ba4a08d0ae94922ca5e80d24129af56f5027b04ffb',
@@ -368,7 +368,7 @@ describe('prompt127 A: JSX event handlers unchanged (styling only)', () => {
   const KEYS = ['onClick', 'onChange', 'onSubmit', 'onKeyDown', 'onFocus', 'onBlur', 'onMouseEnter', 'onMouseLeave', 'onDrop', 'onDragOver', 'onDragStart', 'onDragEnd', 'onDragLeave', 'onError']
   const total = src => KEYS.reduce((a, k) => a + (src.match(new RegExp(`\\b${k}\\s*=`, 'g')) || []).length, 0)
   // Prompt 138: +1 onClick (Mark ready to pay), +1 onChange (PO payment filter)
-  const BASE = { 'app/jobdetail/page.js': 809, 'app/residentialjobdetail/page.js': 282, 'app/admin/page.js': 114, 'app/components/DevRoleSwitcher.js': 7, 'app/components/ActionsMenu.js': 6, 'app/layout.js': 0, 'app/components/statusTones.js': 0 }
+  const BASE = { 'app/jobdetail/page.js': 810, 'app/residentialjobdetail/page.js': 282, 'app/admin/page.js': 114, 'app/components/DevRoleSwitcher.js': 7, 'app/components/ActionsMenu.js': 6, 'app/layout.js': 0, 'app/components/statusTones.js': 0 }
   for (const [rel, n] of Object.entries(BASE)) test(`${rel}: ${n}`, () => expect(total(read(rel))).toBe(n))
 })
 
@@ -587,7 +587,7 @@ describe('prompt127 B: hardcoded colors left on the converted files', () => {
 describe('prompt127 B: print / PDF / email untouched; handlers unchanged', () => {
   const SHA = {
     'app/print/subcontract/page.js': '2320e8101f1555d3f916db928a0d21e568838099bb6cdda76ea6bb1b801c959a',
-    'lib/buildSubcontractHtml.js': '1ad1a4a4a289618929f544242e709d937dca3bdfeaab88cbe22bb867c2d7ae64',
+    'lib/buildSubcontractHtml.js': 'd905db7324e9eba2c88eedaca709eaaf8581c380ef03a2d048c320bc8251da4e',
     'lib/residential-print.js': '518c920196ec93b184f2abb6cff6a4e7eab4dc0677e71226403b5605798e1fae',
     'lib/generate-estimate-pdf.js': 'a78c881e3d9d2654a5eaf5af741e56d70ec6ea728f7ba48617e3b5e5b9442527',
     'lib/lookahead-print.js': '612328204722d8486b88c8ba4a08d0ae94922ca5e80d24129af56f5027b04ffb',
@@ -607,7 +607,7 @@ describe('prompt127 B: print / PDF / email untouched; handlers unchanged', () =>
     'app/components/CompanyCamLinkBar.js': 10, 'app/components/ExpectedPayDateEditor.js': 5, 'app/components/OverageLinePicker.js': 2,
     'app/components/PreviewBanner.js': 1, 'app/components/RfiCommentThread.js': 3, 'app/components/lookahead/LookaheadShared.js': 12,
     'app/components/JobNumberHint.js': 0, 'app/components/NoBudgetLinePill.js': 0, 'app/components/NvIcon.js': 0,
-    'app/jobdetail/page.js': 809,
+    'app/jobdetail/page.js': 810, // prompt153: +1 onChange (State of organization input)
   }
   for (const [rel, n] of Object.entries(BASE)) test(`${rel}: ${n} handler attributes`, () => expect((read(rel).match(EV) || []).length).toBe(n))
 
@@ -917,7 +917,7 @@ describe('prompt127 C: hardcoded colors left on the converted files', () => {
 describe('prompt127 C: print / PDF / email untouched; handlers unchanged across the app', () => {
   const SHA = {
     'app/print/subcontract/page.js': '2320e8101f1555d3f916db928a0d21e568838099bb6cdda76ea6bb1b801c959a',
-    'lib/buildSubcontractHtml.js': '1ad1a4a4a289618929f544242e709d937dca3bdfeaab88cbe22bb867c2d7ae64',
+    'lib/buildSubcontractHtml.js': 'd905db7324e9eba2c88eedaca709eaaf8581c380ef03a2d048c320bc8251da4e',
     'lib/residential-print.js': '518c920196ec93b184f2abb6cff6a4e7eab4dc0677e71226403b5605798e1fae',
     'lib/generate-estimate-pdf.js': 'a78c881e3d9d2654a5eaf5af741e56d70ec6ea728f7ba48617e3b5e5b9442527',
     'lib/lookahead-print.js': '612328204722d8486b88c8ba4a08d0ae94922ca5e80d24129af56f5027b04ffb',
@@ -968,7 +968,7 @@ describe('prompt127 C: print / PDF / email untouched; handlers unchanged across 
     'app/jobdetail/POPayerSelector.js': 1,
     'app/jobdetail/PaymentTypeSelector.js': 1,
     'app/jobdetail/ReportVersionsModal.js': 5,
-    'app/jobdetail/page.js': 809,
+    'app/jobdetail/page.js': 810, // prompt153: +1 onChange (State of organization input)
     'app/login/page.js': 4,
     'app/owner/page.js': 8,
     'app/portal/[token]/page.js': 3,

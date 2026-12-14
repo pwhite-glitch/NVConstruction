@@ -156,15 +156,16 @@ describe('prompt119: dark leftovers and status chips', () => {
 // Same method as the spec's before-table: word-boundary `attr=` / `attr =` on DOM event attrs.
 describe('prompt119: JSX event handlers unchanged (visual only)', () => {
   // Prompt 128 adds 2 onClick (Reopen + Delete on legacy closed POs; Cancel/Close swapped for Delete).
+  // Prompt153: +1 onChange (State of organization input).
   const BEFORE = {
-    onClick: 407, onChange: 369, onSubmit: 13, onKeyDown: 4, onFocus: 5, onBlur: 3,
+    onClick: 407, onChange: 370, onSubmit: 13, onKeyDown: 4, onFocus: 5, onBlur: 3,
     onMouseEnter: 1, onMouseLeave: 1, onDrop: 1, onDragOver: 1, onDragStart: 1, onDragEnd: 1, onDragLeave: 1, onError: 1,
   }
-  test('per-type counts match the 57b67cf baseline + prompt 128 (809 total)', () => {
+  test('per-type counts match the 57b67cf baseline + prompt 128 + prompt153 (810 total)', () => {
     const after = {}
     for (const k of Object.keys(BEFORE)) after[k] = (src.match(new RegExp(`\\b${k}\\s*=`, 'g')) || []).length
     expect(after).toEqual(BEFORE)
-    expect(Object.values(after).reduce((a, n) => a + n, 0)).toBe(809)
+    expect(Object.values(after).reduce((a, n) => a + n, 0)).toBe(810)
   })
 })
 

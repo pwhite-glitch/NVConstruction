@@ -6,6 +6,7 @@ import { withExhibitAppendix } from '../../../lib/subcontract-exhibits'
 import { buildAndStoreExhibits } from '../../../lib/subcontract-exhibits-server'
 import { isSignwellOpen } from '../../../lib/signwell-status'
 import { matchDirectoryEntry, resolveContractAddresses } from '../../../lib/subcontract-generator'
+import { resolveStateOfOrganization } from '../../../lib/state-of-organization'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -88,6 +89,7 @@ export async function POST(request) {
       sub_name: sc.vendor_name || 'Subcontractor',
       sub_address: addr.sub_address,
       entity_type: 'sole proprietorship',
+      state_of_organization: resolveStateOfOrganization({ saved: sc.generator_fields?.state_of_organization, sub: dirSub }),
       trade: sc.description || '',
       project_name: job.project_name || '',
       project_address: job.location || '',

@@ -612,6 +612,7 @@ Optional body fields:
 
 - `document_title`: the document name in SignWell. Default `Subcontract — <vendor> — Job #<job number>`, the same name the job page uses.
 - `exhibits`: `{ "proposal": false, "billing": false, "extras": false }`, each `false` leaves that exhibit (or all extras) out. Default: all on.
+- `state_of_organization`: the state the sub is organized in, printed in the contract as "a <entity type> of the State of <state>" (full name or 2-letter code, e.g. "Oklahoma" or "OK"). Default: this subcontract's saved value, else the sub's Directory value, else Texas. One send only; it is not stored. 400 if it is not a state name or code.
 
 Response (`200`): `provider` "signwell", `data` `{ subcontract_id, signwell_document_id, signwell_status, test_mode }`, `saved_contract`, `voided` (older built-in signing links cancelled), `exhibits_included`, `exhibits_included_letters`, `generated` true, `document_title`, `subcontract_number`, `warnings` (for example no subcontractor or owner address on file; these never block the send), `auto_activated` (true when a draft was activated by this send), and `activation_error` / `assignment_error` only when activation or adding the sub to the job failed after the send went out.
 
@@ -697,6 +698,10 @@ curl -X DELETE -H "Authorization: Bearer $NVB_KEY" https://portal.nv.constructio
 ```json
 { "ok": true }
 ```
+
+### Setting a company state of organization
+
+`PATCH /api/bot/v1/tables/sub_directory/{id}` with `{ "state_of_organization": "Oklahoma" }` sets the Directory company's state. Find the row with `GET /tables/sub_directory?company_name=ilike.%25central%25fire%25&select=id,company_name,state_of_organization`. Contracts for that sub then print it. Blank/NULL = Texas. Until migration 098 is applied the column does not exist and the write returns the database error.
 
 ### Audit (history) before every write
 

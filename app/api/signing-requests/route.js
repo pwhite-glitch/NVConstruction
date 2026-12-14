@@ -17,6 +17,7 @@ import { signwellSendPreflight, sendSubcontractViaSignwell } from '../../../lib/
 import { SIGNED_UPLOAD_ROLES } from '../../../lib/signed-upload'
 import { buildServerSubcontractContract } from '../../../lib/server-subcontract-contract'
 import { logChange } from '../../../lib/change-log'
+import { normalizeStateOfOrganization, STATE_OF_ORGANIZATION_MAX } from '../../../lib/state-of-organization'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -61,6 +62,13 @@ export async function POST(request) {
   if (autoGenerate) {
     if (!isUuid(subcontract_id) || !isUuid(job_id)) return Response.json({ error: 'job_id and subcontract_id must be valid ids.' }, { status: 400 })
     if (typeof signer_email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signer_email.trim())) return Response.json({ error: 'signer_email is not a valid email address.' }, { status: 400 })
+    // Prompt153: optional per-send state of organization (not stored).
+    const st = body.state_of_organization
+    if (st !== undefined && st !== null && st !== '') {
+      if (typeof st !== 'string' || st.length > STATE_OF_ORGANIZATION_MAX || (st.trim() !== '' && !normalizeStateOfOrganization(st))) {
+        return Response.json({ error: 'state_of_organization must be a state name or 2-letter code (max 60 characters).' }, { status: 400 })
+      }
+    }
   }
   if (inlineHtml && hasAttachment) return Response.json({ error: 'Send document_html or document_attachment, not both.' }, { status: 400 })
   if (inlineHtml && (typeof inlineHtml !== 'string' || inlineHtml.length > MAX_INLINE_SIGNING_HTML)) {
@@ -101,7 +109,7 @@ export async function POST(request) {
     const include = ex && typeof ex === 'object' && !Array.isArray(ex)
       ? { proposal: ex.proposal !== false, billing: ex.billing !== false, extras: ex.extras !== false }
       : { proposal: true, billing: true, extras: true }
-    generated = await buildServerSubcontractContract(adminSupabase, { subcontract, jobId: job_id, baseUrl: getSiteUrl(), include })
+    generated = await buildServerSubcontractContract(adminSupabase, { subcontract, jobId: job_id, baseUrl: getSiteUrl(), include, stateOverride: body.state_of_organization })
     if (generated.error) return Response.json({ error: generated.error, ...(generated.code ? { code: generated.code } : {}) }, { status: generated.status || 500 })
     document_html = generated.html
   }
@@ -167,7 +175,8 @@ export async function POST(request) {
         old_value: null, new_value: signer_email.trim().toLowerCase(), changed_by: auth.userId,
         note: 'Server-built subcontract sent for e-signature via SignWell, one call'
           + (subcontract.status === 'draft' ? ' (draft subcontract will be activated on send)' : '')
-          + (auth.viaBotKey ? ' (Bot API)' : ''),
+          + (auth.viaBotKey ? ' (Bot API)' : '')
+          + (normalizeStateOfOrganization(body.state_of_organization) ? ` (state of organization: ${normalizeStateOfOrganization(body.state_of_organization)})` : ''),
       })
       if (audit?.ok !== true) return Response.json({ error: 'Could not write the audit log; nothing was sent.' }, { status: 503 })
     }

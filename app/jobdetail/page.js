@@ -3044,7 +3044,7 @@ ${isDraft ? `.draft-banner { background: #fef3c7; border-bottom: 1px solid #fde6
 <div class="header-band">
   <div>
     <div class="co-name">NV Construction, LLC</div>
-    <div class="co-info">General Contractor &nbsp;·&nbsp; management@nvim.co &nbsp;·&nbsp; nvim.co &nbsp;·&nbsp; LA License # CL 10283</div>
+    <div class="co-info">General Contractor &nbsp;·&nbsp; management@nvim.co &nbsp;·&nbsp; nvconstructionco.com &nbsp;·&nbsp; LA License # CL 10283</div>
   </div>
   <div class="hdr-right">
     <div class="hdr-type">Application for Payment</div>
@@ -16896,7 +16896,7 @@ tfoot td.r { text-align: right; font-variant-numeric: tabular-nums; }
 <div class="header">
   <div>
     <div class="co">NV Construction, LLC</div>
-    <div class="co-sub">General Contractor &nbsp;·&nbsp; management@nvim.co &nbsp;·&nbsp; nvim.co</div>
+    <div class="co-sub">General Contractor &nbsp;·&nbsp; management@nvim.co &nbsp;·&nbsp; nvconstructionco.com</div>
   </div>
   <div>
     <div class="inv-type">Reimbursement Invoice</div>

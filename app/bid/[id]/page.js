@@ -789,7 +789,7 @@ tbody td { padding: 9px 12px; font-size: 11px; color: #333; }
     <div>
       <div class="co-name">NV Construction</div>
       <div class="co-tagline">General Contractor</div>
-      <div class="co-contact">management@nvim.co<br>nvim.co<br>LA License #&nbsp;CL 10283</div>
+      <div class="co-contact">management@nvim.co<br>nvconstructionco.com<br>LA License #&nbsp;CL 10283</div>
     </div>
   </div>
   <div class="doc-block">
@@ -839,7 +839,7 @@ ${plans.length > 0 ? `
 <div class="doc-note">Document names are linked — click any title to open the file after extracting the ZIP package. Original files are in the Documents/ folder.</div>` : ''}
 
 <div class="footer">
-  <div>NV Construction, LLC &nbsp;·&nbsp; General Contractor &nbsp;·&nbsp; LA License # CL 10283<br>management@nvim.co &nbsp;·&nbsp; nvim.co</div>
+  <div>NV Construction, LLC &nbsp;·&nbsp; General Contractor &nbsp;·&nbsp; LA License # CL 10283<br>management@nvim.co &nbsp;·&nbsp; nvconstructionco.com</div>
   <div>${esc(form.projectName)}<br>Issued ${genDate}</div>
 </div>
 </div></div>

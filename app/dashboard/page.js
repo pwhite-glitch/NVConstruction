@@ -3097,7 +3097,7 @@ body { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 12px; color:
     <div>
       <div class="co-name">NV Construction</div>
       <div class="co-tagline">General Contractor</div>
-      <div class="co-contact">management@nvim.co<br>nvim.co</div>
+      <div class="co-contact">management@nvim.co<br>nvconstructionco.com</div>
     </div>
   </div>
   <div class="doc-block">

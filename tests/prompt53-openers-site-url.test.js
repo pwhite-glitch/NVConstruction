@@ -112,10 +112,10 @@ describe('item 12 — canonical site URL helper', () => {
     }
     expect(bad).toEqual([])
   })
-  it('estimate PDF business contact text is untouched (management@nvim.co / nvim.co)', () => {
+  it('estimate PDF business contact shows management@nvim.co email and nvconstructionco.com website', () => {
     const pdf = fs.readFileSync(path.join(__dirname, '../lib/generate-estimate-pdf.js'), 'utf8')
     expect(pdf).toMatch(/management@nvim\.co/)
-    expect(pdf).toMatch(/nvim\.co<br>/)
+    expect(pdf).toMatch(/nvconstructionco\.com<br>/)
   })
 })
 

@@ -8453,7 +8453,7 @@ ${planLinks.map(p => p.url
                                                           <option value="">Select budget line…</option>
                                                           {allocBudgetItems.map(b => (
                                                             <option key={b.id} value={b.id}>
-                                                              {b.cost_code ? `${b.cost_code} — ` : ''}{b.description}{b.budget_amount ? ` ($${Number(b.budget_amount).toLocaleString()})` : ''}
+                                                              {b.cost_code ? `${b.cost_code} — ` : ''}{b.description}{b.budget_amount != null && b.budget_amount !== '' ? ` ($${Number(b.budget_amount).toLocaleString()})` : ''}
                                                             </option>
                                                           ))}
                                                         </select>

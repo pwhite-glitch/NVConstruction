@@ -8848,8 +8848,8 @@ ${unassignedPOs.total > 0 ? `<tr><td class="mono">—</td><td>${escapeHtml(unass
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr 1fr 1fr', gap: '12px', marginBottom: '12px' }}>
                     <div><label style={s.label}>Cost code</label><input style={s.input} value={editBudgetForm.cost_code || ''} onChange={e => setEditBudgetForm(f => ({ ...f, cost_code: e.target.value }))} placeholder="03-000" /></div>
                     <div><label style={s.label}>Description</label><input style={s.input} value={editBudgetForm.description || ''} onChange={e => setEditBudgetForm(f => ({ ...f, description: e.target.value }))} required /></div>
-                    <div><label style={s.label}>Internal budget</label><input type="number" step="0.01" style={s.input} value={editBudgetForm.budget_amount || ''} onChange={e => setEditBudgetForm(f => ({ ...f, budget_amount: e.target.value }))} required /></div>
-                    <div><label style={s.label}>Owner SOV amount</label><input type="number" step="0.01" style={s.input} value={editBudgetForm.owner_amount || ''} onChange={e => setEditBudgetForm(f => ({ ...f, owner_amount: e.target.value }))} placeholder="Blank = same as budget" /></div>
+                    <div><label style={s.label}>Internal budget</label><input type="number" step="0.01" style={s.input} value={editBudgetForm.budget_amount ?? ''} onChange={e => setEditBudgetForm(f => ({ ...f, budget_amount: e.target.value }))} required /></div>
+                    <div><label style={s.label}>Owner SOV amount</label><input type="number" step="0.01" style={s.input} value={editBudgetForm.owner_amount ?? ''} onChange={e => setEditBudgetForm(f => ({ ...f, owner_amount: e.target.value }))} placeholder="Blank = same as budget" /></div>
                   </div>
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <button type="submit" style={s.btnSmallOrange}>Save changes</button>
@@ -8973,7 +8973,7 @@ ${unassignedPOs.total > 0 ? `<tr><td class="mono">—</td><td>${escapeHtml(unass
                         <div style={{ ...s.moneyCell(), fontSize: '14px' }}>${Number(item.budget_amount).toLocaleString()}</div>
                         <div style={{ textAlign: 'right' }}>
                           <div style={{ ...s.moneyCell(), fontSize: '14px' }}>${ownerAmt.toLocaleString()}</div>
-                          {markup !== 0 && <div style={{ fontSize: '12px', fontVariantNumeric: 'tabular-nums', color: markup > 0 ? 'var(--nv-text-secondary)' : 'var(--nv-red)', marginTop: '2px' }}>{markup > 0 ? '+' : ''}{((markup / Number(item.budget_amount)) * 100).toFixed(1)}%</div>}
+                          {markup !== 0 && Number(item.budget_amount) !== 0 && <div style={{ fontSize: '12px', fontVariantNumeric: 'tabular-nums', color: markup > 0 ? 'var(--nv-text-secondary)' : 'var(--nv-red)', marginTop: '2px' }}>{markup > 0 ? '+' : ''}{((markup / Number(item.budget_amount)) * 100).toFixed(1)}%</div>}
                         </div>
                         <div
                           title="Click to see what's committed to this line"
@@ -8987,7 +8987,7 @@ ${unassignedPOs.total > 0 ? `<tr><td class="mono">—</td><td>${escapeHtml(unass
                         <div style={{ ...s.moneyCell(over ? '#dc2626' : undefined), fontSize: '14px', color: netColor(uncommitted), ...colBand(netTone(uncommitted) === 'neg' ? 'var(--nv-col-uncommitted-neg)' : 'var(--nv-col-uncommitted-pos)') }}>{over ? '-' : ''}${Math.abs(uncommitted).toLocaleString()}</div>
                         <div style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontSize: '14px', fontWeight: '600', color: pctUsedColor(pct) }}>{pct.toFixed(0)}%</div>
                         <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                          <button style={s.btnSmall} onClick={() => { setEditingBudgetItem(item.id); setEditBudgetForm({ cost_code: item.cost_code || '', description: item.description, budget_amount: item.budget_amount, owner_amount: item.owner_amount || '' }); setShowAddBudgetItem(false) }}>Edit</button>
+                          <button style={s.btnSmall} onClick={() => { setEditingBudgetItem(item.id); setEditBudgetForm({ cost_code: item.cost_code || '', description: item.description, budget_amount: item.budget_amount, owner_amount: item.owner_amount ?? '' }); setShowAddBudgetItem(false) }}>Edit</button>
                           <button style={s.btnSmallDel} className="nv-del" onClick={() => deleteBudgetItem(item.id)}>Del</button>
                         </div>
                       </div>

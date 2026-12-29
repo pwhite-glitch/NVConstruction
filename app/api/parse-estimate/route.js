@@ -77,11 +77,11 @@ async function parseVerified(v) {
             },
             {
               type: 'text',
-              text: `This is a construction estimate sheet. Extract every budget line item that has a dollar amount greater than zero.
+              text: `This is a construction estimate sheet. Extract every budget line item that has a dollar amount greater than zero or an explicit dollar amount of zero. Include line items explicitly listed as $0. Skip section headings, subtotals, totals, and line items that have no dollar amount.
 
 For each item return a JSON object with:
 - "description": the item name (e.g. "Foundation", "Plumbing Rough-In", "Plans")
-- "amount": the dollar amount as a plain number, no $ or commas (use Estimated Cost column; if blank/zero use Allowance column)
+- "amount": the dollar amount as a plain number, no $ or commas (use Estimated Cost column; if blank/zero and the Allowance column has a value, use Allowance column; if the item is listed as zero and has no Allowance, use 0)
 - "section": the section heading it belongs to (e.g. "Pre-Construction Costs", "Utility Costs", "Construction Costs", "Finish Products")
 
 Return ONLY a valid JSON array. No markdown fences, no explanation.
@@ -113,7 +113,7 @@ Example: [{"description":"Plans","amount":2000,"section":"Pre-Construction Costs
     }
 
     // Validate and sanitize each item
-    const validated = items.filter(i => i && typeof i.description === 'string' && typeof i.amount === 'number' && i.amount > 0)
+    const validated = items.filter(i => i && typeof i.description === 'string' && typeof i.amount === 'number' && Number.isFinite(i.amount) && i.amount >= 0)
       .map(i => ({
         description: String(i.description).slice(0, 200),
         amount: Math.round(Number(i.amount) * 100) / 100,

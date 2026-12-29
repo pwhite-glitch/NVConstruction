@@ -1,11 +1,14 @@
 import { createClient } from '@supabase/supabase-js'
 import { authenticatePartnerBot } from '../../../../../../../lib/bot-bridge'
 import { logChange } from '../../../../../../../lib/change-log'
+import { sendReadyToPayNotice } from '../../../../../../../lib/ready-to-pay-notice'
 import { tableAccess, isValidId, validatePatch, trimForLog, pickColumns } from '../../../../../../../lib/bot-tables'
 
 // Prompt 146b: one row by id, partner bots only. PATCH and DELETE write the change_log entry
 // BEFORE the write; if it cannot be written nothing is changed (503). The DELETE entry holds
-// the whole old row as the recovery copy. Never sends email, notifications or e-signature.
+// the whole old row as the recovery copy. Never sends notifications or e-signature. The only
+// email is the admin "Check ready to pay" / owner-pays FYI notice, when a PATCH makes a
+// billing_submissions row approved + ready to pay (prompt 156).
 
 let adminSupabase = null
 function getAdmin() {
@@ -85,7 +88,16 @@ export async function PATCH(request, ctx) {
 
     const { data, error } = await getAdmin().from(g.table).update(changes).eq('id', g.id).select()
     if (error) return dbFail(error)
-    return json({ data: (data && data[0]) || null })
+    const updated = (data && data[0]) || null
+    // Send once, when the stored row moves into approved + ready to pay: a pending billing is
+    // approved, or an approved one is newly marked ready. Marked ready while still pending sends
+    // nothing here (its approval does). Rejected → approved never sends (billing-entry refuses it).
+    const nowPayable = updated?.status === 'approved' && updated.ready_to_pay === true
+    const wasWaiting = old.status === 'pending' || (old.status === 'approved' && old.ready_to_pay !== true)
+    if (g.table === 'billing_submissions' && nowPayable && wasWaiting) {
+      await sendReadyToPayNotice({ db: getAdmin(), billingId: g.id }) // never throws; a failure is only logged
+    }
+    return json({ data: updated })
   } catch (e) {
     return json({ error: e?.message || 'Server error' }, 500)
   }

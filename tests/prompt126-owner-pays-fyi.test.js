@@ -228,11 +228,12 @@ describe('9. source checks', () => {
 
   test('billing-entry keeps the NV-pays subject and spread, adds the FYI subject and spread', () => {
     const src = read('app/api/billing-entry/route.js')
-    expect(src).toContain("subject: `Check ready to pay — ${sub.company_name || ''} · #${sub.jobs?.job_number || ''}`")
+    const notice = read('lib/ready-to-pay-notice.js') // the emails moved here in prompt 156
+    expect(notice).toContain("subject: `Check ready to pay — ${sub.company_name || ''} · #${sub.jobs?.job_number || ''}`")
     expect(src).toMatch(/readyToPayEmailAttempted && !readyToPayOwnerPays \? \{ readyToPayEmailError \}/)
-    expect(src).toContain("subject: `FYI — owner pays, no check needed — ${sub.company_name || ''} · #${sub.jobs?.job_number || ''}`")
+    expect(notice).toContain("subject: `FYI — owner pays, no check needed — ${sub.company_name || ''} · #${sub.jobs?.job_number || ''}`")
     expect(src).toMatch(/readyToPayEmailAttempted && readyToPayOwnerPays \? \{ readyToPayFyiError \}/)
-    expect(src).toContain(SENTENCE)
+    expect(notice).toContain(SENTENCE)
   })
 
   test('no hardcoded personal inboxes in the route (only the existing Resend sender)', () => {

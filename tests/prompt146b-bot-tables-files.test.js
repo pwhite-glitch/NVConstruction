@@ -653,7 +653,8 @@ describe('catch-all, endpoint list and docs', () => {
     expect(md).toBe(BOT_API_DOCS_MD)
     for (const s of ['## Direct table access (/api/bot/v1/tables)', '## Files (/api/bot/v1/files)', 'X-Bot-Allow-Send',
       '8000 characters', '**300 seconds**', '`/api/delete-photo`', 'Partner bots only', '$NVB_KEY', 'table_denied',
-      'Could not write the audit log; the insert was rolled back.', 'never send email']) {
+      'Could not write the audit log; the insert was rolled back.',
+      'They never send notifications or e-signature requests. The only email is the admin "Check ready to pay" notice (or the owner-pays FYI), sent when a billing_submissions row becomes approved and ready to pay']) {
       expect([s, md.includes(s)]).toEqual([s, true])
     }
     for (const t of T.ALLOWED_TABLES) expect([t, md.includes('`' + t + '`')]).toEqual([t, true])

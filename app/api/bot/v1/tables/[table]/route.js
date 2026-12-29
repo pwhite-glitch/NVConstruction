@@ -1,12 +1,15 @@
 import { createClient } from '@supabase/supabase-js'
 import { authenticatePartnerBot } from '../../../../../../lib/bot-bridge'
 import { logChange } from '../../../../../../lib/change-log'
+import { sendReadyToPayNotice } from '../../../../../../lib/ready-to-pay-notice'
 import { tableAccess, parseListQuery, applyListQuery, validateRows, trimForLog } from '../../../../../../lib/bot-tables'
 
 // Prompt 146b: direct table access for partner bots only (nvb_ key of Peyton / Nishil / Vivek).
 // GET lists rows; POST inserts 1-200 rows, each audited in change_log (rolled back if the audit
 // cannot be written). Service role: RLS does not apply, so lib/bot-tables.js allow / deny lists
-// decide what is reachable. Never sends email, notifications or e-signature.
+// decide what is reachable. Never sends notifications or e-signature. The only email is the
+// admin "Check ready to pay" / owner-pays FYI notice, when a billing_submissions row is
+// inserted already approved + ready to pay (prompt 156).
 
 let adminSupabase = null
 function getAdmin() {
@@ -89,6 +92,13 @@ export async function POST(request, ctx) {
           try { await admin.from(table).delete().in('id', ids) } catch { /* best effort */ }
         }
         return json({ error: 'Could not write the audit log; the insert was rolled back.' }, 503)
+      }
+    }
+    if (table === 'billing_submissions') {
+      for (const row of inserted) {
+        if (row?.status === 'approved' && row.ready_to_pay === true) {
+          await sendReadyToPayNotice({ db: admin, billingId: row.id }) // never throws; a failure is only logged
+        }
       }
     }
     return json({ data: inserted }, 201)

@@ -90,9 +90,12 @@ describe('item 12 — canonical site URL helper', () => {
     expect(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).toMatch(/from '[./]+(lib\/)?site-url'/)
   })
   it('app/api/billing-entry/route.js builds its emailed link via lib/ap-recipients (shared helper)', () => {
+    // Since prompt 156 the route sends it through lib/ready-to-pay-notice.js.
     const src = fs.readFileSync(path.join(__dirname, '..', 'app/api/billing-entry/route.js'), 'utf8')
-    expect(src).toMatch(/from '[./]+lib\/ap-recipients'/)
-    expect(src).toMatch(/adminReadyToPayUrl\(\)/)
+    expect(src).toMatch(/from '[./]+lib\/ready-to-pay-notice'/)
+    const notice = fs.readFileSync(path.join(__dirname, '..', 'lib/ready-to-pay-notice.js'), 'utf8')
+    expect(notice).toMatch(/from '\.\/ap-recipients'/)
+    expect(notice).toMatch(/adminReadyToPayUrl\(\)/)
   })
 
   function walk(dir, out = []) {

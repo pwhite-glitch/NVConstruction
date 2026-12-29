@@ -201,9 +201,10 @@ describe('PATCH /api/billing-entry ready_to_pay — owner-pays skips the check e
 
   test('route source: helper imported, payer read on the post-save re-fetch, trigger unchanged', () => {
     const src = read('app/api/billing-entry/route.js')
-    expect(src).toMatch(/import \{ ownerPaysBilling \} from '\.\.\/\.\.\/\.\.\/lib\/payment-route'/)
-    expect(src).toMatch(/nv_cuts_check, jobs\(job_number, project_name, payment_type\)/)
-    expect(src).toMatch(/ownerPaysBilling\(sub\.jobs, /)
+    const notice = read('lib/ready-to-pay-notice.js') // the emails moved here in prompt 156
+    expect(notice).toMatch(/import \{ ownerPaysBilling \} from '\.\/payment-route'/)
+    expect(notice).toMatch(/nv_cuts_check, jobs\(job_number, project_name, payment_type\)/)
+    expect(notice).toMatch(/ownerPaysBilling\(sub\.jobs, /)
     expect(src).toMatch(/isPM\(auth\.role\) && fields\.ready_to_pay === true && current\.ready_to_pay !== true/)
     expect(src).toMatch(/readyToPayEmailAttempted && !readyToPayOwnerPays \? \{ readyToPayEmailError \}/)
   })

@@ -4,6 +4,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { requireAuth } from '../../../../lib/server-auth'
 import { escapeHtml } from '../../../../lib/email'
 import { winAnsiSafe, wrapLines } from '../../../../lib/pdf-text'
+import { drawImageOriented } from '../../../../lib/pdf-image-exif'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -103,7 +104,8 @@ async function buildPdf(report, photoData) {
   for (const pd of photoData) {
     if (!pd) continue
     try {
-      images.push(pd.isPng ? await doc.embedPng(pd.buffer) : await doc.embedJpg(pd.buffer))
+      const img = pd.isPng ? await doc.embedPng(pd.buffer) : await doc.embedJpg(pd.buffer)
+      images.push({ img, bytes: pd.buffer, isPng: pd.isPng })
     } catch (_) {
       // Not a JPEG/PNG pdf-lib can read (e.g. HEIC/WebP): counted as skipped below.
     }
@@ -122,14 +124,16 @@ async function buildPdf(report, photoData) {
     for (let i = 0; i < images.length; i += COLS) {
       ensureSpace(IMG_H + GAP)
       for (let col = 0; col < COLS; col++) {
-        const img = images[i + col]
-        if (!img) break
-        page.drawImage(img, {
+        const entry = images[i + col]
+        if (!entry) break
+        const { img, bytes, isPng } = entry
+        // Upright (EXIF), aspect ratio kept, centered in the cell.
+        drawImageOriented(page, img, bytes, {
           x: MARGIN + col * (IMG_W + GAP),
           y: PAGE_H - curY - IMG_H,
           width: IMG_W,
           height: IMG_H,
-        })
+        }, { orientation: isPng ? 1 : undefined })
       }
       curY += IMG_H + GAP
     }

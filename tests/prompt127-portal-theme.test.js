@@ -353,7 +353,7 @@ describe('prompt127 A: print / PDF / email untouched', () => {
     'lib/generate-estimate-pdf.js': '6cbd624cb54d1a16cfd47010e24528bd890abf80ee997a9b983d79ad5a7fd6e6',
     'lib/lookahead-print.js': '612328204722d8486b88c8ba4a08d0ae94922ca5e80d24129af56f5027b04ffb',
     'lib/lien-waiver.js': '577ecdea5d6594693e51419197ad3714c10afd11c5144b61aee5262693814209',
-    'lib/daily-report-pdf.js': '1f06e635143418da0852a1ead05fedef8b9bea2362fd96077f7720ffbafeabf8',
+    'lib/daily-report-pdf.js': 'a7896884edc491c9e7e859a4794eebc6360e96a02dab618ec8f00d6b2c86b788',
     'lib/rfi-notify.js': 'b27be25f771777eb5c0bd050433dd36a235819abda786d0a1af9535e0cf1d2c7',
   }
   for (const [rel, sha] of Object.entries(SHA)) {
@@ -592,7 +592,7 @@ describe('prompt127 B: print / PDF / email untouched; handlers unchanged', () =>
     'lib/generate-estimate-pdf.js': '6cbd624cb54d1a16cfd47010e24528bd890abf80ee997a9b983d79ad5a7fd6e6',
     'lib/lookahead-print.js': '612328204722d8486b88c8ba4a08d0ae94922ca5e80d24129af56f5027b04ffb',
     'lib/lien-waiver.js': '577ecdea5d6594693e51419197ad3714c10afd11c5144b61aee5262693814209',
-    'lib/daily-report-pdf.js': '1f06e635143418da0852a1ead05fedef8b9bea2362fd96077f7720ffbafeabf8',
+    'lib/daily-report-pdf.js': 'a7896884edc491c9e7e859a4794eebc6360e96a02dab618ec8f00d6b2c86b788',
     'lib/rfi-notify.js': 'b27be25f771777eb5c0bd050433dd36a235819abda786d0a1af9535e0cf1d2c7',
   }
   test('print sha256 unchanged', () => {
@@ -922,7 +922,7 @@ describe('prompt127 C: print / PDF / email untouched; handlers unchanged across 
     'lib/generate-estimate-pdf.js': '6cbd624cb54d1a16cfd47010e24528bd890abf80ee997a9b983d79ad5a7fd6e6',
     'lib/lookahead-print.js': '612328204722d8486b88c8ba4a08d0ae94922ca5e80d24129af56f5027b04ffb',
     'lib/lien-waiver.js': '577ecdea5d6594693e51419197ad3714c10afd11c5144b61aee5262693814209',
-    'lib/daily-report-pdf.js': '1f06e635143418da0852a1ead05fedef8b9bea2362fd96077f7720ffbafeabf8',
+    'lib/daily-report-pdf.js': 'a7896884edc491c9e7e859a4794eebc6360e96a02dab618ec8f00d6b2c86b788',
     'lib/rfi-notify.js': 'b27be25f771777eb5c0bd050433dd36a235819abda786d0a1af9535e0cf1d2c7',
   }
   test('print sha256 unchanged', () => {

@@ -328,7 +328,7 @@ describe('6. GET', () => {
     seedBot('bot-peyton@bots.nv.construction', 'Portal Bot (Peyton)')
     as(NISHIL)
     const { json } = await call('GET')
-    expect(json.bots[0]).toEqual({ id: null, full_name: 'Portal Bot (Nishil)', email: 'bot-nishil@bots.nv.construction', key: null, mine: true, provisioned: false })
+    expect(json.bots[0]).toEqual({ id: null, full_name: 'Portal Bot (Nishil)', email: 'bot-nishil@bots.nv.construction', key: null, keys: [], mine: true, provisioned: false })
     expect(json.bots[1]).toMatchObject({ full_name: 'Portal Bot (Peyton)', mine: false })
     expect(json.me).toEqual({ full_name: 'Portal Bot (Nishil)', email: 'bot-nishil@bots.nv.construction', provisioned: false })
     expect(writeCount()).toBe(0)

@@ -6,6 +6,7 @@ import { BOT_API_DOCS_MD } from '../../lib/bot-api-docs'
 // Hidden page /bot-access. Shown only to partners (lib/partners.js);
 // /api/admin/bot-keys checks the same list on the server. Each partner sees their
 // own bot first and can generate its key; the first Generate also creates the bot user.
+// A bot can have several named keys (prompt 159). Any partner can disable or revoke any one key.
 
 const st = {
   card: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '1rem 1.25rem', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' },
@@ -24,6 +25,11 @@ const st = {
   warn: { background: 'var(--nv-tint-amber)', border: '1px solid var(--nv-st-pending-bd)', color: 'var(--nv-yellow)', borderRadius: '6px', padding: '10px 12px', fontSize: '14px', margin: '12px 0' },
   keyBox: { fontFamily: 'monospace', fontSize: '14px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '10px 12px', wordBreak: 'break-all', userSelect: 'all' },
   err: { background: 'var(--nv-red-bg)', border: '1px solid var(--nv-red-border)', color: 'var(--nv-red)', padding: '10px 12px', borderRadius: '6px', fontSize: '14px', marginBottom: '1rem' },
+  keyList: { flex: '1 1 100%', minWidth: 0 },
+  keyRow: { display: 'flex', alignItems: 'center', gap: '8px 16px', flexWrap: 'wrap', padding: '10px 0', borderTop: '1px solid var(--nv-border)' },
+  keyLabel: { fontSize: '14px', fontWeight: '600', color: 'var(--nv-text-primary)', margin: '0 0 4px', overflowWrap: 'anywhere' },
+  addForm: { flex: '1 1 100%', minWidth: 0, borderTop: '1px solid var(--nv-border)', paddingTop: '12px' },
+  input: { display: 'block', width: '100%', maxWidth: '420px', boxSizing: 'border-box', marginTop: '4px', padding: '8px 10px', fontSize: '14px', background: 'var(--nv-surface)', color: 'var(--nv-text-primary)', border: '1px solid var(--nv-border-strong)', borderRadius: '6px' },
   howTo: { background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border)', borderRadius: '8px', padding: '12px 16px', margin: '0 0 1.5rem', fontSize: '14px', color: 'var(--nv-text-primary)' },
   docsPre: { whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'monospace', fontSize: '13px', lineHeight: 1.5, color: 'var(--nv-text-primary)', background: 'var(--nv-surface-inset)', border: '1px solid var(--nv-border)', borderRadius: '6px', padding: '12px 14px', margin: '8px 0 0', maxHeight: '600px', overflow: 'auto' },
   code: { fontFamily: 'monospace', fontSize: '13px', background: 'var(--nv-surface-inset)', borderRadius: '4px', padding: '1px 5px', wordBreak: 'break-all' },
@@ -31,6 +37,8 @@ const st = {
 
 const fmtWhen = (ts) => ts ? new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Never'
 const busyKey = (bot) => bot.id || 'mine'
+const keysOf = (bot) => Array.isArray(bot.keys) ? bot.keys : (bot.key ? [bot.key] : [])
+const keyName = (bot, key) => key.label || `${bot.full_name} key`
 
 export default function BotAccessPanel() {
   const [bots, setBots] = useState([])
@@ -40,6 +48,8 @@ export default function BotAccessPanel() {
   const [busy, setBusy] = useState(null)
   const [newKey, setNewKey] = useState(null) // { botName, key }: held in state only, cleared on close
   const [copied, setCopied] = useState(false)
+  const [addOpen, setAddOpen] = useState(false) // "Add another key" form on the own bot card
+  const [addLabel, setAddLabel] = useState('')
 
   async function load() {
     setLoading(true)
@@ -61,8 +71,12 @@ export default function BotAccessPanel() {
 
   // Own bot only: the server picks the bot from the signed-in partner, so no bot id is sent.
   async function generate(bot) {
-    const verb = bot.key ? 'Rotate' : 'Generate'
-    if (bot.key && !window.confirm(`Rotate the key for ${bot.full_name}?\n\nThe current key (${bot.key.key_prefix}…) stops working immediately.`)) return
+    const botKeys = keysOf(bot)
+    const verb = botKeys.length ? 'Rotate' : 'Generate'
+    if (botKeys.length) {
+      const names = botKeys.map(k => `${keyName(bot, k)} (${k.key_prefix}…)`).join(', ')
+      if (!window.confirm(`Rotate all keys for ${bot.full_name}?\n\nAll ${botKeys.length} key(s) for this bot stop working immediately: ${names}. A single new key will be created. To keep your existing keys, cancel and use Add another key.`)) return
+    }
     setBusy(busyKey(bot)); setError('')
     try {
       const json = await post({ action: 'generate' })
@@ -73,16 +87,38 @@ export default function BotAccessPanel() {
     setBusy(null)
   }
 
-  async function setEnabled(bot, enabled) {
+  function closeAdd() { setAddOpen(false); setAddLabel('') }
+
+  // One more key for the own bot. Existing keys keep working. The server picks the bot.
+  async function addKey(bot) {
+    if (busy) return
     setBusy(busyKey(bot)); setError('')
-    try { await post({ action: 'set_enabled', key_id: bot.key.id, enabled }); await load() } catch (e) { setError(e.message) }
+    let json
+    try {
+      json = await post({ action: 'add_key', label: addLabel })
+    } catch (e) {
+      setError(`Add key failed: ${e.message}`)
+      setBusy(null)
+      return
+    }
+    setCopied(false)
+    setNewKey({ botName: json.label ? `${bot.full_name}: ${json.label}` : bot.full_name, key: json.key })
+    closeAdd()
+    // The key exists at this point, so a failed refresh must not read as a failed add
+    try { await load() } catch { setLoading(false); setError('The key was created, but the list could not be refreshed. Reload the page.') }
     setBusy(null)
   }
 
-  async function revoke(bot) {
-    if (!window.confirm(`Revoke the key for ${bot.full_name}?\n\n${bot.key.key_prefix}… stops working immediately. Generate a new key to restore access.`)) return
+  async function setEnabled(bot, key) {
     setBusy(busyKey(bot)); setError('')
-    try { await post({ action: 'revoke', key_id: bot.key.id }); await load() } catch (e) { setError(e.message) }
+    try { await post({ action: 'set_enabled', key_id: key.id, enabled: !key.enabled }); await load() } catch (e) { setError(e.message) }
+    setBusy(null)
+  }
+
+  async function revoke(bot, key) {
+    if (!window.confirm(`Revoke "${keyName(bot, key)}" (${key.key_prefix}…) for ${bot.full_name}?\n\nOnly this key stops working immediately. The bot's other keys keep working.`)) return
+    setBusy(busyKey(bot)); setError('')
+    try { await post({ action: 'revoke', key_id: key.id }); await load() } catch (e) { setError(e.message) }
     setBusy(null)
   }
 
@@ -92,37 +128,59 @@ export default function BotAccessPanel() {
 
   function closeKey() { setNewKey(null); setCopied(false) }
 
-  // One card for both the own bot and the others. Generate / Rotate only on the own bot.
+  // One card for both the own bot and the others. Generate / Rotate / Add only on the own bot.
   function renderBotCard(bot) {
     const isBusy = busy === busyKey(bot)
-    const bigGenerate = bot.mine && !bot.key
+    const locked = busy !== null // any request in flight
+    const botKeys = keysOf(bot)
+    const bigGenerate = bot.mine && !botKeys.length
+    const canAdd = bot.mine && bot.provisioned
     return (
       <div key={bot.id || 'mine'} style={bot.mine ? { ...st.card, ...st.ownCard } : st.card}>
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
           <p style={st.name}>{bot.full_name}</p>
           <p style={st.sub}>{bot.email}</p>
         </div>
-        <div style={{ flex: '1 1 200px' }}>
-          {bot.key ? (
-            <>
-              <span style={st.pill(bot.key.enabled)}>{bot.key.enabled ? 'Enabled' : 'Disabled'}</span>
-              <span style={{ ...st.mono, marginLeft: '10px' }}>{bot.key.key_prefix}…</span>
-              <p style={st.sub}>Last used: {fmtWhen(bot.key.last_used_at)}</p>
-            </>
-          ) : <span style={st.pill(false)}>No key</span>}
-        </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {bot.key && (
-            <button style={st.btnGray} disabled={isBusy} onClick={() => setEnabled(bot, !bot.key.enabled)}>
-              {bot.key.enabled ? 'Turn off' : 'Turn on'}
+        {bot.mine && (
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {canAdd && !addOpen && <button style={st.btnGray} disabled={locked} onClick={() => setAddOpen(true)}>Add another key</button>}
+            <button style={{ ...st.btn, ...(bigGenerate ? st.btnBig : null), opacity: locked ? 0.6 : 1 }} disabled={locked} onClick={() => generate(bot)}>
+              {isBusy && bigGenerate ? 'Generating...' : botKeys.length ? 'Rotate all keys' : 'Generate my key'}
             </button>
-          )}
-          {bot.key && <button style={st.btnRed} disabled={isBusy} onClick={() => revoke(bot)}>Revoke</button>}
-          {bot.mine && (
-            <button style={{ ...st.btn, ...(bigGenerate ? st.btnBig : null), opacity: isBusy ? 0.6 : 1 }} disabled={isBusy} onClick={() => generate(bot)}>
-              {isBusy && bigGenerate ? 'Generating...' : bot.key ? 'Rotate key' : 'Generate my key'}
-            </button>
-          )}
+          </div>
+        )}
+        {canAdd && addOpen && (
+          <form style={st.addForm} onSubmit={(e) => { e.preventDefault(); addKey(bot) }}>
+            <label style={st.name}>
+              Key name
+              <input type="text" style={st.input} value={addLabel} maxLength={80} placeholder="Paperclip Peyton key" disabled={locked} onChange={(e) => setAddLabel(e.target.value)} />
+            </label>
+            <p style={{ ...st.sub, marginTop: '6px' }}>
+              {`This key has the same permissions as your current key. Your existing keys keep working. Leave the name blank to use "${bot.full_name} key".`}
+            </p>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
+              <button type="submit" style={{ ...st.btn, opacity: locked ? 0.6 : 1 }} disabled={locked}>Create key</button>
+              <button type="button" style={st.btnGray} disabled={locked} onClick={closeAdd}>Cancel</button>
+            </div>
+          </form>
+        )}
+        <div style={st.keyList}>
+          {botKeys.length === 0 && <span style={st.pill(false)}>No key</span>}
+          {botKeys.map(key => (
+            <div key={key.id} style={st.keyRow}>
+              <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+                <p style={st.keyLabel}>{keyName(bot, key)}</p>
+                <span style={st.pill(key.enabled)}>{key.enabled ? 'Enabled' : 'Disabled'}</span>
+                <span style={{ ...st.mono, marginLeft: '10px' }}>{key.key_prefix}…</span>
+                <p style={{ ...st.sub, marginTop: '4px' }}>Created: {fmtWhen(key.created_at)} · Last used: {fmtWhen(key.last_used_at)}</p>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button style={st.btnGray} disabled={locked} onClick={() => setEnabled(bot, key)}>{key.enabled ? 'Disable' : 'Enable'}</button>
+                <button style={st.btnRed} disabled={locked} onClick={() => revoke(bot, key)}>Revoke</button>
+              </div>
+            </div>
+          ))}
+          {bot.mine && botKeys.length > 0 && <p style={st.sub}>Rotate all keys revokes every key for this bot and creates one new key.</p>}
         </div>
       </div>
     )
@@ -190,7 +248,7 @@ export default function BotAccessPanel() {
         <div style={st.overlay}>
           <div style={st.modal}>
             <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Your key</h3>
-            <p style={st.sub}>{newKey.botName}</p>
+            <p style={{ ...st.sub, overflowWrap: 'anywhere' }}>{newKey.botName}</p>
             <div style={st.warn}>
               <strong>This key is shown once. Copy it now.</strong> It can't be recovered. Anyone with it can act as this bot, so store it in a secret manager and never paste it into chat or code.
             </div>

@@ -400,7 +400,7 @@ describe('k. migration 098', () => {
   })
   test('no other new migration file', () => {
     const sup = fs.readdirSync(path.join(ROOT, 'supabase/migrations')).filter(f => /^\d{3}_/.test(f) && Number(f.slice(0, 3)) >= 98)
-    expect(sup).toEqual(['098_sub_directory_state_of_organization.sql'])
+    expect(sup).toEqual(['098_sub_directory_state_of_organization.sql', '100_bot_api_keys_multiple_live.sql'])
     const old = fs.readdirSync(path.join(ROOT, 'migrations')).filter(f => /^\d{3}_/.test(f) && Number(f.slice(0, 3)) > 78)
     expect(old).toEqual([])
   })

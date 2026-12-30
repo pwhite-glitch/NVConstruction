@@ -602,7 +602,7 @@ describe('prompt127 B: print / PDF / email untouched; handlers unchanged', () =>
   // Same word-boundary DOM-event regex as tests/prompt125-eye-comfort-tokens.test.js and the baseline script.
   const EV = /\bon(Click|DoubleClick|ContextMenu|Change|Input|Submit|KeyDown|KeyUp|KeyPress|Focus|Blur|Mouse[A-Za-z]*|Drag[A-Za-z]*|Drop|Error|Load|Paste|Copy|Cut|Scroll|Touch[A-Za-z]*|Pointer[A-Za-z]*|Wheel)=/g
   const BASE = {
-    'app/dashboard/page.js': 567, 'app/admin/page.js': 114, 'app/admin/BotAccessPanel.js': 5, 'app/components/CashOutlookCard.js': 7,
+    'app/dashboard/page.js': 567, 'app/admin/page.js': 114, 'app/admin/BotAccessPanel.js': 9, 'app/components/CashOutlookCard.js': 7, // prompt159: additional named keys
     'app/components/MobileTopBar.js': 2, 'app/components/NotificationBell.js': 4, 'app/components/ActionsMenu.js': 6,
     'app/components/CompanyCamLinkBar.js': 10, 'app/components/ExpectedPayDateEditor.js': 5, 'app/components/OverageLinePicker.js': 2,
     'app/components/PreviewBanner.js': 1, 'app/components/RfiCommentThread.js': 3, 'app/components/lookahead/LookaheadShared.js': 12,
@@ -932,7 +932,7 @@ describe('prompt127 C: print / PDF / email untouched; handlers unchanged across 
   // Every line of /workspace/portal-fixes/prompt127-baseline-handlers.txt (same word-boundary regex as the baseline script).
   const EV = /\bon(Click|DoubleClick|ContextMenu|Change|Input|Submit|KeyDown|KeyUp|KeyPress|Focus|Blur|Mouse[A-Za-z]*|Drag[A-Za-z]*|Drop|Error|Load|Paste|Copy|Cut|Scroll|Touch[A-Za-z]*|Pointer[A-Za-z]*|Wheel)=/g
   const BASE = {
-    'app/admin/BotAccessPanel.js': 5,
+    'app/admin/BotAccessPanel.js': 9, // prompt159: additional named keys
     'app/admin/page.js': 114,
     'app/apply/page.js': 24,
     'app/bid/[id]/page.js': 77,

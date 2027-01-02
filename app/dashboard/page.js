@@ -3852,6 +3852,28 @@ ${planLinks.map(p => p.url
         @media (max-width: 640px) {
           .nv-dash-orders-job { -webkit-appearance: none; appearance: none; padding-right: 36px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23565A60' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; }
         }
+
+        /* Prompt 160C: Overview and Billing Calendar */
+        /* Calendar: seven equal columns; text never breaks inside a word (the full label is in each chip title) */
+        .nv-dash-cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; grid-auto-columns: minmax(0, 1fr); min-width: 0; }
+        .nv-dash-cal-grid > .nv-dash-cal-head,
+        .nv-dash-cal-grid > .nv-dash-cal-cell { min-width: 0; max-width: 100%; box-sizing: border-box; word-break: normal; overflow-wrap: normal; hyphens: manual; }
+        .nv-dash-cal-grid .nv-dash-cal-chip { display: block; min-width: 0; max-width: 100%; box-sizing: border-box; white-space: normal; word-break: normal; overflow-wrap: normal; hyphens: manual; overflow: hidden; text-overflow: ellipsis; }
+        @media (max-width: 640px) {
+          .nv-dash-cal-grid > .nv-dash-cal-cell { padding-left: 2px; padding-right: 2px; }
+          .nv-dash-cal-grid .nv-dash-cal-chip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px 2px; font-size: 12px !important; font-weight: 500 !important; letter-spacing: -0.2px !important; line-height: 1.2 !important; }
+        }
+        /* Overview KPI grid only (marked by its first card); other rx-stats grids are not touched */
+        .rx-stats:has(> .nv-dash-kpi-first) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+        @media (min-width: 901px) and (max-width: 1199px) {
+          .rx-stats:has(> .nv-dash-kpi-first) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+        }
+        @media (max-width: 900px) {
+          .rx-stats:has(> .nv-dash-kpi-first) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+        }
+        .rx-stats:has(> .nv-dash-kpi-first) > *,
+        .rx-stats:has(> .nv-dash-kpi-first) > * * { word-break: normal; overflow-wrap: normal; hyphens: manual; }
+        .nv-dash-kpi-tail { white-space: nowrap; }
       `}</style>
 
       {/* ── COVER PHOTO PICKER MODAL ── */}
@@ -4085,7 +4107,7 @@ ${planLinks.map(p => p.url
             <p style={s.ovGreeting}>Good {greeting}, {firstName}</p>
             <p style={s.ovDate}>{todayStr}</p>
             <div style={s.ovGrid} className="rx-stats">
-              <div className="nv-stat-card nv-dash-kpi" style={s.ovCard}>
+              <div className="nv-stat-card nv-dash-kpi nv-dash-kpi-first" style={s.ovCard}>
                 <p style={s.ovLabel}>Active jobs</p>
                 <div style={s.ovValue()}>{activeJobs.length}</div>
                 {/* Split so a commercial/residential mismatch is visible at a glance */}
@@ -4127,7 +4149,7 @@ ${planLinks.map(p => p.url
                 <div className="nv-stat-card nv-dash-kpi nv-dash-kpi-link" style={{ ...s.ovCard, cursor: 'pointer' }} onClick={() => setActiveTab('direct-costs')}>
                   <p style={s.ovLabel}>Direct costs to approve</p>
                   <div style={s.ovValue(dcPending.length ? 'var(--nv-orange-text)' : null)}>{dcQueue === null ? '…' : dcPending.length}</div>
-                  <p style={s.ovSub}>{dcPending.length ? `${fmtMoney(queueTotal(dcPending))} · oldest ${daysWaiting(dcPending[0]) ?? '—'}d` : 'Nothing waiting'} →</p>
+                  <p style={s.ovSub}>{dcPending.length ? <>{fmtMoney(queueTotal(dcPending))} · oldest <span className="nv-dash-kpi-tail">{daysWaiting(dcPending[0]) ?? '—'}d →</span></> : <>Nothing <span className="nv-dash-kpi-tail">waiting →</span></>}</p>
                 </div>
               )}
               <div className="nv-stat-card nv-dash-kpi" style={s.ovCard}>
@@ -5757,9 +5779,9 @@ ${planLinks.map(p => p.url
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)' }} /><span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Owner billing due</span></div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)' }} /><span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Bid deadline</span></div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 0, background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', overflow: 'hidden' }}>
+                  <div className="nv-dash-cal-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 0, background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', overflow: 'hidden' }}>
                     {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
-                      <div key={d} style={{ textAlign: 'center', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)', padding: '8px 0', borderBottom: '1px solid var(--nv-border)' }}>{d}</div>
+                      <div key={d} className="nv-dash-cal-head" style={{ textAlign: 'center', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)', padding: '8px 0', borderBottom: '1px solid var(--nv-border)' }}>{d}</div>
                     ))}
                     {cells.map((day, i) => {
                       const subJobs = day ? (subByDay[day] || []) : []
@@ -5773,17 +5795,17 @@ ${planLinks.map(p => p.url
                         <div key={i} className="nv-dash-cal-cell" style={{ background: day ? 'var(--nv-surface)' : 'transparent', borderTop: isToday ? todayLine : 'none', borderLeft: isToday ? todayLine : 'none', borderRight: isToday ? todayLine : i % 7 === 6 ? 'none' : hairline, borderBottom: isToday ? todayLine : i >= cells.length - 7 ? 'none' : hairline }}>
                           {day && <div style={{ fontSize: '13px', fontWeight: isToday ? '700' : '400', color: isToday ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)', marginBottom: '4px' }}>{day}</div>}
                           {subJobs.map(j => (
-                            <div key={j.id} className="nv-dash-cal-chip" onClick={() => router.push(jobHref(j))} style={{ background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)', borderRadius: '4px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-blue)', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
+                            <div key={j.id} className="nv-dash-cal-chip" title={'#' + j.job_number + ' Sub'} onClick={() => router.push(jobHref(j))} style={{ background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)', borderRadius: '4px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-blue)', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
                               #{j.job_number} Sub
                             </div>
                           ))}
                           {ownerJobs.map(j => (
-                            <div key={j.id} className="nv-dash-cal-chip" onClick={() => router.push(jobHref(j))} style={{ background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '4px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-green)', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
+                            <div key={j.id} className="nv-dash-cal-chip" title={'#' + j.job_number + ' Owner'} onClick={() => router.push(jobHref(j))} style={{ background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '4px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-green)', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
                               #{j.job_number} Owner
                             </div>
                           ))}
                           {bidsDue.map(p => (
-                            <div key={p.id} className="nv-dash-cal-chip" onClick={() => { setActiveTab('estimator'); setEstimatorInnerTab('bids') }} style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '4px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-text-primary)', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
+                            <div key={p.id} className="nv-dash-cal-chip" title={p.title} onClick={() => { setActiveTab('estimator'); setEstimatorInnerTab('bids') }} style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '4px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-text-primary)', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
                               {p.title}
                             </div>
                           ))}

@@ -93,6 +93,7 @@ export default function EstimatorHome({ estimates, onOpen }) {
       <div style={s.toolbar}>
         <input
           style={s.search}
+          className="nv-est-search"
           placeholder="Search by project, owner, estimate number…"
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -119,13 +120,13 @@ export default function EstimatorHome({ estimates, onOpen }) {
         const psf   = est.square_footage > 0 ? Math.round(total / est.square_footage) : null
         const cfg   = STAGE_MAP[est.status] || { label: est.status || 'Lead', color: 'var(--nv-text-primary)', bg: 'var(--nv-surface-inset)', border: 'var(--nv-border)' }
         return (
-          <div key={est.id} style={s.row} className="nv-table-row" onClick={() => onOpen(est)}>
-            <div style={s.left}>
-              <p style={s.name}>
+          <div key={est.id} style={s.row} className="nv-table-row nv-est-row" onClick={() => onOpen(est)}>
+            <div style={s.left} className="nv-est-left">
+              <p style={s.name} className="nv-est-name">
                 {est.project_name}
                 {est.project_type && <span style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', fontWeight: '400', marginLeft: '8px' }}>{est.project_type}</span>}
               </p>
-              <p style={s.meta}>
+              <p style={s.meta} className="nv-est-meta">
                 {est.estimate_number}
                 {est.owner_name    ? ' · ' + est.owner_name    : ''}
                 {est.owner_company && !est.owner_name ? ' · ' + est.owner_company : ''}
@@ -133,7 +134,7 @@ export default function EstimatorHome({ estimates, onOpen }) {
                 {psf ? ` · $${psf}/sqft` : ''}
               </p>
             </div>
-            <div style={s.right}>
+            <div style={s.right} className="nv-est-right">
               <span style={{ fontSize: '15px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>
                 ${Math.round(total).toLocaleString()}
               </span>

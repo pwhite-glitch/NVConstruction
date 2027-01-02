@@ -100,7 +100,7 @@ const s = {
   sidebarLogo: { width: '28px', height: '28px', objectFit: 'contain', display: 'block', marginBottom: '8px', filter: 'brightness(0) invert(1)' },
   sidebarBrand: { fontSize: '14px', fontWeight: '700', color: '#fff', letterSpacing: '0.5px', margin: '0 0 1px' },
   sidebarRole: { fontSize: '13px', color: 'rgba(255,255,255,0.65)', letterSpacing: 0, margin: 0 },
-  sidebarUser: { fontSize: '13px', color: '#94a3b8', margin: '8px 0 0' },
+  sidebarUser: { fontSize: '13px', color: 'rgba(255,255,255,0.65)', margin: '8px 0 0' },
   sidebarNav: { flex: 1, padding: '0.5rem 0', overflowY: 'auto' },
   navItem: (active) => ({
     display: 'flex', alignItems: 'center', gap: '9px',
@@ -126,7 +126,7 @@ const s = {
   // ── Overview ──
   ovGreeting: { fontSize: '20px', fontWeight: '700', color: 'var(--nv-text-primary)', margin: '0 0 2px' },
   ovDate: { fontSize: '14px', color: 'var(--nv-text-secondary)', margin: '0 0 1.5rem' },
-  ovGrid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', marginBottom: '1.75rem' },
+  ovGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem', marginBottom: '1.75rem' },
   ovCard: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '20px 22px', boxShadow: 'var(--nv-shadow-panel)', minWidth: 0 },
   ovLabel: { fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', letterSpacing: 0, textTransform: 'none', marginBottom: '8px', marginTop: 0 },
   ovValue: (accent) => ({ fontSize: '28px', fontWeight: '700', color: accent || 'var(--nv-text-primary)', margin: '0 0 4px', lineHeight: 1 }),
@@ -134,6 +134,8 @@ const s = {
   ovSectionTitle: { fontSize: '15px', fontWeight: '600', color: 'var(--nv-text-primary)', letterSpacing: 0, textTransform: 'none', margin: '0 0 1rem' },
 
   // ── Section containers ──
+  sectionTitle: { fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)', margin: 0 },
+  cardTitle: { fontSize: '15px', fontWeight: '600', color: 'var(--nv-text-primary)', letterSpacing: '0', textTransform: 'none', margin: '0 0 16px' },
   sectionCard: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', overflow: 'hidden', boxShadow: 'var(--nv-shadow-panel)' },
   // Prompt 127: panel recipe (the employees tab already spread s.card, which did not exist).
   card: { background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', padding: '20px 22px', boxShadow: 'var(--nv-shadow-panel)', marginBottom: '24px' },
@@ -184,9 +186,9 @@ const s = {
   // Prompt 117: job status is an outline chip (status is not an alert).
   jobBadge: () => chipStyle('neutral'),
   // Prompt 117: job-list banners are a typographic strip (mirrors jobdetail s.statRow/statLabel/statValue).
-  jobsStrip: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '0.75rem 2rem', padding: '0.75rem 0', borderTop: '1px solid var(--nv-border)', borderBottom: '1px solid var(--nv-border)', background: 'none', marginBottom: '14px' },
+  jobsStrip: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '0.75rem 2rem', padding: '0.75rem 0', borderTop: '1px solid var(--nv-border)', borderBottom: '1px solid var(--nv-border)', background: 'none', marginBottom: '14px', maxWidth: '100%', boxSizing: 'border-box' },
   jobsStripLabel: { fontSize: '13px', fontWeight: '500', color: 'var(--nv-text-secondary)', letterSpacing: 0, textTransform: 'none', marginBottom: '2px' },
-  jobsStripValue: (accent, big) => ({ fontSize: big ? '20px' : '15px', fontWeight: '600', fontVariantNumeric: 'tabular-nums', color: statColor(accent) }),
+  jobsStripValue: (accent, big) => ({ fontSize: big ? '20px' : '15px', fontWeight: '600', fontVariantNumeric: 'tabular-nums', color: statColor(accent), maxWidth: '100%' }),
   // Prompt 117: job-list table (flat, hairline rows) and grid-card figures.
   jobsTable: { width: '100%', minWidth: '880px', borderCollapse: 'collapse', fontSize: '14px', color: 'var(--nv-text-primary)', borderTop: '1px solid var(--nv-border)' },
   jobsTh: (align) => ({ textAlign: align || 'left', padding: '10px 10px', fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', letterSpacing: 0, background: 'var(--nv-surface-alt)', borderBottom: '1px solid var(--nv-border)', whiteSpace: 'nowrap' }),
@@ -3728,6 +3730,8 @@ ${planLinks.map(p => p.url
         /* Nav sidebar interactions */
         .nv-nav-btn { transition: background 0.12s ease, color 0.12s ease !important; }
         .nv-nav-btn:hover { background: rgba(255,255,255,0.06) !important; color: rgba(255,255,255,0.85) !important; }
+        /* !important: s.navItem sets an inline outline: none */
+        .nv-nav-btn:focus-visible { outline: 2px solid #e8590c !important; outline-offset: -2px; }
 
         /* Inner section tabs */
         .nv-inner-tab { transition: color 0.12s ease, border-color 0.12s ease !important; position: relative; }
@@ -3735,7 +3739,10 @@ ${planLinks.map(p => p.url
 
         /* Stat cards */
         .nv-stat-card { transition: border-color 0.15s ease, box-shadow 0.15s ease !important; cursor: default; }
-        .nv-stat-card:hover { border-color: rgba(232,89,12,0.3) !important; box-shadow: 0 0 0 3px rgba(232,89,12,0.07) !important; }
+        /* Prompt 160A: no hover change on plain cards (these also cancel the shared globals.css glow on this page) */
+        .nv-stat-card:hover { border-color: var(--nv-border) !important; box-shadow: var(--nv-shadow-panel) !important; }
+        .nv-stat-card.nv-dash-kpi-link:hover { border-color: var(--nv-border-strong) !important; }
+        @media (max-width: 640px) { .nv-dash-kpi { padding: 14px !important; } }
 
         /* Kanban / list cards */
         .nv-kanban-card { transition: box-shadow 0.12s ease, border-color 0.12s ease !important; }
@@ -3743,7 +3750,15 @@ ${planLinks.map(p => p.url
 
         /* Metric cards */
         .nv-metric-card { transition: border-color 0.15s ease, box-shadow 0.15s ease !important; }
-        .nv-metric-card:hover { border-color: rgba(232,89,12,0.25) !important; box-shadow: 0 0 0 3px rgba(232,89,12,0.06) !important; }
+        .nv-metric-card:hover { border-color: var(--nv-border) !important; box-shadow: none !important; }
+
+        /* Prompt 160A: Billing Calendar cells and chips */
+        .nv-dash-cal-cell { min-width: 0; min-height: 80px; padding: 6px; }
+        .nv-dash-cal-chip { padding: 2px 5px; overflow-wrap: anywhere; }
+        @media (max-width: 640px) {
+          .nv-dash-cal-cell { min-height: 56px; padding: 3px; }
+          .nv-dash-cal-chip { padding: 1px 3px; }
+        }
 
         /* Prompt 117: nav badge pulse and sidebar orange accent line removed (quiet nav). */
         /* Mobile more drawer */
@@ -3776,6 +3791,67 @@ ${planLinks.map(p => p.url
 
         /* Bottom nav (mobile) */
         .rx-bottom-nav { background: var(--nv-surface) !important; border-top: 1px solid var(--nv-border) !important; }
+
+        /* Prompt 160B: dashboard content width and padding (main only; the nav is not touched) */
+        main.rx-content { min-width: 0; box-sizing: border-box; }
+        main.rx-content.nv-estimator { padding: 32px !important; }
+        @media (min-width: 641px) and (max-width: 900px) {
+          main.rx-content { padding-left: 16px !important; padding-right: 16px !important; }
+          main.rx-content.nv-estimator { padding: 16px !important; }
+        }
+        @media (max-width: 640px) {
+          main.rx-content.nv-estimator { padding: calc(1rem + env(safe-area-inset-top)) 12px 0 !important; }
+          /* after the shorthand above: every tab clears the bottom nav */
+          main.rx-content, main.rx-content.nv-estimator { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+        }
+
+        /* Prompt 160B: estimate list (EstimatorHome.js) */
+        .nv-est-row { gap: 12px; }
+        .nv-est-name { white-space: normal !important; overflow: visible !important; overflow-wrap: break-word; }
+        .nv-est-meta { white-space: normal; overflow-wrap: break-word; }
+        @media (max-width: 1100px) {
+          .nv-est-row { flex-direction: column !important; align-items: stretch !important; gap: 10px; }
+          .nv-est-left { flex: 0 0 auto !important; width: 100%; }
+          .nv-est-right { margin-left: 0 !important; flex-wrap: wrap; }
+        }
+        @media (max-width: 640px) {
+          .nv-est-search { flex: 1 1 100% !important; width: 100%; min-width: 0 !important; box-sizing: border-box; }
+        }
+
+        /* Prompt 160B: Employees and Permissions tables scroll inside their own wrapper */
+        .nv-dash-table-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; position: relative; }
+        .nv-dash-emp-table > thead > tr > th { white-space: nowrap; }
+        .nv-dash-emp-row > td:nth-child(n+4), .nv-dash-emp-row > td:last-child button { white-space: nowrap; }
+        .nv-dash-emp-name { position: sticky; left: 0; z-index: 2; background: var(--nv-surface); }
+        .nv-dash-emp-type { display: inline-block; white-space: nowrap; word-break: normal; }
+        .nv-dash-emp-total { display: inline-block; position: sticky; left: 12px; background: var(--nv-surface); }
+        @media (max-width: 1100px) { .nv-dash-emp-table { min-width: 1080px; } }
+        @media (max-width: 640px) {
+          .nv-dash-emp-card { padding: 14px !important; }
+          /* 132px + 8 role columns of 78px, so the first column is not stretched past 132px */
+          .nv-dash-perm-table { min-width: 756px !important; }
+          .nv-dash-perm-feature { width: 132px !important; min-width: 132px; max-width: 132px; white-space: normal; overflow-wrap: break-word; }
+        }
+        /* fixed size: the shared 44px phone tap-target rule stretched these switches */
+        .nv-dash-perm-toggle { width: 34px !important; min-width: 34px !important; max-width: 34px !important; height: 19px !important; min-height: 19px !important; max-height: 19px !important; flex: 0 0 34px; flex-shrink: 0; padding: 0 !important; box-sizing: border-box; vertical-align: middle; }
+
+        /* Prompt 160B: Commercial job cards and search */
+        .nv-project-grid.nv-dash-jobs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .nv-dash-jobs-grid > * { min-width: 0; }
+        .nv-dash-job-figs { flex-wrap: wrap; gap: 8px 20px !important; }
+        .nv-dash-job-figs > div { min-width: 0; max-width: 100%; }
+        .nv-dash-job-figs > div > div:last-child { white-space: nowrap; }
+        @media (max-width: 1100px) { .nv-project-grid.nv-dash-jobs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 640px) { .nv-project-grid.nv-dash-jobs-grid { grid-template-columns: minmax(0, 1fr); } }
+        @media (min-width: 641px) and (max-width: 1100px) {
+          .nv-dash-jobs-search { flex: 1 1 100% !important; width: 100%; min-width: 0 !important; box-sizing: border-box; }
+        }
+
+        /* Prompt 160B: Orders job filter. Long job names made it wider than the screen, which cut off the native arrow. */
+        .nv-dash-orders-job { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+        @media (max-width: 640px) {
+          .nv-dash-orders-job { -webkit-appearance: none; appearance: none; padding-right: 36px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23565A60' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; }
+        }
       `}</style>
 
       {/* ── COVER PHOTO PICKER MODAL ── */}
@@ -3934,11 +4010,11 @@ ${planLinks.map(p => p.url
           ))}
           <div style={{ ...s.navGroupLabel, padding: '14px 1rem 4px' }}>Divisions</div>
           <a href="/sales?division=metal_buildings" style={{ display: 'flex', alignItems: 'center', gap: '9px', padding: '9px 1rem', cursor: 'pointer', background: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: '14px', fontWeight: '400', border: 'none', width: '100%', textAlign: 'left', textDecoration: 'none' }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
             Metal Buildings
           </a>
           <a href="/sales?division=commercial_roofing" style={{ display: 'flex', alignItems: 'center', gap: '9px', padding: '9px 1rem', cursor: 'pointer', background: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: '14px', fontWeight: '400', border: 'none', width: '100%', textAlign: 'left', textDecoration: 'none' }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
             Commercial Roofing
           </a>
         </div>
@@ -3968,7 +4044,7 @@ ${planLinks.map(p => p.url
           </button>
         ))}
         <button onClick={() => setMobileMoreOpen(v => !v)} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: mobileMoreOpen ? 'var(--nv-orange-text)' : 'var(--nv-text-tertiary)', cursor: 'pointer', gap: '3px', fontSize: '12px', fontWeight: mobileMoreOpen ? '700' : '400', padding: '8px 0' }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
           More
         </button>
       </div>
@@ -3985,11 +4061,11 @@ ${planLinks.map(p => p.url
             ))}
             {/* Divisions — same links as the desktop sidebar */}
             <a href="/sales?division=metal_buildings" onClick={() => setMobileMoreOpen(false)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '14px 8px', minHeight: '44px', boxSizing: 'border-box', color: 'var(--nv-text-primary)', fontSize: '12px', textDecoration: 'none', textAlign: 'center' }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
               Metal Buildings
             </a>
             <a href="/sales?division=commercial_roofing" onClick={() => setMobileMoreOpen(false)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '14px 8px', minHeight: '44px', boxSizing: 'border-box', color: 'var(--nv-text-primary)', fontSize: '12px', textDecoration: 'none', textAlign: 'center' }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
               Commercial Roofing
             </a>
             <button onClick={() => supabase.auth.signOut().then(() => router.push('/login'))} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '14px 8px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--nv-text-tertiary)', fontSize: '12px' }}>
@@ -4009,18 +4085,18 @@ ${planLinks.map(p => p.url
             <p style={s.ovGreeting}>Good {greeting}, {firstName}</p>
             <p style={s.ovDate}>{todayStr}</p>
             <div style={s.ovGrid} className="rx-stats">
-              <div className="nv-stat-card" style={s.ovCard}>
+              <div className="nv-stat-card nv-dash-kpi" style={s.ovCard}>
                 <p style={s.ovLabel}>Active jobs</p>
-                <div style={s.ovValue('var(--nv-blue)')}>{activeJobs.length}</div>
+                <div style={s.ovValue()}>{activeJobs.length}</div>
                 {/* Split so a commercial/residential mismatch is visible at a glance */}
                 <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '2px' }}>{jobsLoadError ? <span style={{ color: 'var(--nv-red)' }}>Jobs failed to load</span> : `${activeJobs.filter(j => !isResidentialJob(j)).length} commercial · ${activeJobs.filter(isResidentialJob).length} residential`}</div>
               </div>
-              <div className="nv-stat-card" style={s.ovCard}>
+              <div className="nv-stat-card nv-dash-kpi" style={s.ovCard}>
                 <p style={s.ovLabel}>Pending billing</p>
                 <div style={s.ovValue(pending.length ? 'var(--nv-orange-text)' : null)}>{pending.length}</div>
-                {pending.length > 0 && <p style={s.ovSub}>${pendingTotal.toLocaleString()} waiting</p>}
+                {pending.length > 0 && <p style={s.ovSub}>{fmtMoney(pendingTotal)} waiting</p>}
               </div>
-              <div className="nv-stat-card" style={s.ovCard}>
+              <div className="nv-stat-card nv-dash-kpi" style={s.ovCard}>
                 <p style={s.ovLabel}>COI alerts</p>
                 <div style={s.ovValue((expiredCOIs.length + expiringSoonCOIs.length + missingCOIs.length) ? 'var(--nv-red)' : null)}>{expiredCOIs.length + expiringSoonCOIs.length + missingCOIs.length}</div>
                 {(expiredCOIs.length + expiringSoonCOIs.length + missingCOIs.length) > 0 && (
@@ -4033,7 +4109,7 @@ ${planLinks.map(p => p.url
                   </p>
                 )}
               </div>
-              <div className="nv-stat-card" style={{ ...s.ovCard, cursor: unsignedWaivers.length ? 'pointer' : 'default' }} onClick={() => unsignedWaivers.length && setActiveTab('billing')}>
+              <div className="nv-stat-card nv-dash-kpi nv-dash-kpi-link" style={{ ...s.ovCard, cursor: unsignedWaivers.length ? 'pointer' : 'default' }} onClick={() => unsignedWaivers.length && setActiveTab('billing')}>
                 <p style={s.ovLabel}>Unsigned waivers</p>
                 <div style={s.ovValue(unsignedWaivers.length ? 'var(--nv-yellow)' : null)}>{unsignedWaivers.length}</div>
                 {unsignedWaivers.length > 0 && (() => {
@@ -4042,19 +4118,19 @@ ${planLinks.map(p => p.url
                   return <p style={s.ovSub}>{over60 > 0 ? `${over60} over 60d · ` : ''}{over30 > 0 ? `${over30} over 30d · ` : ''}click to review</p>
                 })()}
               </div>
-              <div className="nv-stat-card" style={{ ...s.ovCard, cursor: 'pointer' }} onClick={() => setActiveTab('lookahead')}>
+              <div className="nv-stat-card nv-dash-kpi nv-dash-kpi-link" style={{ ...s.ovCard, cursor: 'pointer' }} onClick={() => setActiveTab('lookahead')}>
                 <p style={s.ovLabel}>Lookaheads to review</p>
-                <div style={s.ovValue(lookaheadsToReview.length ? 'var(--nv-green)' : null)}>{lookaheadsToReview.length}</div>
+                <div style={s.ovValue(lookaheadsToReview.length ? 'var(--nv-yellow)' : null)}>{lookaheadsToReview.length}</div>
                 <p style={s.ovSub}>Open 2-week lookahead →</p>
               </div>
               {canApproveDc && (
-                <div className="nv-stat-card" style={{ ...s.ovCard, cursor: 'pointer' }} onClick={() => setActiveTab('direct-costs')}>
+                <div className="nv-stat-card nv-dash-kpi nv-dash-kpi-link" style={{ ...s.ovCard, cursor: 'pointer' }} onClick={() => setActiveTab('direct-costs')}>
                   <p style={s.ovLabel}>Direct costs to approve</p>
                   <div style={s.ovValue(dcPending.length ? 'var(--nv-orange-text)' : null)}>{dcQueue === null ? '…' : dcPending.length}</div>
                   <p style={s.ovSub}>{dcPending.length ? `${fmtMoney(queueTotal(dcPending))} · oldest ${daysWaiting(dcPending[0]) ?? '—'}d` : 'Nothing waiting'} →</p>
                 </div>
               )}
-              <div className="nv-stat-card" style={s.ovCard}>
+              <div className="nv-stat-card nv-dash-kpi" style={s.ovCard}>
                 <p style={s.ovLabel}>Pending applications</p>
                 <div style={s.ovValue(pendingApps > 0 ? 'var(--nv-orange-text)' : null)}>{pendingApps}</div>
               </div>
@@ -5677,34 +5753,37 @@ ${planLinks.map(p => p.url
                     <button style={s.btnSm('gray')} onClick={() => setCalMonth(m => { const d = new Date(m.year, m.month + 1, 1); return { year: d.getFullYear(), month: d.getMonth() } })}>Next ›</button>
                   </div>
                   <div style={{ display: 'flex', gap: '16px', marginBottom: '1rem', flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--nv-blue-bg)' }} /><span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Sub billing due</span></div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--nv-green-bg)' }} /><span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Owner billing due</span></div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#faf5ff' }} /><span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Bid deadline</span></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)' }} /><span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Sub billing due</span></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)' }} /><span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Owner billing due</span></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)' }} /><span style={{ fontSize: '13px', color: 'var(--nv-text-secondary)' }}>Bid deadline</span></div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 0, background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: 'var(--nv-radius-panel)', overflow: 'hidden' }}>
                     {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
-                      <div key={d} style={{ textAlign: 'center', fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1px', paddingBottom: '8px', textTransform: 'uppercase' }}>{d}</div>
+                      <div key={d} style={{ textAlign: 'center', fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-secondary)', padding: '8px 0', borderBottom: '1px solid var(--nv-border)' }}>{d}</div>
                     ))}
                     {cells.map((day, i) => {
                       const subJobs = day ? (subByDay[day] || []) : []
                       const ownerJobs = day ? (ownerByDay[day] || []) : []
                       const bidsDue = day ? (bidByDay[day] || []) : []
                       const isToday = day && new Date().getFullYear() === year && new Date().getMonth() === month && new Date().getDate() === day
+                      // Hairlines on the right / bottom only; the outer container closes the last column and row.
+                      const todayLine = '1px solid var(--nv-orange)'
+                      const hairline = '1px solid var(--nv-border)'
                       return (
-                        <div key={i} style={{ minHeight: '80px', background: day ? 'var(--nv-surface)' : 'transparent', border: day ? `1px solid ${isToday ? 'var(--nv-orange)' : 'var(--nv-border)'}` : 'none', borderRadius: '8px', padding: '6px', boxShadow: day && isToday ? '0 0 0 2px rgba(232,89,12,0.15)' : 'none' }}>
+                        <div key={i} className="nv-dash-cal-cell" style={{ background: day ? 'var(--nv-surface)' : 'transparent', borderTop: isToday ? todayLine : 'none', borderLeft: isToday ? todayLine : 'none', borderRight: isToday ? todayLine : i % 7 === 6 ? 'none' : hairline, borderBottom: isToday ? todayLine : i >= cells.length - 7 ? 'none' : hairline }}>
                           {day && <div style={{ fontSize: '13px', fontWeight: isToday ? '700' : '400', color: isToday ? 'var(--nv-orange-text)' : 'var(--nv-text-primary)', marginBottom: '4px' }}>{day}</div>}
                           {subJobs.map(j => (
-                            <div key={j.id} onClick={() => router.push(jobHref(j))} style={{ background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)', borderRadius: '4px', padding: '2px 5px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-blue)', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
+                            <div key={j.id} className="nv-dash-cal-chip" onClick={() => router.push(jobHref(j))} style={{ background: 'var(--nv-blue-bg)', border: '1px solid var(--nv-blue-border)', borderRadius: '4px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-blue)', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
                               #{j.job_number} Sub
                             </div>
                           ))}
                           {ownerJobs.map(j => (
-                            <div key={j.id} onClick={() => router.push(jobHref(j))} style={{ background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '4px', padding: '2px 5px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-green)', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
+                            <div key={j.id} className="nv-dash-cal-chip" onClick={() => router.push(jobHref(j))} style={{ background: 'var(--nv-green-bg)', border: '1px solid var(--nv-green-border)', borderRadius: '4px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-green)', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
                               #{j.job_number} Owner
                             </div>
                           ))}
                           {bidsDue.map(p => (
-                            <div key={p.id} onClick={() => { setActiveTab('estimator'); setEstimatorInnerTab('bids') }} style={{ background: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: '4px', padding: '2px 5px', marginBottom: '3px', fontSize: '12px', color: '#7c3aed', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
+                            <div key={p.id} className="nv-dash-cal-chip" onClick={() => { setActiveTab('estimator'); setEstimatorInnerTab('bids') }} style={{ background: 'var(--nv-surface-alt)', border: '1px solid var(--nv-border-strong)', borderRadius: '4px', marginBottom: '3px', fontSize: '12px', color: 'var(--nv-text-primary)', cursor: 'pointer', lineHeight: '1.3', fontWeight: '600' }}>
                               {p.title}
                             </div>
                           ))}
@@ -5721,7 +5800,7 @@ ${planLinks.map(p => p.url
             {activeTab === 'jobs' && (
               <>
                 <div style={s.filterRow} className="rx-actions">
-                  <input className="rx-full-sm" style={{ ...s.filterInput, flex: 1 }} value={jobSearch} onChange={e => setJobSearch(e.target.value)} placeholder="Search by name, number, or location…" />
+                  <input className="rx-full-sm nv-dash-jobs-search" style={{ ...s.filterInput, flex: 1 }} value={jobSearch} onChange={e => setJobSearch(e.target.value)} placeholder="Search by name, number, or location…" />
                   <select style={{ ...s.filterSelect, flexShrink: 0 }} value={jobSort} onChange={e => setJobSort(e.target.value)}>
                     <option value="name">Sort: Name</option>
                     <option value="contract">Sort: Contract ↓</option>
@@ -5886,7 +5965,7 @@ ${planLinks.map(p => p.url
                   if (visibleJobs.length === 0) return <div style={s.emptyMsg}>{jobSearch ? `No jobs match "${jobSearch}".` : showStarredJobs ? 'No starred commercial jobs. Click ☆ on any job to star it.' : showCompletedJobs ? 'No completed jobs.' : 'No active commercial jobs.'}</div>
                   const teamByEmail = teamMembers.reduce((m, t) => { m[t.email] = t; return m }, {})
                   if (viewMode === 'grid') return (
-                    <div className="nv-project-grid">
+                    <div className="nv-project-grid nv-dash-jobs-grid">
                       {visibleJobs.map(j => {
                         const billed = billedByJob[j.id] || 0
                         const contract = parseFloat(j.adjusted_contract_value || j.contract_value || 0)
@@ -5922,7 +6001,7 @@ ${planLinks.map(p => p.url
                               {pmFirst && <div style={{ marginTop: '6px', fontSize: '13px', color: 'var(--nv-text-secondary)' }}>PM: {pmFirst}</div>}
                               {contract > 0 && (
                                 <div style={{ marginTop: '10px' }}>
-                                  <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'flex-end' }}>
+                                  <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'flex-end' }} className="nv-dash-job-figs">
                                     <div>
                                       <div style={s.jobsFigLabel}>{j.nv_role === 'sub' ? 'Our contract' : 'Contract'}</div>
                                       <div style={s.jobsFigValue()}>{fmtMoney(contract)}</div>
@@ -7265,7 +7344,7 @@ ${planLinks.map(p => p.url
                   </div>
 
                   {/* Metrics bar */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: '12px', marginBottom: '1.75rem' }} className="rx-grid-4">
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', marginBottom: '1.75rem' }} className="rx-grid-4 rx-stats">
                     {[
                       { label: 'Pipeline Value', value: fmtK(pipelineVal), sub: `${pipeline.length} active estimate${pipeline.length !== 1 ? 's' : ''}`, color: 'var(--nv-text-primary)', bg: 'var(--nv-surface-alt)', border: 'var(--nv-border)' },
                       { label: 'Under Construction', value: fmtK(activeVal), sub: `${activeJobs.length} active job${activeJobs.length !== 1 ? 's' : ''}`, color: 'var(--nv-st-ready-fg)', bg: 'var(--nv-surface-alt)', border: 'var(--nv-border)' },
@@ -7273,9 +7352,9 @@ ${planLinks.map(p => p.url
                       { label: 'Win Rate', value: `${winRate}%`, sub: `${closed} closed · ${lost.length} lost`, color: winRate >= 50 ? 'var(--nv-green)' : winRate >= 25 ? 'var(--nv-yellow)' : 'var(--nv-red)', bg: 'var(--nv-surface-alt)', border: 'var(--nv-border)' },
                       { label: 'Avg $/SqFt', value: avgPsf ? `$${avgPsf}` : '—', sub: `${withSqft.length} estimate${withSqft.length !== 1 ? 's' : ''} with sqft`, color: 'var(--nv-orange-text)', bg: 'var(--nv-surface-alt)', border: 'var(--nv-border)' },
                     ].map(m => (
-                      <div key={m.label} className="nv-metric-card" style={{ background: m.bg, border: `1px solid ${m.border}`, borderRadius: '10px', padding: '1rem 1.25rem' }}>
-                        <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--nv-text-secondary)', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '6px' }}>{m.label}</div>
-                        <div style={{ fontSize: '24px', fontWeight: '800', color: m.color, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{m.value}</div>
+                      <div key={m.label} className="nv-metric-card nv-dash-kpi" style={{ background: m.bg, border: `1px solid ${m.border}`, borderRadius: 'var(--nv-radius-panel)', padding: '1rem 1.25rem' }}>
+                        <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', marginBottom: '6px' }}>{m.label}</div>
+                        <div style={{ fontSize: '24px', fontWeight: '700', color: m.color, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{m.value}</div>
                         <div style={{ fontSize: '12px', color: 'var(--nv-text-secondary)', marginTop: '5px' }}>{m.sub}</div>
                       </div>
                     ))}
@@ -7395,9 +7474,9 @@ ${planLinks.map(p => p.url
             {/* ── ESTIMATES (inside Estimator) ── */}
             {activeTab === 'estimator' && estimatorInnerTab === 'estimates' && (
               <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-                  <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{estimates.filter(e => !['won','lost','accepted','declined'].includes(e.status)).length} active estimate{estimates.filter(e => !['won','lost','accepted','declined'].includes(e.status)).length !== 1 ? 's' : ''} — won/lost are in Archive</p>
-                  {isPrincipal(profile?.role) && <button style={s.btn} onClick={() => { setShowNewEstimate(v => !v); setExpandedEstimate(null); setEstimateForm({ project_name: '', address: '', owner_name: '', owner_company: '', owner_email: '', owner_phone: '', notes: '', markup_pct: '', markup_flat: '', taxable: false, tax_rate: String(DEFAULT_TAX_RATE), square_footage: '', project_type: '' }); setEstimateLines([{ description: '', amount: '', scope: '' }]) }}>{showNewEstimate ? 'Cancel' : '+ New estimate'}</button>}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px 12px', marginBottom: '1.25rem' }}>
+                  <p style={{ flex: '1 1 240px', minWidth: 0, margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{estimates.filter(e => !['won','lost','accepted','declined'].includes(e.status)).length} active estimate{estimates.filter(e => !['won','lost','accepted','declined'].includes(e.status)).length !== 1 ? 's' : ''} — won/lost are in Archive</p>
+                  {isPrincipal(profile?.role) && <button style={{ ...s.btn, flexShrink: 0, whiteSpace: 'nowrap' }} onClick={() => { setShowNewEstimate(v => !v); setExpandedEstimate(null); setEstimateForm({ project_name: '', address: '', owner_name: '', owner_company: '', owner_email: '', owner_phone: '', notes: '', markup_pct: '', markup_flat: '', taxable: false, tax_rate: String(DEFAULT_TAX_RATE), square_footage: '', project_type: '' }); setEstimateLines([{ description: '', amount: '', scope: '' }]) }}>{showNewEstimate ? 'Cancel' : '+ New estimate'}</button>}
                 </div>
 
                 {showNewEstimate && (
@@ -8253,12 +8332,12 @@ ${planLinks.map(p => p.url
               const inactiveEmps = employees.filter(e => !e.active)
               return (
                 <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                    <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '1.5rem' }}>
+                    <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                       <h2 style={s.sectionTitle}>Employees</h2>
                       <p style={{ fontSize: '14px', color: 'var(--nv-text-secondary)', margin: 0 }}>Track true labor cost per person. Costs roll into job P&L when allocated to a job.</p>
                     </div>
-                    <button style={s.btnSm('orange')} onClick={() => setShowAddEmp(v => !v)}>{showAddEmp ? 'Cancel' : '+ Add Employee'}</button>
+                    <button style={{ ...s.btnSm('orange'), flexShrink: 0, whiteSpace: 'nowrap' }} onClick={() => setShowAddEmp(v => !v)}>{showAddEmp ? 'Cancel' : '+ Add Employee'}</button>
                   </div>
 
                   {empMsg && <div style={{ padding: '10px 14px', borderRadius: '8px', marginBottom: '1rem', fontSize: '14px', background: empMsg.ok ? 'var(--nv-green-bg)' : 'var(--nv-red-bg)', color: empMsg.ok ? 'var(--nv-green)' : 'var(--nv-red)', border: `1px solid ${empMsg.ok ? 'var(--nv-green-border)' : 'var(--nv-red-border)'}` }}>{empMsg.text}</div>}
@@ -8307,13 +8386,13 @@ ${planLinks.map(p => p.url
                   )}
 
                   {activeEmps.length > 0 && (
-                    <div style={s.card}>
+                    <div style={s.card} className="nv-dash-emp-card">
                       <p style={s.cardTitle}>Active employees ({activeEmps.length})</p>
-                      <div style={{ overflowX: 'auto' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                      <div style={{ overflowX: 'auto' }} className="nv-dash-table-scroll">
+                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }} className="nv-dash-emp-table">
                           <thead>
                             <tr style={{ borderBottom: '1px solid var(--nv-border)' }}>
-                              <th style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Name</th>
+                              <th style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }} className="nv-dash-emp-name">Name</th>
                               <th style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Title</th>
                               <th style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Type</th>
                               <th style={{ padding: '8px 12px', textAlign: 'right', color: 'var(--nv-text-secondary)', fontSize: '12px', fontWeight: '600', background: 'var(--nv-surface-alt)' }}>Salary/wk</th>
@@ -8350,13 +8429,13 @@ ${planLinks.map(p => p.url
                                 </tr>
                               ) : (
                                 <>
-                                <tr key={e.id} style={{ borderBottom: '1px solid var(--nv-border-dim)' }}>
-                                  <td style={{ padding: '10px 12px', color: 'var(--nv-text-primary)', fontWeight: '600' }}>
+                                <tr key={e.id} style={{ borderBottom: '1px solid var(--nv-border-dim)' }} className="nv-dash-emp-row">
+                                  <td style={{ padding: '10px 12px', color: 'var(--nv-text-primary)', fontWeight: '600' }} className="nv-dash-emp-name">
                                     {e.name}
                                   </td>
                                   <td style={{ padding: '10px 12px', color: 'var(--nv-text-secondary)' }}>{e.title || '—'}</td>
                                   <td style={{ padding: '10px 12px' }}>
-                                    <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: e.type === 'w2' ? 'var(--nv-blue-bg)' : 'var(--nv-yellow-bg)', color: e.type === 'w2' ? 'var(--nv-blue)' : 'var(--nv-yellow)', border: `1px solid ${e.type === 'w2' ? 'var(--nv-blue-border)' : 'var(--nv-st-pending-bd)'}` }}>{e.type === 'w2' ? 'W-2' : '1099'}</span>
+                                    <span className="nv-dash-emp-type" style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '12px', fontWeight: '700', background: e.type === 'w2' ? 'var(--nv-blue-bg)' : 'var(--nv-yellow-bg)', color: e.type === 'w2' ? 'var(--nv-blue)' : 'var(--nv-yellow)', border: `1px solid ${e.type === 'w2' ? 'var(--nv-blue-border)' : 'var(--nv-st-pending-bd)'}` }}>{e.type === 'w2' ? 'W-2' : '1099'}</span>
                                   </td>
                                   <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-primary)' }}>{fmtW(e.weekly_salary)}</td>
                                   <td style={{ padding: '10px 12px', textAlign: 'right', color: e.weekly_truck ? 'var(--nv-text-primary)' : 'var(--nv-text-tertiary)' }}>{e.weekly_truck ? fmtW(e.weekly_truck) : '—'}</td>
@@ -8622,7 +8701,7 @@ ${planLinks.map(p => p.url
                           </tbody>
                           <tfoot>
                             <tr style={{ borderTop: '2px solid var(--nv-border-dim)' }}>
-                              <td colSpan={7} style={{ padding: '10px 12px', color: 'var(--nv-text-secondary)', fontSize: '13px' }}>Total ({activeEmps.length} employees)</td>
+                              <td colSpan={7} style={{ padding: '10px 12px', color: 'var(--nv-text-secondary)', fontSize: '13px' }}><span className="nv-dash-emp-total">Total ({activeEmps.length} employees)</span></td>
                               <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-primary)', fontWeight: '700' }}>{fmtW(activeEmps.reduce((a, e) => a + weeklyTotal(e), 0))}</td>
                               <td style={{ padding: '10px 12px' }}></td>
                               <td style={{ padding: '10px 12px', textAlign: 'right', color: 'var(--nv-text-secondary)', fontWeight: '700' }}>{fmtW(activeEmps.reduce((a, e) => a + weeklyTotal(e) * 52, 0))}</td>
@@ -8659,7 +8738,7 @@ ${planLinks.map(p => p.url
                 return (
                   <>
                     <div style={{ marginBottom: '1.5rem' }}>
-                      <h2 style={{ margin: '0 0 4px', fontSize: '20px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>My Vehicle</h2>
+                      <h2 style={{ margin: '0 0 4px', fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>My Vehicle</h2>
                       <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>Log odometer readings and maintenance for your assigned vehicle.</p>
                     </div>
                     {!myVehicle ? (
@@ -8744,7 +8823,7 @@ ${planLinks.map(p => p.url
                   {vehicleMsg && <div style={{ padding: '12px 16px', borderRadius: '8px', marginBottom: '1rem', fontSize: '14px', background: vehicleMsg.type === 'err' ? 'var(--nv-red-bg)' : 'var(--nv-green-bg)', color: vehicleMsg.type === 'err' ? 'var(--nv-red)' : 'var(--nv-green)', border: `1px solid ${vehicleMsg.type === 'err' ? 'var(--nv-red-border)' : 'var(--nv-green-border)'}` }}>{vehicleMsg.text}</div>}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
                     <div>
-                      <h2 style={{ margin: '0 0 4px', fontSize: '20px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Fleet</h2>
+                      <h2 style={{ margin: '0 0 4px', fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Fleet</h2>
                       <p style={{ margin: 0, fontSize: '14px', color: 'var(--nv-text-secondary)' }}>{vehicles.length} vehicle{vehicles.length !== 1 ? 's' : ''}</p>
                     </div>
                     <button style={s.btn} onClick={() => setShowAddVehicle(v => !v)}>{showAddVehicle ? 'Cancel' : '+ Add Vehicle'}</button>
@@ -8902,14 +8981,14 @@ ${planLinks.map(p => p.url
                   {toolMsg && <div style={{ padding: '12px 16px', borderRadius: '8px', marginBottom: '1rem', fontSize: '14px', background: toolMsg.type === 'err' ? 'var(--nv-red-bg)' : 'var(--nv-green-bg)', color: toolMsg.type === 'err' ? 'var(--nv-red)' : 'var(--nv-green)', border: `1px solid ${toolMsg.type === 'err' ? 'var(--nv-red-border)' : 'var(--nv-green-border)'}` }}>{toolMsg.text}</div>}
 
                   {/* Stats row */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '1.5rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', marginBottom: '1.5rem' }} className="rx-stats">
                     {[
                       { label: 'Total Tools', value: tools.length, color: 'var(--nv-text-primary)' },
                       { label: 'Checked Out', value: checkedOut, color: 'var(--nv-yellow)' },
                       { label: 'In Repair', value: inRepair, color: 'var(--nv-blue)' },
                       { label: 'Fleet Value', value: '$' + totalValue.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }), color: 'var(--nv-green)' },
                     ].map(stat => (
-                      <div key={stat.label} className="nv-stat-card" style={s.ovCard}>
+                      <div key={stat.label} className="nv-stat-card nv-dash-kpi" style={s.ovCard}>
                         <p style={s.ovLabel}>{stat.label}</p>
                         <p style={{ ...s.ovValue(stat.color), fontSize: '24px' }}>{stat.value}</p>
                       </div>
@@ -9093,20 +9172,20 @@ ${planLinks.map(p => p.url
               return (
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '12px' }}>
-                    <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '800', color: 'var(--nv-text-primary)' }}>Orders</h2>
+                    <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Orders</h2>
                     <button style={s.btn} onClick={() => setShowNewOrder(v => !v)}>{showNewOrder ? 'Cancel' : '+ New Order'}</button>
                   </div>
 
                   {/* Stats */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '1rem', marginBottom: '1.5rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }} className="rx-stats">
                     {[
                       { label: 'Open Orders', value: openCount, color: 'var(--nv-yellow)' },
                       { label: 'Delivered This Week', value: deliveredThisWeek, color: 'var(--nv-green)' },
                       { label: 'Total Orders', value: orders.length, color: 'var(--nv-text-primary)' },
                     ].map(({ label, value, color }) => (
-                      <div key={label} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', padding: '1.25rem 1.5rem' }}>
-                        <div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--nv-text-tertiary)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '8px' }}>{label}</div>
-                        <div style={{ fontSize: '32px', fontWeight: '800', color }}>{value}</div>
+                      <div key={label} className="nv-dash-kpi" style={s.ovCard}>
+                        <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--nv-text-secondary)', marginBottom: '8px' }}>{label}</div>
+                        <div style={{ fontSize: '28px', fontWeight: '700', color, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
                       </div>
                     ))}
                   </div>
@@ -9176,7 +9255,7 @@ ${planLinks.map(p => p.url
 
                   {/* Filters */}
                   <div style={s.filterRow}>
-                    <select value={ordersJobFilter} onChange={e => setOrdersJobFilter(e.target.value)} style={s.filterSelect}>
+                    <select value={ordersJobFilter} onChange={e => setOrdersJobFilter(e.target.value)} style={s.filterSelect} className="nv-dash-orders-job">
                       <option value="">All jobs</option>
                       {nonPreviewJobs.map(j => <option key={j.id} value={j.id}>#{j.job_number} — {j.project_name}</option>)}
                     </select>
@@ -9323,11 +9402,11 @@ ${planLinks.map(p => p.url
                 ) : !rolePerms ? (
                   <div style={{ color: 'var(--nv-text-secondary)', padding: '2rem', textAlign: 'center', fontSize: '14px' }}>Click the tab to load permissions.</div>
                 ) : (
-                  <div style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '820px' }}>
+                  <div style={{ overflowX: 'auto' }} className="nv-dash-table-scroll">
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '820px' }} className="nv-dash-perm-table">
                       <thead>
                         <tr style={{ borderBottom: '2px solid var(--nv-border)' }}>
-                          <th style={{ textAlign: 'left', padding: '10px 12px', color: 'var(--nv-text-primary)', fontWeight: '600', width: '220px', position: 'sticky', left: 0, background: 'var(--nv-surface-alt)' }}>Feature</th>
+                          <th style={{ textAlign: 'left', padding: '10px 12px', color: 'var(--nv-text-primary)', fontWeight: '600', width: '220px', position: 'sticky', left: 0, zIndex: 2, background: 'var(--nv-surface-alt)' }} className="nv-dash-perm-feature">Feature</th>
                           {PERM_ROLES.map(r => (
                             <th key={r.key} style={{ textAlign: 'center', padding: '10px 6px', color: 'var(--nv-text-primary)', fontWeight: '600', width: '78px', fontSize: '12px' }}>{r.label}</th>
                           ))}
@@ -9343,7 +9422,7 @@ ${planLinks.map(p => p.url
                             </tr>
                             {group.features.map((f, fi) => (
                               <tr key={f.key} style={{ borderBottom: '1px solid var(--nv-border-dim)', background: fi % 2 === 0 ? 'var(--nv-surface)' : 'var(--nv-surface-alt)' }}>
-                                <td style={{ padding: '8px 12px', position: 'sticky', left: 0, background: fi % 2 === 0 ? 'var(--nv-surface)' : 'var(--nv-surface-alt)' }}>
+                                <td style={{ padding: '8px 12px', position: 'sticky', left: 0, zIndex: 2, background: fi % 2 === 0 ? 'var(--nv-surface)' : 'var(--nv-surface-alt)' }} className="nv-dash-perm-feature">
                                   <div style={{ fontWeight: '500', color: 'var(--nv-text-primary)', fontSize: '13px' }}>{f.label}</div>
                                   <div style={{ fontSize: '12px', color: 'var(--nv-text-tertiary)', marginTop: '1px' }}>{f.desc}</div>
                                 </td>
@@ -9352,6 +9431,7 @@ ${planLinks.map(p => p.url
                                   return (
                                     <td key={r.key} style={{ textAlign: 'center', padding: '8px 6px' }}>
                                       <button
+                                        className="nv-dash-perm-toggle"
                                         onClick={() => togglePermission(r.key, f.key, enabled)}
                                         title={`${enabled ? 'Disable' : 'Enable'} ${f.label} for ${r.label}`}
                                         style={{
@@ -9387,7 +9467,7 @@ ${planLinks.map(p => p.url
 
             {activeTab === 'maintenance' && isLandon && (
               <div style={{ maxWidth: '720px' }}>
-                <h2 style={{ margin: '0 0 1.25rem', fontSize: '18px', fontWeight: '800', color: 'var(--nv-text-primary)' }}>Maintenance Report <span style={{ fontSize: '12px', color: 'var(--nv-orange-text)', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '99px', padding: '2px 8px', fontWeight: '700', verticalAlign: 'middle', marginLeft: '6px' }}>JaxEm Fabrication LLC</span></h2>
+                <h2 style={{ margin: '0 0 1.25rem', fontSize: '18px', fontWeight: '700', color: 'var(--nv-text-primary)' }}>Maintenance Report <span style={{ fontSize: '12px', color: 'var(--nv-orange-text)', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '99px', padding: '2px 8px', fontWeight: '700', verticalAlign: 'middle', marginLeft: '6px' }}>JaxEm Fabrication LLC</span></h2>
 
                 <form onSubmit={submitMxReport} style={{ background: 'var(--nv-surface)', border: '1px solid var(--nv-border)', borderRadius: '12px', padding: '20px', marginBottom: '24px' }}>
                   <div style={{ fontSize: '14px', fontWeight: '800', color: 'var(--nv-text-primary)', marginBottom: '16px', letterSpacing: '-0.2px' }}>New Report</div>
